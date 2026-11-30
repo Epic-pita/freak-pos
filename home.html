@@ -74,7 +74,7 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 'h1.2';
+const BUILD = 'h1.3';
 // The backend is the F-3 alarm's Apps Script with the L1 files (web app, doPost only). ?api=test is the TEST deployment
 // (the TEST copy), ?api=local only on this PC (the bench). LIVE_API stays empty until the release.
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbxUnoCfolEzKVkRRD2X3iBxc1BKUc29vn-f_rfxCN3M0POOv_tY34iJFrXAHjLwFAWiuQ/exec';   // LIVE deployment @1 (20/10, L1 LIVE h1.0)
@@ -86,6 +86,11 @@ const TZ = 'Asia/Jerusalem';
 // one key per mode, so a wrong TEST key never removes the LIVE one
 const LS = { key: MODE === 'live' ? 'l1_key' : 'l1_key_' + MODE, snap: 'l1_snap_' + MODE };
 const POLL_MS = 5 * 60000, OLD_MS = 2 * 3600000;
+// h1.3 (Chris 29/11/2026: the screen updates by itself and is current): the server keeps one stored picture, built once
+// an hour. The page shows it at once and, when it is older than FRESH_MS, asks again with fresh:true: the server then
+// builds a new one in that request (it can take about a minute) and the page swaps it in. The same on every refresh,
+// every return to the tab and every POLL_MS while the page is open.
+const FRESH_MS = 3 * 60000, FRESH_WAIT_MS = 150000;
 // h1.2 (Chris 23/11/2026: the Google sign-in in FREAK צוות is the key): no code saved here -> the app's session asks the app's
 // service for a 5-minute pass (the board's audience), sent with 'home' in the body of a POST and then forgotten
 const APP_API = MODE==='test' ? 'https://script.google.com/macros/s/AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw/exec' : 'https://script.google.com/macros/s/AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA/exec';
@@ -136,7 +141,7 @@ let KEY = '', last = null, loading = false, timer = null;
 /* ================= RENDER ================= */
 function render(r){
   const snap = r && r.snap;
-  if (!snap){ $('boxes').innerHTML = '<div class="empty">' + (API ? 'עוד אין תמונה. היא נבנית פעם בשעה.' : 'השרת עוד לא הוגדר בעמוד הזה.') + '</div>'; return; }
+  if (!snap){ $('boxes').innerHTML = '<div class="empty">' + (API ? 'עוד אין תמונה. היא נבנית עכשיו.' : 'השרת עוד לא הוגדר בעמוד הזה.') + '</div>'; return; }
   $('built').textContent = 'נבנה ' + when(snap.builtAt);
   // the hourly build sleeps 00:00-05:59, so before 07:00 a snapshot from last night is not old
   const oldMs = Number(partsOf(Date.now()).hour) < 7 ? 8.5 * 3600000 : OLD_MS;
@@ -159,6 +164,19 @@ function render(r){
 }
 
 const savedKey = () => { try{ return localStorage.getItem(LS.key) || ''; }catch(e){ return ''; } };
+/** h1.3: is the picture the server just answered older than FRESH_MS (or missing)? Then a fresh one is asked for. */
+function stale(js){ const s = js && js.snap; return !s || typeof s.builtAt !== 'number' || Math.abs(Date.now() - s.builtAt) > FRESH_MS; }
+/** h1.3: the second request. The picture already on the screen stays until the new one arrives; when the request fails
+ *  or brings nothing newer, the screen keeps what it shows, with the true time it was built. Never throws. */
+async function freshen(ask){
+  const shown = last && last.snap ? last.snap.builtAt : 0;
+  if (shown) $('built').textContent = 'נבנה ' + when(shown) + ' · מתעדכן…';
+  let js = null;
+  try{ js = await ask(); }catch(e){ js = null; }
+  if (js && js.ok && js.snap && typeof js.snap.builtAt === 'number' && js.snap.builtAt >= shown){ last = js; return js; }
+  if (last) render(last);
+  return null;
+}
 async function load(){
   if (loading || !API) return;
   // h1.1: a tab that was opened before the code was saved has no code in memory. It never asks the server without one
@@ -170,7 +188,10 @@ async function load(){
   loading = true; $('refresh').disabled = true;
   try{
     const js = await post({ action:'home' });
-    if (js && js.ok){ last = js; if (MODE === 'live') saveLS(LS.snap, js); render(js); }
+    if (js && js.ok){
+      last = js; if (MODE === 'live') saveLS(LS.snap, js); render(js);
+      if (stale(js)){ const f = await freshen(() => post({ action:'home', fresh:true }, FRESH_WAIT_MS, sent)); if (f){ if (MODE === 'live') saveLS(LS.snap, f); render(f); } }
+    }
     else if (js && js.error === 'BAD_KEY'){
       // erase only the code that was refused; a newer one saved by another tab is used instead
       const now = savedKey();
@@ -195,7 +216,11 @@ async function loadViaApp(){
       return;
     }
     const js = await post({ p: ans.pass, action:'home' }, 30000, '');
-    if (js && js.ok){ last = js; render(js); }
+    if (js && js.ok){
+      last = js; render(js);
+      // the same pass (good for five minutes) carries the second request
+      if (stale(js)){ const f = await freshen(() => post({ p: ans.pass, action:'home', fresh:true }, FRESH_WAIT_MS, '')); if (f) render(f); }
+    }
     else if (js && (js.error === 'BOARD_ONLY' || js.error === 'BAD_PASS' || js.error === 'BAD_KEY')){ VIA_APP = false; $('boxes').innerHTML = ''; showGate('מסך הבית עוד לא פתוח לך.'); }
     else showBanner('אין תשובה מהשרת. לנסות שוב בעוד דקה.');
   }catch(e){ showBanner('אין חיבור. לנסות שוב בעוד דקה.'); }
