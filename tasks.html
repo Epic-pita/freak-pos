@@ -172,7 +172,7 @@
 /* ================= CONFIG ================= */
 const BUILD = 't1.3';   // S-SUP step 2 (16/11/2026): ONE tasks screen for all suppliers, reading and answering through the same backend as suppliers.html; t1.1 (18/11): a manager signed in to the app FREAK צוות answers with a pass (no personal link, no key); t1.2 (19/11): new answers on out and no-price tasks (gone, handled, wait until a date) and a free note on every task
 // t1.3 (SUP-37, 04/12/2026): two new cards, "ask a supplier for its updated catalog" (catreq) and "ask a shipping company for its prices per kg and per volume"
-// (shipreq): the card opens the person's OWN mail app (mailto) or WhatsApp with the text filled in, copies the text, and takes "נשלח" (14 days) or "לא עכשיו" (3 days).
+// (shipreq): the card opens the person's OWN mail app (mailto) or WhatsApp with the text filled in, copies the text, and takes "שלחתי" (14 days) or "לא עכשיו" (3 days).
 // Nothing is sent by the page. These two answers write no cell (backend s1.6, ledger only), so they are saved for real also in the key's preview (REAL_IN_PREVIEW).
 // the backend is the catalog's script, the same deployments as suppliers.html: LIVE reads the live list; ?api=test writes only the TEST copies;
 // ?preview=1 = REAL rows, but every answer is only TRIED (dryRun: the server says what it would write and writes nothing). Never a URL from the address bar.
@@ -565,7 +565,7 @@ function filtered(skipKind){
     .sort((a, b) => lane(a) - lane(b) || a.rank - b.rank || b.vel - a.vel);
 }
 // a late order first, then the tasks that block an order, then orders that are only on their way
-const lane = t => t.kind === 'transit' ? (t.o.late ? 0 : 2) : REQ_KINDS[t.kind] ? 3 : 1;   // t1.3: the request cards after them (they have their own chips)
+const lane = t => t.kind === 'transit' ? (t.o.late ? 0 : 2) : REQ_KINDS[t.kind] ? 0.5 : 1;   // t1.3: the request cards right after the late orders (QA 04/12: last in "הכול", 11 taps away)
 function supOptions(){
   const m = new Map();
   for (const t of baseTasks().filter(isLive).filter(t => t.kind === 'transit' || REQ_KINDS[t.kind] || !F.open || t.rank === 0)) { const k = t.sup || '__none__'; m.set(k, (m.get(k) || 0) + 1); }
@@ -608,7 +608,8 @@ function renderList(){
   const keep = ED_IDS.map(id => [id, $(id) ? $(id).value : null]).filter(x => x[1] !== null), focus = document.activeElement && document.activeElement.id;
   const all = filtered(false), n = shown;
   $('cnt').innerHTML = '<span><b>' + all.length + '</b> משימות' + (all.length > n ? ' · מוצגות ' + n : '') + '</span>' +
-    ((F.sup || F.kind || !F.open || query) ? '<button data-fclear="1">נקה סינון</button>' : '');
+    ((F.sup || F.kind || !F.open || query) ? '<button data-fclear="1">נקה סינון</button>' : '') +
+    (all.slice(0, n).some(t => REQ_KINDS[t.kind]) ? '<span style="flex-basis:100%">' + esc(T_REQHINT) + '</span>' : '');   // t1.3
   $('list').innerHTML = all.slice(0, n).map(cardHtml).join('') + (all.length > n ? '<button class="more" data-more="1">עוד ' + Math.min(PAGE, all.length - n) + ' (נשארו ' + (all.length - n) + ')</button>' : '') ||
     '<div class="empty">אין משימות לפי הסינון הזה.' + (F.open ? ' <br><button data-fo="1" style="margin-top:10px">להראות גם משימות בלי שורת הזמנה</button>' : '') + '</div>';
   const same = owner === lastOwner; lastOwner = owner;
@@ -630,7 +631,7 @@ function renderBanners(){
   }
   if (data.busy && data.busy.refresh) b.push('<div class="banner amber">הקטלוג מתעדכן עכשיו (מאז ' + esc(data.busy.refresh) + '). התשובות נשמרות בטלפון ונשלחות לבד כשהעדכון נגמר.</div>');
   if (PASSMODE) b.push('<div class="banner info">' + esc(T_TOP) + '</div>');
-  if (PREVIEW) b.push('<div class="banner info"><b>תצוגה לניסיון.</b> זו הרשימה האמיתית, אבל שום תשובה לא נשמרת: אפשר ללחוץ בחופשיות. מה שלחצת יחזור אחרי רענון. חוץ מבקשת קטלוג ומחירי שילוח: "נשלח" ו"לא עכשיו" שם נשמרים באמת.</div>');
+  if (PREVIEW) b.push('<div class="banner info"><b>תצוגה לניסיון.</b> זו הרשימה האמיתית, אבל שום תשובה לא נשמרת: אפשר ללחוץ בחופשיות. מה שלחצת יחזור אחרי רענון. חוץ מבקשת קטלוג ומחירי שילוח: "שלחתי" ו"לא עכשיו" שם נשמרים באמת.</div>');
   $('banners').innerHTML = b.join('');
 }
 function metaLine(d){
@@ -662,19 +663,22 @@ function cardHtml(t){
 /* t1.3: a request card. Why it is here, the date of what we hold, the person's own mail app (mailto) or WhatsApp with the text filled in, a copy button,
    and two answers. Every text goes through esc(); the links come only from mailtoHref / waHref (above). */
 const T_NOADDR = 'אין אצלנו כתובת: הוסף אותה במייל';
+const T_REQHINT = 'בקשות לספקים ולחברות שילוח: שולחים מהמייל של החנות, כדי שהקובץ שיחזור ייקלט אצלנו לבד. אחרי ששלחת מסמנים "שלחתי".';
 function reqText(d){ const s = String(d.subject || ''), b = String(d.body || ''); return s ? s + '\n\n' + b : b; }
 function cReq(t){
   const r = t.r, d = r.d || {}, cat = r.kind === 'catreq', last = ymdHe(d.last);
   const toOk = mailOk(d.to), mail = mailtoHref(d.to, d.cc, d.subject, d.body), wa = String(d.wa || '');
-  const held = last ? (cat ? 'הקטלוג שיש אצלנו מ-' : 'ההצעה שיש אצלנו מ-') + last : (cat ? 'אין אצלנו קטלוג מהם' : 'אין אצלנו הצעה מהם');
+  // QA on TEST (04/12): this line is only the fallback of a card that carries no reason. Beside the reason it contradicted it ("אין אצלנו קטלוג שהספק שלח"
+  // next to "הקטלוג שיש אצלנו מ-16/11": that date is the day of OUR last read of the supplier, whatever the source).
+  const held = last ? (cat ? 'הנתונים שיש אצלנו על הספק מ-' : 'ההצעה האחרונה שיש אצלנו מ-') + last : (cat ? 'אין אצלנו קטלוג מהספק' : 'אין אצלנו הצעת מחיר מהחברה');
   const acts = [];
-  if (can(r.kind, 'sent')) acts.push('<button class="go" data-act="rqsent">נשלח</button>');
+  if (can(r.kind, 'sent')) acts.push('<button class="go" data-act="rqsent">שלחתי</button>');   // QA: "נשלח" was read as "send"; a tap then hid the card for 14 days with nothing sent
   if (can(r.kind, 'later')) acts.push('<button class="no" data-act="rqlater">לא עכשיו</button>');
-  return '<div class="card" data-key="'+esc(r.key)+'">' + head(t, r.name, '') +
-    (d.why ? '<div class="rec">'+esc(d.why)+'</div>' : '') + (d.why !== held ? '<div class="why">'+esc(held)+'</div>' : '') +
+  return '<div class="card" data-key="'+esc(r.key)+'">' + head(t, (t.sup ? t.sup + ': ' : '') + r.name, '') +   // QA: who the card is for, in the title
+    (d.why ? '<div class="rec">'+esc(d.why)+'</div>' : '<div class="why">'+esc(held)+'</div>') +
     (toOk ? '<div class="why">אל: '+esc(d.to)+'</div>' : '<div class="warn">'+esc(T_NOADDR)+'</div>') +
     (d.subject ? '<div class="why">נושא: '+esc(d.subject)+'</div>' : '') +
-    '<div class="acts"><a class="lk" href="'+esc(mail)+'">פתח מייל</a>' + (wa ? '<a class="lk alt" href="'+esc(waHref(wa))+'" target="_blank" rel="noopener noreferrer">פתח וואטסאפ</a>' : '') +
+    '<div class="acts"><a class="lk'+(toOk ? '' : ' alt')+'" href="'+esc(mail)+'">פתח מייל</a>' + (wa ? '<a class="lk alt" href="'+esc(waHref(wa))+'" target="_blank" rel="noopener noreferrer">פתח וואטסאפ</a>' : '') +
     '<button class="alt" data-act="rqcopy">העתק את הטקסט</button></div>' +
     (acts.length ? '<div class="acts">' + acts.join('') + '</div>' : '<div class="why">כאן לצפייה בלבד.</div>') + '</div>';
 }
