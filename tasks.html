@@ -82,6 +82,8 @@
   .acts .go{background:var(--green); font-weight:700}
   .acts .alt{background:var(--surface2); border:1px solid var(--teal)}
   .acts .no{background:none; border:1px solid var(--line); color:var(--dim)}
+  .acts .lk{flex:1; min-width:92px; min-height:40px; display:inline-flex; align-items:center; justify-content:center; padding:10px 8px; font-size:14px; font-weight:700; border-radius:10px; text-decoration:none; color:var(--ink); background:var(--green)}
+  .acts .lk.alt{background:var(--surface2); border:1px solid var(--teal); font-weight:400}
   .chipline{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 2px}
   .pendline{margin-top:8px; font-size:13px; color:#ffd479}
   .editor{margin-top:10px; background:var(--surface2); border-radius:12px; padding:10px}
@@ -168,7 +170,10 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 't1.2p';   // S-SUP step 2 (16/11/2026): ONE tasks screen for all suppliers, reading and answering through the same backend as suppliers.html; t1.1 (18/11): a manager signed in to the app FREAK צוות answers with a pass (no personal link, no key); t1.2 (19/11): new answers on out and no-price tasks (gone, handled, wait until a date) and a free note on every task
+const BUILD = 't1.3';   // S-SUP step 2 (16/11/2026): ONE tasks screen for all suppliers, reading and answering through the same backend as suppliers.html; t1.1 (18/11): a manager signed in to the app FREAK צוות answers with a pass (no personal link, no key); t1.2 (19/11): new answers on out and no-price tasks (gone, handled, wait until a date) and a free note on every task
+// t1.3 (SUP-37, 04/12/2026): two new cards, "ask a supplier for its updated catalog" (catreq) and "ask a shipping company for its prices per kg and per volume"
+// (shipreq): the card opens the person's OWN mail app (mailto) or WhatsApp with the text filled in, copies the text, and takes "נשלח" (14 days) or "לא עכשיו" (3 days).
+// Nothing is sent by the page. These two answers write no cell (backend s1.6, ledger only), so they are saved for real also in the key's preview (REAL_IN_PREVIEW).
 // the backend is the catalog's script, the same deployments as suppliers.html: LIVE reads the live list; ?api=test writes only the TEST copies;
 // ?preview=1 = REAL rows, but every answer is only TRIED (dryRun: the server says what it would write and writes nothing). Never a URL from the address bar.
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbyCy0D7QPJNjpVIPP7NkNC38rkACV0t-O1C_m-SDsBUTFysG-Q0QUjtDPjI3Go8iYUZfw/exec';
@@ -191,6 +196,11 @@ const SID = hasKey() ? '' : appSid();     // read once per load
 const VIA = SID ? 'pass' : 'key';         // whose jobs this page sends: a job queued under a pass is never sent under a key, and the reverse
 const PASSMODE = !!SID;
 const PREVIEW = PASSMODE ? false : !(MODE === 'test' && QS.get('real') === '1');
+// t1.3: the ONE exception to the preview: the answers of the two request cards are real in every mode. They only mark in the ledger that a request was sent
+// (or put off); they write no cell of the catalog, so the reason for the preview (his typing reaching the sheet) does not apply to them. Every answer goes through
+// previewFor(kind) instead of PREVIEW; for every other kind it IS PREVIEW, exactly as before.
+const REAL_IN_PREVIEW = Object.assign(Object.create(null), { catreq: true, shipreq: true });   // no prototype: only these two names are true
+const previewFor = kind => PREVIEW && !REAL_IN_PREVIEW[kind];
 const API = MODE==='test' ? TEST_API : MODE==='local' ? location.origin + '/api' : LIVE_API;
 // the app FREAK צוות (public addresses, the same as board-page.js): its service per copy and the page to sign in on
 const APP_API = MODE==='test' ? 'https://script.google.com/macros/s/AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw/exec' : MODE==='local' ? location.origin + '/app' : 'https://script.google.com/macros/s/AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA/exec';
@@ -199,8 +209,9 @@ const ENV = MODE==='live' ? '' : 'test';
 const TZ = 'Asia/Jerusalem';
 const LS = { key: 'fs_key', data: 'fst_data_'+MODE, filters: 'fst_filters', os: 'fs_order_sups' };   // fs_key: the one key suppliers.html already keeps on this phone (same site)
 const POLL_MS = 20000, UNDO_MS = 5000, PAGE = 10;
-const KINDS = [['', 'הכול'], ['nosup', 'בלי ספק'], ['noprice', 'בלי מחיר'], ['out', 'אזל אצל הספק'], ['transit', 'בדרך']];
-const KIND_HE = { nosup: 'בלי ספק', noprice: 'בלי מחיר', out: 'אזל אצל הספק', transit: 'בדרך' };
+const KINDS = [['', 'הכול'], ['nosup', 'בלי ספק'], ['noprice', 'בלי מחיר'], ['out', 'אזל אצל הספק'], ['transit', 'בדרך'], ['catreq', 'בקשת קטלוג'], ['shipreq', 'מחירי שילוח']];
+const KIND_HE = { nosup: 'בלי ספק', noprice: 'בלי מחיר', out: 'אזל אצל הספק', transit: 'בדרך', catreq: 'בקשת קטלוג', shipreq: 'מחירי שילוח' };
+const REQ_KINDS = Object.assign(Object.create(null), { catreq: true, shipreq: true });   // t1.3 (no prototype: 'constructor' or '__proto__' is not a kind): the request cards (one per supplier / shipping company, not per item)
 const COMMON_SUPS = ['Kaissa', 'ICO', 'Glassstaff', 'הקובייה', 'ACD', 'School market', 'VFI', 'PSI', 'Asmodee', 'סינאפסה', 'Breaking Games'];
 const OS_URL = './order-suppliers.json';
 // the role the backend reports for this key (in the list reply): 'answerer' = a limited key, with the exact list of answers it may give ('kind/answer').
@@ -210,7 +221,7 @@ const T_SIGNIN = 'כדי לענות על שאלות הספקים נכנסים ל
 const T_NOTALLOWED = 'שאלות הספקים פתוחות למנהלים בלבד.';
 const T_RETRY = 'אין תשובה מ-FREAK צוות. לנסות שוב בעוד דקה.';
 const T_BADPASS = 'הכניסה דרך FREAK צוות לא התקבלה. לסגור את הדף ולפתוח אותו שוב מהאפליקציה.';
-const T_TOP = 'נכנסת דרך FREAK צוות. אפשר לענות על ספק, מוצר שאזל ומשלוחים.';
+const T_TOP = 'נכנסת דרך FREAK צוות. אפשר לענות על ספק, מוצר שאזל, משלוחים ובקשות מספקים.';
 const ERR_HE = { ALREADY_ANSWERED: 'מישהו כבר ענה על זה. התשובה שלו נשמרה ושלך לא נשלחה.', NOT_ALLOWED: 'התשובה הזאת לא מותרת לך. אפשר לענות על: ספק, מוצר שאזל, משלוחים והערות', BAD_PASS: T_BADPASS };
 const T_CHANGED = 'בגיליון כבר כתוב משהו אחר. לא דרסתי.';
 const T_SAVED = 'נשמר';
@@ -299,6 +310,27 @@ async function post(body, ms=45000){
   return js;
 }
 function safeUrl(u){ const s = String(u == null ? '' : u); if (!/^https?:\/\/[^\s"'<>]+$/i.test(s)) return ''; try{ const p = new URL(s).protocol; return p === 'https:' || p === 'http:' ? s : ''; }catch(e){ return ''; } }
+/* t1.3: the request cards' links. An address is used only when it matches MAIL_RE (letters, digits and . _ + - before @, a plain domain after): such an address
+   holds no character a URL could misread, so it goes into the link as it is; the subject and the body always go through encodeURIComponent. No other link kind is
+   built here: mailto: with a checked address (or none: the mail app asks for one) and https://wa.me/?text=. Line breaks become CRLF (%0D%0A, RFC 6068). */
+const MAIL_RE = /^[A-Za-z0-9._+\-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9\-]{0,61}[A-Za-z0-9])?)+$/;
+const mailOk = s => typeof s === 'string' && s.length <= 254 && MAIL_RE.test(s) && !/\.\.|^\.|\.@/.test(s);
+// t1.3: half of a UTF-16 pair (a cut emoji) makes encodeURIComponent throw: such a character becomes U+FFFD before any link is built
+const wf = s => { s = String(s == null ? '' : s); if (typeof s.toWellFormed === 'function') return s.toWellFormed(); let o = ''; for (let i = 0; i < s.length; i++){ const c = s.charCodeAt(i); if (c >= 0xD800 && c <= 0xDBFF){ const d = s.charCodeAt(i + 1); if (d >= 0xDC00 && d <= 0xDFFF){ o += s[i] + s[i + 1]; i++; } else o += String.fromCharCode(0xFFFD); } else if (c >= 0xDC00 && c <= 0xDFFF) o += String.fromCharCode(0xFFFD); else o += s[i]; } return o; };
+const crlf = s => wf(s).replace(/\r\n|\r|\n/g, '\r\n');
+function mailtoHref(to, cc, subject, body){
+  const q = [], ccs = String(cc == null ? '' : cc).split(/[,;]/).map(s => s.trim()).filter(mailOk);
+  if (ccs.length) q.push('cc=' + ccs.map(encodeURIComponent).join(','));   // in the query a '+' could be read as a space: encoded there
+  if (subject) q.push('subject=' + encodeURIComponent(wf(subject).replace(/[\r\n]+/g, ' ')));   // a subject is one line: a line break could add a header
+  if (body) q.push('body=' + encodeURIComponent(crlf(body)));
+  return 'mailto:' + (mailOk(to) ? to : '') + (q.length ? '?' + q.join('&') : '');
+}
+const waHref = text => 'https://wa.me/?text=' + encodeURIComponent(crlf(text).replace(/\r\n/g, '\n'));
+async function copyText(text){
+  try{ if (navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(text); return true; } }catch(e){}
+  try{ const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }catch(e){ return false; }
+}
+const ymdHe = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) ? String(s).slice(8, 10) + '/' + String(s).slice(5, 7) + '/' + String(s).slice(0, 4) : '';
 const TEXT_RULE = 'הטקסט לא יכול להתחיל ב-= או להכיל < > ועד 300 תווים';
 const typedNote = key => (openEditor === key && $('edNote')) ? ($('edNote').value || '').trim() : '';
 /* t1.2: dates in Israel time, as 'YYYY-MM-DD' */
@@ -379,12 +411,13 @@ const SAVING = 'שומר…';   // t1.2: what a second tap on a card shows while
 const clearSaving = key => document.querySelectorAll('[data-saving]').forEach(el => { if (el.dataset.saving === key) el.remove(); });   // in place: a re-render would wipe a note the person is typing
 async function answer(r, ans, value, note, label, hides){
   if (!textOk(String(note || ''))){ toast(TEXT_RULE, 'err', 4000); return; }   // every answer, whichever button it came from: the server's rule (no leading =, no < >, one line, 300 characters) is checked here first
-  if (!PREVIEW && roleBad()){ toast(T_NOTALLOWED + ' לא נשמר כלום.', 'err', 6000); return; }
+  const pv = previewFor(r.kind);   // t1.3: PREVIEW, except for the request cards
+  if (!pv && roleBad()){ toast(T_NOTALLOWED + ' לא נשמר כלום.', 'err', 6000); return; }
   if (pend[r.key] && pend[r.key].uuid){ toast(pend[r.key].queued ? WAITING : SAVING, '', 2500); return; }   // a second tap while the first answer is on its way is ignored (it would be a second job with another uuid)
   const job = { uuid: uuid(), ts: Date.now(), mode: MODE, via: VIA, att: 0, soft: 0, notBefore: hides ? Date.now() + UNDO_MS : 0,
-    body: { action:'answer', kind: r.kind, key: r.key, code: r.code || '', sup: r.sup || '', answer: ans, value: value || {}, note: note || '', ...(PREVIEW ? { dryRun: true } : {}) } };
+    body: { action:'answer', kind: r.kind, key: r.key, code: r.code || '', sup: r.sup || '', answer: ans, value: value || {}, note: note || '', ...(pv ? { dryRun: true } : {}) } };
   pend[r.key] = { ans, at: Date.now(), uuid: job.uuid, label }; openEditor = '';
-  if (!db || PREVIEW){ render(); toast(label + (PREVIEW ? ' (תצוגה: לא נשמר)' : ''), '', UNDO_MS, hides ? ()=>{ cancelled.add(job.uuid); delete pend[r.key]; render(); } : null);
+  if (!db || pv){ render(); toast(label + (pv ? ' (תצוגה: לא נשמר)' : ''), '', UNDO_MS, hides ? ()=>{ cancelled.add(job.uuid); delete pend[r.key]; render(); } : null);
     setTimeout(()=>{ if (!cancelled.has(job.uuid)) sendNow(job, label); }, hides ? UNDO_MS + 100 : 0); return; }
   try{ await qPut(job); }catch(e){ return sendNow(job, label); }   // the phone refused the queue write: send it directly, never lose it
   badge(); render();
@@ -395,7 +428,7 @@ async function answer(r, ans, value, note, label, hides){
 const mine = j => (j.via || 'key') === VIA;
 const HARD = /^(bad |missing uuid|unknown action|nothing to write|BAD_KEY|ALREADY_ANSWERED|NOT_ALLOWED)/;
 // every outgoing answer follows PREVIEW, whatever a stored job says (a job stored in preview carries dryRun:true; a real one never does)
-const bodyOf = job => { const b = { ...job.body }; if (PREVIEW) b.dryRun = true; else delete b.dryRun; return b; };
+const bodyOf = job => { const b = { ...job.body }; if (previewFor(b.kind)) b.dryRun = true; else delete b.dryRun; return b; };   // t1.3: previewFor = PREVIEW except the request cards
 const whatOf = job => { const b = job.body, l = pend[b.key] && pend[b.key].label; return (l || (KIND_HE[b.kind] || b.kind) + ': ' + b.answer) + (b.code ? ' · ' + b.code : '') + (b.value && b.value.sup ? ' · ' + b.value.sup : ''); };
 function notSaved(job, err, noretry, plain){
   const raw = err;
@@ -412,17 +445,18 @@ function afterOk(job, js){
   if (js.result === 'changed' && PASSMODE){ notSaved(job, T_CHANGED, true, true); return; }
   if (js.result === 'changed'){ const now = js.results && js.results[0] ? js.results[0].now : ''; notSaved(job, 'בגיליון כבר כתוב משהו אחר' + (now!=='' ? ' ('+now+')' : '') + ' — לא דרסתי', true); return; }
   if (js.result === 'partial') notSaved(job, 'נשמר רק חלק: בגיליון כבר היה כתוב משהו אחר באחד התאים', true);
-  else if (PASSMODE && !PREVIEW && js.result !== 'dry') toast(T_SAVED);
+  else if ((PASSMODE || PREVIEW) && !previewFor(job.body.kind) && js.result !== 'dry') toast(T_SAVED);   // t1.3: also a request card's real answer in the preview
   if (js.result === 'gone'){ notSaved(job, 'הפריט כבר לא בלשונית — לא נכתב', true); return; }
   if (!hidingAns(job.body.answer)){ delete pend[job.body.key]; clearSaving(job.body.key); }   // a note hides nothing: the task stays and the pending mark and the saving line go
-  if (!PREVIEW) setTimeout(()=>load(false), 600);
+  if (!previewFor(job.body.kind)) setTimeout(()=>load(false), 600);
 }
 async function sendNow(job, label){
-  if (!PREVIEW && roleBad()){ notSaved(job, T_NOTALLOWED); return; }
+  const pv = previewFor(job.body.kind);
+  if (!pv && roleBad()){ notSaved(job, T_NOTALLOWED); return; }
   try{ const js = await post({ ...bodyOf(job), uuid: job.uuid }, 60000);
     if (js && js.error === 'NO_PASS'){ notSaved(job, 'אין תשובה מ-FREAK צוות'); return; }
-    if (js && js.ok && !PREVIEW && js.result === 'dry'){ notSaved(job, 'השרת ענה בריצת ניסיון'); return; }
-    if (js && js.ok){ if (PREVIEW){ console.log('preview answer tried:', job.body.kind, job.body.answer, js.result, js.plan); return; } return afterOk(job, js); }
+    if (js && js.ok && !pv && js.result === 'dry'){ notSaved(job, 'השרת ענה בריצת ניסיון'); return; }
+    if (js && js.ok){ if (pv){ console.log('preview answer tried:', job.body.kind, job.body.answer, js.result, js.plan); return; } return afterOk(job, js); }
     notSaved(job, js && js.error); }
   catch(e){ notSaved(job, 'אין חיבור'); }
 }
@@ -440,13 +474,14 @@ async function sync(){
   try{
     for (const job of await qAll()){
       if (job.mode !== MODE || !mine(job)) continue;
-      if (PREVIEW && !job.body.dryRun) continue;                            // a real job is never sent by a preview page
-      if (!PREVIEW && job.body.dryRun){ await qDel(job.uuid); continue; }   // a preview-era job never becomes real
+      const pv = previewFor(job.body.kind);                                 // t1.3: PREVIEW, except the request cards
+      if (pv && !job.body.dryRun) continue;                                 // a real job is never sent by a preview page
+      if (!pv && job.body.dryRun){ await qDel(job.uuid); continue; }        // a preview-era job never becomes real
       if (cancelled.has(job.uuid)){ await qDel(job.uuid); continue; }
       if (job.notBefore && job.notBefore > Date.now()) continue;
       let js;
       try{ js = await post({ ...bodyOf(job), uuid: job.uuid }, 60000); }catch(e){ markQueued(job.body.key); break; }
-      if (js && js.ok && !PREVIEW && js.result === 'dry'){ await qDel(job.uuid); notSaved(job, 'השרת ענה בריצת ניסיון'); }
+      if (js && js.ok && !pv && js.result === 'dry'){ await qDel(job.uuid); notSaved(job, 'השרת ענה בריצת ניסיון'); }
       else if (js && js.ok){ await qDel(job.uuid); afterOk(job, js); }
       else if (js && (js.error === 'NO_PASS' || (PASSMODE && js.error === 'BAD_PASS'))) break;   // the job waits in the queue (no pass yet, or the pass was refused twice)
       else if (js && js.error === 'BAD_KEY'){ showGate('המפתח לא מתאים יותר. לפתוח שוב את הקישור האישי.'); break; }
@@ -506,10 +541,10 @@ function snoozed(key){ const a = latest(key); return !!(a && a.until && new Date
 const SETTLES = { 'switch': true, supplier: true, price: true, snack: true };
 function done(r){ const a = latest(r.key); if (!a || !SETTLES[a.ans]) return false; return a.res === 'נכתב' || a.res === 'כבר'; }
 const hidingAns = (ans) => ans !== 'note';
-const taskSup = r => r.kind === 'nosup' ? '' : r.kind === 'noprice' ? (r.d.eff || r.sup || '') : (r.d.out || r.sup || '');
+const taskSup = r => r.kind === 'nosup' ? '' : REQ_KINDS[r.kind] ? (r.sup || '') : r.kind === 'noprice' ? (r.d.eff || r.sup || '') : (r.d.out || r.sup || '');
 function baseTasks(){
   const out = [];
-  for (const r of (data && data.rows) || []) if (r.kind === 'nosup' || r.kind === 'noprice' || r.kind === 'out') out.push({ kind: r.kind, key: r.key, r, sup: taskSup(r), rank: Number(r.rank) || 0, vel: Number(r.d.vel) || 0 });
+  for (const r of (data && data.rows) || []) if (r.kind === 'nosup' || r.kind === 'noprice' || r.kind === 'out' || REQ_KINDS[r.kind]) out.push({ kind: r.kind, key: r.key, r, sup: taskSup(r), rank: Number(r.rank) || 0, vel: Number(r.d && r.d.vel) || 0 });
   for (const o of (data && data.transit) || []) out.push({ kind: 'transit', key: o.key, o, sup: o.sup || '', rank: -1, vel: o.late ? 1 : 0 });
   return out;
 }
@@ -517,21 +552,23 @@ function isLive(t){
   if (t.kind === 'transit') return !snoozed(t.key) && !(pend[t.key] && hidingAns(pend[t.key].ans));
   return !snoozed(t.key) && !(pend[t.key] && hidingAns(pend[t.key].ans)) && !done(t.r);
 }
-function textOf(t){ return t.kind === 'transit' ? (t.o.sup + ' ' + (t.o.no||'') + ' ' + (t.o.lines||[]).map(l => l.name + ' ' + l.code).join(' ')) : (t.r.name + ' ' + t.r.code + ' ' + t.sup); }
+function textOf(t){ return t.kind === 'transit' ? (t.o.sup + ' ' + (t.o.no||'') + ' ' + (t.o.lines||[]).map(l => l.name + ' ' + l.code).join(' '))
+  : REQ_KINDS[t.kind] ? (t.r.name + ' ' + t.sup + ' ' + KIND_HE[t.kind] + ' ' + String((t.r.d && t.r.d.why) || ''))   // t1.3: "קטלוג", "שילוח" or the company finds them
+  : (t.r.name + ' ' + t.r.code + ' ' + t.sup); }
 function filtered(skipKind){
   const q = query.toLowerCase();
   return baseTasks().filter(isLive).filter(t =>
     (skipKind || !F.kind || t.kind === F.kind) &&
     (!F.sup || (F.sup === '__none__' ? !t.sup : t.sup === F.sup)) &&
-    (!F.open || t.kind === 'transit' || t.rank === 0) &&
+    (!F.open || t.kind === 'transit' || REQ_KINDS[t.kind] || t.rank === 0) &&   // a request card has no order line: always shown, like an order on its way
     (!q || textOf(t).toLowerCase().includes(q)))
     .sort((a, b) => lane(a) - lane(b) || a.rank - b.rank || b.vel - a.vel);
 }
 // a late order first, then the tasks that block an order, then orders that are only on their way
-const lane = t => t.kind === 'transit' ? (t.o.late ? 0 : 2) : 1;
+const lane = t => t.kind === 'transit' ? (t.o.late ? 0 : 2) : REQ_KINDS[t.kind] ? 3 : 1;   // t1.3: the request cards after them (they have their own chips)
 function supOptions(){
   const m = new Map();
-  for (const t of baseTasks().filter(isLive).filter(t => t.kind === 'transit' || !F.open || t.rank === 0)) { const k = t.sup || '__none__'; m.set(k, (m.get(k) || 0) + 1); }
+  for (const t of baseTasks().filter(isLive).filter(t => t.kind === 'transit' || REQ_KINDS[t.kind] || !F.open || t.rank === 0)) { const k = t.sup || '__none__'; m.set(k, (m.get(k) || 0) + 1); }
   return [...m.entries()].sort((a, b) => b[1] - a[1]);
 }
 const supLabel = k => k === '__none__' ? 'ללא ספק' : k;
@@ -548,7 +585,8 @@ function render(){
   $('topcnt').textContent = all.length;
   // kind chips
   const kc = {}; for (const t of forKinds) kc[t.kind] = (kc[t.kind] || 0) + 1;
-  $('kinds').innerHTML = KINDS.map(([k, t]) => '<button class="chip'+(F.kind===k?' on':'')+'" data-fk="'+k+'">'+esc(t)+'<span class="n">'+(k ? (kc[k]||0) : forKinds.length)+'</span></button>').join('');
+  // t1.3: a request kind's chip only when it has cards or is the chosen filter (no "0" chips while the cards are switched off)
+  $('kinds').innerHTML = KINDS.filter(([k]) => !REQ_KINDS[k] || kc[k] || F.kind === k).map(([k, t]) => '<button class="chip'+(F.kind===k?' on':'')+'" data-fk="'+k+'">'+esc(t)+'<span class="n">'+(k ? (kc[k]||0) : forKinds.length)+'</span></button>').join('');
   // the bar: the toggle + the active chips; the panel: supplier chips, the open-line switch, search
   const act = [];
   if (F.sup) act.push('<button class="chip act" data-fs="">'+esc(supLabel(F.sup))+'<span class="x">✕</span></button>');
@@ -592,7 +630,7 @@ function renderBanners(){
   }
   if (data.busy && data.busy.refresh) b.push('<div class="banner amber">הקטלוג מתעדכן עכשיו (מאז ' + esc(data.busy.refresh) + '). התשובות נשמרות בטלפון ונשלחות לבד כשהעדכון נגמר.</div>');
   if (PASSMODE) b.push('<div class="banner info">' + esc(T_TOP) + '</div>');
-  if (PREVIEW) b.push('<div class="banner info"><b>תצוגה לניסיון.</b> זו הרשימה האמיתית, אבל שום תשובה לא נשמרת: אפשר ללחוץ בחופשיות. מה שלחצת יחזור אחרי רענון.</div>');
+  if (PREVIEW) b.push('<div class="banner info"><b>תצוגה לניסיון.</b> זו הרשימה האמיתית, אבל שום תשובה לא נשמרת: אפשר ללחוץ בחופשיות. מה שלחצת יחזור אחרי רענון. חוץ מבקשת קטלוג ומחירי שילוח: "נשלח" ו"לא עכשיו" שם נשמרים באמת.</div>');
   $('banners').innerHTML = b.join('');
 }
 function metaLine(d){
@@ -618,7 +656,27 @@ function cardHtml(t){
   if (t.kind === 'nosup') return cNosup(t);
   if (t.kind === 'noprice') return cNoprice(t);
   if (t.kind === 'out') return cOut(t);
+  if (REQ_KINDS[t.kind]){ try{ return cReq(t); }catch(e){ return ''; } }   // t1.3: a request card that cannot be drawn is left out; it never stops the list
   return cTransit(t);
+}
+/* t1.3: a request card. Why it is here, the date of what we hold, the person's own mail app (mailto) or WhatsApp with the text filled in, a copy button,
+   and two answers. Every text goes through esc(); the links come only from mailtoHref / waHref (above). */
+const T_NOADDR = 'אין אצלנו כתובת: הוסף אותה במייל';
+function reqText(d){ const s = String(d.subject || ''), b = String(d.body || ''); return s ? s + '\n\n' + b : b; }
+function cReq(t){
+  const r = t.r, d = r.d || {}, cat = r.kind === 'catreq', last = ymdHe(d.last);
+  const toOk = mailOk(d.to), mail = mailtoHref(d.to, d.cc, d.subject, d.body), wa = String(d.wa || '');
+  const held = last ? (cat ? 'הקטלוג שיש אצלנו מ-' : 'ההצעה שיש אצלנו מ-') + last : (cat ? 'אין אצלנו קטלוג מהם' : 'אין אצלנו הצעה מהם');
+  const acts = [];
+  if (can(r.kind, 'sent')) acts.push('<button class="go" data-act="rqsent">נשלח</button>');
+  if (can(r.kind, 'later')) acts.push('<button class="no" data-act="rqlater">לא עכשיו</button>');
+  return '<div class="card" data-key="'+esc(r.key)+'">' + head(t, r.name, '') +
+    (d.why ? '<div class="rec">'+esc(d.why)+'</div>' : '') + (d.why !== held ? '<div class="why">'+esc(held)+'</div>' : '') +
+    (toOk ? '<div class="why">אל: '+esc(d.to)+'</div>' : '<div class="warn">'+esc(T_NOADDR)+'</div>') +
+    (d.subject ? '<div class="why">נושא: '+esc(d.subject)+'</div>' : '') +
+    '<div class="acts"><a class="lk" href="'+esc(mail)+'">פתח מייל</a>' + (wa ? '<a class="lk alt" href="'+esc(waHref(wa))+'" target="_blank" rel="noopener noreferrer">פתח וואטסאפ</a>' : '') +
+    '<button class="alt" data-act="rqcopy">העתק את הטקסט</button></div>' +
+    (acts.length ? '<div class="acts">' + acts.join('') + '</div>' : '<div class="why">כאן לצפייה בלבד.</div>') + '</div>';
 }
 /* t1.2: the new answers row (gone / handled / wait until / note) and its two editors; the note button is on every nosup, noprice and out card */
 function moreActs(t){
@@ -712,6 +770,9 @@ document.addEventListener('click', ev => {
   const o = ((data.overlay && data.overlay.p) || {})[r.code] || {}, dd = r.d, act = d.act;
   const wasOther = () => PASSMODE ? {} : { wasOther: (((data.overlay && data.overlay.real) || {})[r.code] || {}).other || '' };   // under a pass the backend takes 'was' as empty: the page never sends it
   if (act === 'edclose'){ openEditor = ''; renderList(); return; }
+  if (act === 'rqcopy'){ const txt = dd && dd.wa && !mailOk(dd.to) ? String(dd.wa) : reqText(dd || {}); copyText(txt).then(ok => toast(ok ? 'הטקסט הועתק' : 'לא הצלחתי להעתיק', ok ? '' : 'err')); return; }   // t1.3
+  if (act === 'rqsent') return answer(r, 'sent', {}, '', 'סומן שנשלח. יחזור בעוד שבועיים', true);
+  if (act === 'rqlater') return answer(r, 'later', {}, '', 'לא עכשיו. יחזור בעוד 3 ימים', true);
   if (act === 'nsquick') return answer(r, 'supplier', { sup: d.sup, ...wasOther() }, typedNote(r.key), 'ספק: '+d.sup, true);
   if (act === 'nsother'){ openEditor = r.key; editorKind = 'sup'; renderList(); const f = $('edSup'); if (f) f.focus(); return; }
   if (act === 'nssave'){ const s = $('edSup').value, n = $('edNote').value.trim(); if (!s){ toast('לבחור ספק', 'err'); return; } if (!textOk(n)){ toast(TEXT_RULE, 'err', 4000); return; } return answer(r, 'supplier', { sup: s, ...wasOther() }, n, 'ספק: '+s, true); }
@@ -782,7 +843,7 @@ async function start(){
   loadOrderSups();
   try{ db = await idb(); }catch(e){ toast('אין אחסון בטלפון — התשובות יישלחו רק עם קליטה', 'warn', 5000); }
   // answers still in the queue count as answered on this phone (a reopened app must not offer the same task again)
-  if (db && !PREVIEW){ try{ for (const j of await qAll()) if (j.mode === MODE && mine(j) && !j.body.dryRun) pend[j.body.key] = { ans: j.body.answer, at: j.ts, uuid: j.uuid, label: '', queued: (j.soft || 0) > 0 }; }catch(e){} }
+  if (db){ try{ for (const j of await qAll()) if (j.mode === MODE && mine(j) && !j.body.dryRun && !previewFor(j.body.kind)) pend[j.body.key] = { ans: j.body.answer, at: j.ts, uuid: j.uuid, label: '', queued: (j.soft || 0) > 0 }; }catch(e){} }   // t1.3: in the preview only the request cards' real jobs
   badge(); sync(); load(!data);
   setInterval(() => { if (!document.hidden) load(false); }, POLL_MS);
 }

@@ -147,6 +147,10 @@
   @media (min-width:700px){ .msheet{align-items:center} .msheet .mbox{border-radius:16px} }
   /* or1.4 (B-BRN-8): the in-stock line under the pace block of a card — the brain's 'שורה לכרטיס', text only, wraps at 390 px */
   .rline{font-size:12px; color:var(--dim); margin-top:3px; line-height:1.35; overflow-wrap:anywhere}
+  .nwline{font-size:12px; color:var(--dim); margin-top:3px; line-height:1.35}   /* or1.23 (SUP-37): the shekel line under a price */
+  .nwtot{font-size:13px; color:var(--dim); margin:-4px 4px 10px; line-height:1.45}
+  .nwline .nwp{display:inline-block}   /* a part wraps as one piece when it fits a line, inside itself only when it does not */
+  .nwtot .nwp{display:block} .nwtot .nwsep{display:none}
   .rline .rsep{white-space:nowrap}   /* review 02/11: " ·" stays on the line of the part before it (never a line that starts with ·) */
   .fct{font-size:12px; color:#9fd8ea; margin-top:2px}
   /* one "סינון" toggle holds the facet rows and the price range; the bar shows only the active chips; a list view; a picture zoom */
@@ -435,7 +439,7 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 'or1.22';   // or1.22: the picker lists Glassstaff's joint page for a pass holder; or1.21 (23/11/2026): a manager signed in to the app FREAK צוות opens every order page with the app's pass (no key on the phone); see PASSMODE below
+const BUILD = 'or1.23';   // or1.23 (SUP-37, 04/12/2026): a supplier that prices in dollars or euros may send settings.nw = the Bank of Israel's rate of the day and the shop's shipping factor; see NW below; or1.22:the picker lists Glassstaff's joint page for a pass holder; or1.21 (23/11/2026): a manager signed in to the app FREAK צוות opens every order page with the app's pass (no key on the phone); see PASSMODE below
 // or1.4 (B-BRN-8, part 2): every card of an item we carry gets ONE more grey line under its pace block — the brain's in-stock line
 // ("נמכר ~N בחודש כשיש במלאי (קצב להזמנה ~N) · אזל N פעמים · במלאי N מתוך N ימים · פעם אחרונה: …", the brain's wording of 03/11), copied verbatim from the rates table (jo_load
 // `rates`, the sheet's קצב tab, contract r1, keyed by item_id). Display only: no quantity, filter, sort, badge or text export changes, and
@@ -573,6 +577,15 @@ let CAPS = {};                   // or1.13: what the backend says it does, from 
 let MIN = null;                  // or1.5 (B-CAT-25): { has, value, currency, worth, src, as_of } from jo_load `min`, in memory only; null = not asked yet
 const MIN_TAB_HE = 'מינימום';    // the name of the tab Chris types it on (the backend's JO_MIN)
 let RATES = null;                // or1.4: { stamp, as_of, byId: Map(item_id → the in-stock line), codeOf: Map(item_id → its our code) } from jo_load `rates`, in memory only; null = none (nothing drawn)
+// or1.23 (SUP-37): settings.nw = { c, r, rd, f, fd, sc } from catalog-v4 newway/pages/block.mts, checked in nwOf(); null = the page draws
+// exactly as or1.22. Everything it adds is painted AFTER the or1.22 functions drew (paintNw, paintNwTot, nwTopHtml in renderTop), so cardHtml,
+// renderMine, renderSummary, plainText and the rest stay byte for byte (the page tests compare them with older released versions):
+// near the catalog's date "שער הדולר: ₪r (בנק ישראל, dd/mm)" (never "today": at the 07:30 build the bank's newest rate is the last business
+// day's); on a card with a price "≈ ₪X בשער היציג" and, when f and sc, "≈ ₪Y עם שילוח משוער (מקדם ×f, 3 decimals)"; on a list row (the default
+// view of a long list) "≈ ₪X" and, the same way, "≈ ₪Y עם שילוח משוער"; under the total of my order and of the summary the same in shekels.
+// Display only: no total, sort, filter or export changes.
+let NW = null;
+const NW_CUR_HE = { USD:'הדולר', EUR:'האירו', GBP:'הליש״ט' };
 const LS_RATES = 'jo_rates_' + SUP + '_' + MODE;   // only to remove a copy an or1.4 test build left on the phone (review 02/11: rates are never stored)
 
 /* ================= UTIL ================= */
@@ -890,6 +903,20 @@ function brainOf(b){
   }
   return o;
 }
+/** or1.23 (SUP-37): settings.nw checked and capped, or null. Only for a page whose own currency is the block's (never shekels); the rate in a
+ *  sane band and at most 8 days old on this phone's clock; the factor in 1..2 or nothing (no shipping figure); short texts only. */
+function nwOf(b){
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return null;
+  const c = String(b.c == null ? '' : b.c);
+  if (!/^[A-Z]{3}$/.test(c) || c === 'ILS' || c !== S.currency.code) return null;
+  const r = typeof b.r === 'number' ? b.r : NaN;
+  if (!Number.isFinite(r) || !(r > 0.01 && r < 20)) return null;
+  const rd = /^\d{4}-\d{2}-\d{2}$/.test(String(b.rd || '')) ? String(b.rd) : '';
+  const age = rd ? (Date.parse(new Date().toLocaleDateString('en-CA', { timeZone: TZ }) + 'T00:00:00Z') - Date.parse(rd + 'T00:00:00Z')) / DAY : NaN;
+  if (!(age >= -1 && age <= 8)) return null;
+  const f = typeof b.f === 'number' && Number.isFinite(b.f) && b.f >= 1 && b.f <= 2 ? b.f : null;
+  return { c, r, rd, f, fd: f ? txt(b.fd, '', 60) : '', sc: b.sc === 1 };
+}
 function setSettings(raw){
   const s = raw && typeof raw === 'object' ? raw : {}, D = DEF_SETTINGS;
   const o = { v: 1, sup: SUP, name_he: txt(s.name_he, ''), title_he: txt(s.title_he, s.name_he ? 'הזמנה מ-' + txt(s.name_he, '') : D.title_he),
@@ -972,6 +999,7 @@ function setSettings(raw){
     const u = Number(ub[id]);
     if (Number.isFinite(u) && u > 1 && u <= 1000) UNITS.set(String(id), Math.round(u));
   }
+  NW = nwOf(raw && typeof raw === 'object' ? raw.nw : null);   // or1.23 (SUP-37): after S, whose currency it must match
   brainGate();   // a phone that already knows it is not the manager never draws the block, not even for the moment until the next reply
   for (const g of S.groups) GH[g.id] = g.he;
   for (const f of S.facets){
@@ -1570,10 +1598,54 @@ function renderTop(){
   document.title = S.title_he; $('title').textContent = S.title_he; $('gateTitle').textContent = S.title_he; swLabel();
   $('ver').textContent = BUILD + (MODE !== 'live' ? ' · ' + MODE : '');
   $('meName').textContent = person || '';
-  $('upd').innerHTML = (lastOk ? 'עודכן ' + esc(hhmm(lastOk)) : 'לא עודכן') + (cat && cat.data_date ? '<br>' + esc(S.date_he) + esc(ddmm(cat.data_date)) : '') + (RATES && RATES.byId.size && RATES.as_of ? '<br>קצב מכירה ' + esc(ddmm(RATES.as_of)) : '');
+  $('upd').innerHTML = (lastOk ? 'עודכן ' + esc(hhmm(lastOk)) : 'לא עודכן') + (cat && cat.data_date ? '<br>' + esc(S.date_he) + esc(ddmm(cat.data_date)) : '') + nwTopHtml() + (RATES && RATES.byId.size && RATES.as_of ? '<br>קצב מכירה ' + esc(ddmm(RATES.as_of)) : '');
   $('upd').classList.toggle('stale', !!lastOk && Date.now() - lastOk > 3 * POLL_MS);
   $('pnote').textContent = S.price.dealer_note_he ? S.price.dealer_he + ': ' + S.price.dealer_note_he : '';
   $('foot').textContent = 'גרסה ' + BUILD + (MODE !== 'live' ? ' · ' + (MODE === 'local' ? 'בדיקה מקומית' : 'שרת ניסיון') : '') + (who ? ' · ' + (ROLE_HE[who] || who) : '');
+}
+/* ---------- or1.23 (SUP-37): the rate of the day and the estimated shipping, painted only when settings.nw came (NW) ---------- */
+/** shekels as people read them: two decimals under ₪100, whole shekels above */
+function nwIls(n){ const big = Math.abs(n) >= 100; return '₪' + Number(n).toLocaleString('en-US', { minimumFractionDigits: big ? 0 : 2, maximumFractionDigits: big ? 0 : 2 }); }
+const nwFac = () => '×' + Math.round(NW.f * 1000) / 1000;   // the factor the figures use, 3 decimals (×1.165), as Kaissa's own description writes it
+/** the line under the catalog's date in the top bar ('' without NW) */
+function nwTopHtml(){ return NW ? '<br><span class="nwtop">' + esc('שער ' + (NW_CUR_HE[NW.c] || NW.c) + ': ₪' + NW.r) + '<br>' + esc('(בנק ישראל, ' + ddmm(NW.rd) + ')') + '</span>' : ''; }   // two short lines: the top bar's lines are short (#upd does not wrap)
+/** the parts of a figure in the supplier's currency, in shekels: at the rate, and (when a factor is known and asked for) with the estimated shipping */
+function nwParts(v, withShip){
+  const p = ['≈ ' + nwIls(v * NW.r) + ' בשער היציג'];
+  if (withShip && NW.f) p.push('≈ ' + nwIls(v * NW.r * NW.f) + ' עם שילוח משוער (מקדם ' + nwFac() + (withShip === 'fd' && NW.fd ? ', ' + NW.fd : '') + ')');
+  return p;
+}
+/** a grey line of parts (text only, never HTML); textContent = the parts joined by " · ". Each " ·" stays with the part before it: on a card
+ *  the parts flow and wrap whole, under a total each part is a line of its own and the separators are hidden (CSS .nwtot) */
+function nwLine(cls, parts, title){
+  const d = document.createElement('div'); d.className = cls; d.dir = 'rtl'; if (title) d.title = title;
+  parts.forEach((t, i) => { if (i) d.append(' '); const s = document.createElement('span'); s.className = 'nwp'; s.textContent = t;
+    if (i < parts.length - 1){ const x = document.createElement('span'); x.className = 'nwsep'; x.textContent = ' ·'; s.append(x); } d.append(s); });
+  return d;
+}
+/** under the price of every drawn card whose item has a price; on a list row (phone and desktop) a short line at the end of its text column:
+ *  "≈ ₪X" and, when f and sc, "≈ ₪Y עם שילוח משוער" (the card's full words in its tooltip) */
+function paintNw(root){
+  if (!NW || !root || !cat) return;
+  for (const el of root.querySelectorAll('.card[data-v], .row[data-v]')){
+    if (el.querySelector('.nwline')) continue;
+    const r = cat.byId.get(el.dataset.v), card = el.classList.contains('card'), pr = card ? el.querySelector('.body > .price') : el.querySelector('.rb');
+    if (!r || !pr || r.price_dealer == null || !(Number(r.price_dealer) > 0)) continue;
+    const v = Number(r.price_dealer), fd = NW.f && NW.sc && NW.fd ? 'מקדם השילוח ' + NW.fd : '';
+    if (card){ pr.after(nwLine('nwline', nwParts(v, NW.sc), fd)); continue; }
+    const p = ['≈ ' + nwIls(v * NW.r)]; if (NW.sc && NW.f) p.push('≈ ' + nwIls(v * NW.r * NW.f) + ' עם שילוח משוער');
+    pr.append(nwLine('nwline nwrow', p, nwParts(v, NW.sc).join(' · ') + (fd ? ' · ' + fd : '')));
+  }
+}
+/** under the total of my order or of the summary: that total in shekels at the rate of the day, and with the estimated shipping */
+function paintNwTot(){
+  if (!NW || (view !== 'mine' && view !== 'summary')) return;
+  const box = document.querySelector('#view .tot-box'); if (!box || box.nextElementSibling && box.nextElementSibling.classList.contains('nwtot')) return;
+  const sum = view === 'mine' ? round2(myLines().reduce((s, x) => s + (x.sum || 0), 0)) : summary(false).grand.sum;
+  if (!(sum > 0)) return;
+  const p = nwParts(sum, 'fd');
+  p.push('שער ' + (NW_CUR_HE[NW.c] || NW.c) + ' ₪' + NW.r + ' (בנק ישראל, ' + ddmm(NW.rd) + ')');
+  box.after(nwLine('nwtot', p, ''));
 }
 function renderTabs(){
   const myN = myLines().length, allN = cat ? cat.rows.filter(r => totalOf(r.id) > 0).length + orphans().filter(r => totalOf(r.id) > 0).length : 0;
@@ -1724,6 +1796,7 @@ function render(){
   // a retry landing, a new catalog stamp from the 07:30 push, a poll that had to start again from zero.
   const act = document.activeElement, keep = act && act.dataset && act.dataset.rin ? null : act && act.dataset && act.dataset.qin ? { v: act.dataset.qin, val: act.value, sel: act.selectionStart } : act && (['q', 'pmin', 'pmax', 'mnote'].includes(act.id) || /^fq_/.test(act.id || '')) ? { fid: act.id, val: act.value, sel: act.selectionStart } : null;
   if (view === 'catalog') renderCatalog(); else if (view === 'mine') renderMine(); else if (view === 'recv') renderRecv(); else renderSummary();
+  paintNwTot();   // or1.23 (SUP-37): the total in shekels under my order / the summary (nothing without settings.nw)
   if (keep){ const inp = keep.fid ? $(keep.fid) : document.querySelector('input[data-qin="' + CSS.escape(keep.v) + '"]'); if (inp){ inp.value = keep.val; inp.focus({ preventScroll:true }); try{ inp.setSelectionRange(keep.sel, keep.sel); }catch(e){} } }
 }
 
@@ -1882,6 +1955,7 @@ function renderCatalog(){
     $('view').innerHTML = tools + '<div class="chipline">' + chips.map(c => chipHtml(c, fold.has(c[0]) ? 'gx' : '')).join('') + gmore + '</div>' + bar + panel + bbox + listHtml;
   }
   paintRates($('list'));   // or1.4: the in-stock line on the cards just drawn
+  paintNw($('list'));      // or1.23 (SUP-37): the shekel line under each price (nothing without settings.nw)
   if (rows.length && !drawn){ drawn = true; mark('first-draw'); }
   const refocus = id => { const el = $(id); if (el){ el.focus({ preventScroll:true }); try{ el.setSelectionRange(el.value.length, el.value.length); }catch(e){} } };
   const q = $('q'); let qT = null;
@@ -2551,7 +2625,7 @@ document.addEventListener('click', ev => {
   if (t.dataset.gall){ gAll = !gAll; renderCatalog(); return; }   // phone: every group in the row, or back to the most common ones
   if (t.dataset.fmore){ const id = t.dataset.fmore; fx[id] = !fx[id]; renderCatalog(); return; }   // a big facet: the full list A→Z, or back to the 12 most common
   if (t.dataset.tog === 'list'){ F.list = !isList(); saveF(); renderCatalog(); return; }
-  if (t.dataset.tog === 'short'){ showShort = !showShort; renderSummary(); return; }
+  if (t.dataset.tog === 'short'){ showShort = !showShort; renderSummary(); paintNwTot(); return; }
   if (t.dataset.tog === 'bmiss'){ showBmiss = !showBmiss; renderCatalog(); return; }   // or1.8 (L17): the proposals this supplier does not carry
   if (t.dataset.tog === 'marks'){ showMarks = !showMarks; renderCatalog(); return; }   // or1.9: his own "no need to order" list
   // or1.9 (L17): the brain is wrong about this item. The tap only OPENS the sheet; nothing is written until he picks a reason.
