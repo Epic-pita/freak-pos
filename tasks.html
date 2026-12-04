@@ -170,10 +170,12 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 't1.3';   // S-SUP step 2 (16/11/2026): ONE tasks screen for all suppliers, reading and answering through the same backend as suppliers.html; t1.1 (18/11): a manager signed in to the app FREAK צוות answers with a pass (no personal link, no key); t1.2 (19/11): new answers on out and no-price tasks (gone, handled, wait until a date) and a free note on every task
+const BUILD = 't1.4';   // S-SUP step 2 (16/11/2026): ONE tasks screen for all suppliers, reading and answering through the same backend as suppliers.html; t1.1 (18/11): a manager signed in to the app FREAK צוות answers with a pass (no personal link, no key); t1.2 (19/11): new answers on out and no-price tasks (gone, handled, wait until a date) and a free note on every task
 // t1.3 (SUP-37, 04/12/2026): two new cards, "ask a supplier for its updated catalog" (catreq) and "ask a shipping company for its prices per kg and per volume"
 // (shipreq): the card opens the person's OWN mail app (mailto) or WhatsApp with the text filled in, copies the text, and takes "שלחתי" (14 days) or "לא עכשיו" (3 days).
 // Nothing is sent by the page. These two answers write no cell (backend s1.6, ledger only), so they are saved for real also in the key's preview (REAL_IN_PREVIEW).
+// t1.4 (04/12/2026, after a fresh review of t1.3 as it was served): at most three request cards lead the full list (the others follow everything else; the chips hold
+// them all), the company stands once on a request card (at the head of its title), and the words about "שלחתי" show only where that button is.
 // the backend is the catalog's script, the same deployments as suppliers.html: LIVE reads the live list; ?api=test writes only the TEST copies;
 // ?preview=1 = REAL rows, but every answer is only TRIED (dryRun: the server says what it would write and writes nothing). Never a URL from the address bar.
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbyCy0D7QPJNjpVIPP7NkNC38rkACV0t-O1C_m-SDsBUTFysG-Q0QUjtDPjI3Go8iYUZfw/exec';
@@ -557,15 +559,25 @@ function textOf(t){ return t.kind === 'transit' ? (t.o.sup + ' ' + (t.o.no||'') 
   : (t.r.name + ' ' + t.r.code + ' ' + t.sup); }
 function filtered(skipKind){
   const q = query.toLowerCase();
-  return baseTasks().filter(isLive).filter(t =>
+  const list = baseTasks().filter(isLive).filter(t =>
     (skipKind || !F.kind || t.kind === F.kind) &&
     (!F.sup || (F.sup === '__none__' ? !t.sup : t.sup === F.sup)) &&
     (!F.open || t.kind === 'transit' || REQ_KINDS[t.kind] || t.rank === 0) &&   // a request card has no order line: always shown, like an order on its way
-    (!q || textOf(t).toLowerCase().includes(q)))
-    .sort((a, b) => lane(a) - lane(b) || a.rank - b.rank || b.vel - a.vel);
+    (!q || textOf(t).toLowerCase().includes(q)));
+  const lead = leadReq(list);
+  return list.sort((a, b) => lane(a, lead) - lane(b, lead) || a.rank - b.rank || b.vel - a.vel);
 }
 // a late order first, then the tasks that block an order, then orders that are only on their way
-const lane = t => t.kind === 'transit' ? (t.o.late ? 0 : 2) : REQ_KINDS[t.kind] ? 0.5 : 1;   // t1.3: the request cards right after the late orders (QA 04/12: last in "הכול", 11 taps away)
+// t1.4: at most REQ_LEAD request cards lead the list, right after the late orders: the first two catalog requests and the first shipping request by rank, filled up
+// to three. The others come after everything else. (t1.3 as first served put all of them ahead: seventeen cards pushed the team's own tasks two taps of "עוד" down.)
+const REQ_LEAD = 3;
+function leadReq(list){
+  const req = list.filter(t => REQ_KINDS[t.kind]).sort((a, b) => a.rank - b.rank);
+  const pick = [...req.filter(t => t.kind === 'catreq').slice(0, 2), ...req.filter(t => t.kind === 'shipreq').slice(0, 1)];
+  for (const t of req){ if (pick.length >= REQ_LEAD) break; if (!pick.includes(t)) pick.push(t); }
+  return new Set(pick.map(t => t.key));
+}
+const lane = (t, lead) => t.kind === 'transit' ? (t.o.late ? 0 : 2) : REQ_KINDS[t.kind] ? (lead && lead.has(t.key) ? 0.5 : 3) : 1;
 function supOptions(){
   const m = new Map();
   for (const t of baseTasks().filter(isLive).filter(t => t.kind === 'transit' || REQ_KINDS[t.kind] || !F.open || t.rank === 0)) { const k = t.sup || '__none__'; m.set(k, (m.get(k) || 0) + 1); }
@@ -609,7 +621,7 @@ function renderList(){
   const all = filtered(false), n = shown;
   $('cnt').innerHTML = '<span><b>' + all.length + '</b> משימות' + (all.length > n ? ' · מוצגות ' + n : '') + '</span>' +
     ((F.sup || F.kind || !F.open || query) ? '<button data-fclear="1">נקה סינון</button>' : '') +
-    (all.slice(0, n).some(t => REQ_KINDS[t.kind]) ? '<span style="flex-basis:100%">' + esc(T_REQHINT) + '</span>' : '');   // t1.3
+    (all.slice(0, n).some(t => REQ_KINDS[t.kind]) ? '<span style="flex-basis:100%">' + esc(T_REQHINT + (all.slice(0, n).some(t => REQ_KINDS[t.kind] && can(t.kind, 'sent')) ? T_REQHINT2 : '')) + '</span>' : '');   // t1.3; t1.4: the words about "שלחתי" only where the button is
   $('list').innerHTML = all.slice(0, n).map(cardHtml).join('') + (all.length > n ? '<button class="more" data-more="1">עוד ' + Math.min(PAGE, all.length - n) + ' (נשארו ' + (all.length - n) + ')</button>' : '') ||
     '<div class="empty">אין משימות לפי הסינון הזה.' + (F.open ? ' <br><button data-fo="1" style="margin-top:10px">להראות גם משימות בלי שורת הזמנה</button>' : '') + '</div>';
   const same = owner === lastOwner; lastOwner = owner;
@@ -663,8 +675,13 @@ function cardHtml(t){
 /* t1.3: a request card. Why it is here, the date of what we hold, the person's own mail app (mailto) or WhatsApp with the text filled in, a copy button,
    and two answers. Every text goes through esc(); the links come only from mailtoHref / waHref (above). */
 const T_NOADDR = 'אין אצלנו כתובת: הוסף אותה במייל';
-const T_REQHINT = 'בקשות לספקים ולחברות שילוח: שולחים מהמייל של החנות, כדי שהקובץ שיחזור ייקלט אצלנו לבד. אחרי ששלחת מסמנים "שלחתי".';
+const T_REQHINT = 'בקשות לספקים ולחברות שילוח: שולחים מהמייל של החנות, כדי שהקובץ שיחזור ייקלט אצלנו לבד.';
+const T_REQHINT2 = ' אחרי ששלחת מסמנים "שלחתי".';
 function reqText(d){ const s = String(d.subject || ''), b = String(d.body || ''); return s ? s + '\n\n' + b : b; }
+// t1.4: the head of a request card. The company stands once, at the start of the title (the badge beside the kind said it a second time and cost a line at 375 px).
+function reqHead(t, r){
+  return '<span class="kind">'+esc(KIND_HE[t.kind])+'</span> '+linkFor(t.sup)+'<div class="nm">'+esc((t.sup ? t.sup + ': ' : '') + r.name)+'</div>';
+}
 function cReq(t){
   const r = t.r, d = r.d || {}, cat = r.kind === 'catreq', last = ymdHe(d.last);
   const toOk = mailOk(d.to), mail = mailtoHref(d.to, d.cc, d.subject, d.body), wa = String(d.wa || '');
@@ -674,7 +691,7 @@ function cReq(t){
   const acts = [];
   if (can(r.kind, 'sent')) acts.push('<button class="go" data-act="rqsent">שלחתי</button>');   // QA: "נשלח" was read as "send"; a tap then hid the card for 14 days with nothing sent
   if (can(r.kind, 'later')) acts.push('<button class="no" data-act="rqlater">לא עכשיו</button>');
-  return '<div class="card" data-key="'+esc(r.key)+'">' + head(t, (t.sup ? t.sup + ': ' : '') + r.name, '') +   // QA: who the card is for, in the title
+  return '<div class="card" data-key="'+esc(r.key)+'">' + reqHead(t, r) +   // QA: who the card is for, in the title
     (d.why ? '<div class="rec">'+esc(d.why)+'</div>' : '<div class="why">'+esc(held)+'</div>') +
     (toOk ? '<div class="why">אל: '+esc(d.to)+'</div>' : '<div class="warn">'+esc(T_NOADDR)+'</div>') +
     (d.subject ? '<div class="why">נושא: '+esc(d.subject)+'</div>' : '') +

@@ -439,7 +439,7 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 'or1.23';   // or1.23 (SUP-37, 04/12/2026): a supplier that prices in dollars or euros may send settings.nw = the Bank of Israel's rate of the day and the shop's shipping factor; see NW below; or1.22:the picker lists Glassstaff's joint page for a pass holder; or1.21 (23/11/2026): a manager signed in to the app FREAK צוות opens every order page with the app's pass (no key on the phone); see PASSMODE below
+const BUILD = 'or1.24';   // or1.24 (04/12/2026): a list row's first shekel figure says "בשער היציג" (a check as a user on TEST: its words were only in a tooltip). or1.23 (SUP-37, 04/12/2026): a supplier that prices in dollars or euros may send settings.nw = the Bank of Israel's rate of the day and the shop's shipping factor; see NW below; or1.22:the picker lists Glassstaff's joint page for a pass holder; or1.21 (23/11/2026): a manager signed in to the app FREAK צוות opens every order page with the app's pass (no key on the phone); see PASSMODE below
 // or1.4 (B-BRN-8, part 2): every card of an item we carry gets ONE more grey line under its pace block — the brain's in-stock line
 // ("נמכר ~N בחודש כשיש במלאי (קצב להזמנה ~N) · אזל N פעמים · במלאי N מתוך N ימים · פעם אחרונה: …", the brain's wording of 03/11), copied verbatim from the rates table (jo_load
 // `rates`, the sheet's קצב tab, contract r1, keyed by item_id). Display only: no quantity, filter, sort, badge or text export changes, and
@@ -582,7 +582,7 @@ let RATES = null;                // or1.4: { stamp, as_of, byId: Map(item_id →
 // renderMine, renderSummary, plainText and the rest stay byte for byte (the page tests compare them with older released versions):
 // near the catalog's date "שער הדולר: ₪r (בנק ישראל, dd/mm)" (never "today": at the 07:30 build the bank's newest rate is the last business
 // day's); on a card with a price "≈ ₪X בשער היציג" and, when f and sc, "≈ ₪Y עם שילוח משוער (מקדם ×f, 3 decimals)"; on a list row (the default
-// view of a long list) "≈ ₪X" and, the same way, "≈ ₪Y עם שילוח משוער"; under the total of my order and of the summary the same in shekels.
+// view of a long list) "≈ ₪X בשער היציג" and, the same way, "≈ ₪Y עם שילוח משוער"; under the total of my order and of the summary the same in shekels.
 // Display only: no total, sort, filter or export changes.
 let NW = null;
 const NW_CUR_HE = { USD:'הדולר', EUR:'האירו', GBP:'הליש״ט' };
@@ -1624,7 +1624,7 @@ function nwLine(cls, parts, title){
   return d;
 }
 /** under the price of every drawn card whose item has a price; on a list row (phone and desktop) a short line at the end of its text column:
- *  "≈ ₪X" and, when f and sc, "≈ ₪Y עם שילוח משוער" (the card's full words in its tooltip) */
+ *  "≈ ₪X בשער היציג" and, when f and sc, "≈ ₪Y עם שילוח משוער" (the card's full words in its tooltip) */
 function paintNw(root){
   if (!NW || !root || !cat) return;
   for (const el of root.querySelectorAll('.card[data-v], .row[data-v]')){
@@ -1633,7 +1633,7 @@ function paintNw(root){
     if (!r || !pr || r.price_dealer == null || !(Number(r.price_dealer) > 0)) continue;
     const v = Number(r.price_dealer), fd = NW.f && NW.sc && NW.fd ? 'מקדם השילוח ' + NW.fd : '';
     if (card){ pr.after(nwLine('nwline', nwParts(v, NW.sc), fd)); continue; }
-    const p = ['≈ ' + nwIls(v * NW.r)]; if (NW.sc && NW.f) p.push('≈ ' + nwIls(v * NW.r * NW.f) + ' עם שילוח משוער');
+    const p = ['≈ ' + nwIls(v * NW.r) + ' בשער היציג']; if (NW.sc && NW.f) p.push('≈ ' + nwIls(v * NW.r * NW.f) + ' עם שילוח משוער');   // check as a user (04/12): a bare "≈ ₪X" had its words only in a tooltip, and a phone shows none
     pr.append(nwLine('nwline nwrow', p, nwParts(v, NW.sc).join(' · ') + (fd ? ' · ' + fd : '')));
   }
 }
