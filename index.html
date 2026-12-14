@@ -162,7 +162,12 @@
     background: var(--danger); color: #fff; padding: 10px 14px;
     font-weight: 700; font-size: 15px; text-align: center;
   }
+  #unsaved.calm { background: var(--queued); }   /* no sale at risk: only the catalog copy is missing */
   body.unsaved header { position: static; }
+  #no-catalog {
+    margin: 0 0 12px; padding: 10px 14px; border: 2px solid var(--queued); border-radius: 12px;
+    color: var(--queued); font-weight: 700; font-size: 15px;
+  }
 
   .toast {
     position: fixed; bottom: 150px; left: 50%; transform: translateX(-50%);
@@ -211,6 +216,7 @@
     </header>
 
     <main>
+      <p id="no-catalog" class="hide">אין קטלוג בטלפון: אפשר למכור רק בהקלדה ידנית עד שיהיה חיבור.</p>
       <div class="card">
         <label for="q">סרוק או חפש</label>
         <input id="q" type="search" placeholder="ברקוד, שם פריט או קטגוריה" autocomplete="off" enterkeyhint="search">
@@ -321,6 +327,7 @@
     <h2>מכירות תקועות</h2>
     <p class="sub">מכירות שהשרת דחה — הן לא נרשמו בגיליון ולא נספרות בהכנסות. העתק את הפרטים לפני מחיקה; מחיקה היא סופית.</p>
     <div id="stuck-list"></div>
+    <button class="btn ghost hide" id="q-copy" style="margin-top:10px">העתק את המכירות שלא נשלחו</button>
     <div style="height:14px"></div>
     <button class="btn ghost" id="s-close">סגור</button>
   </div>
@@ -366,22 +373,29 @@ function save(k, v) { const ok = put(k, v); if (!ok) toast('אחסון מלא');
    "saved". So:
      - saveSales() makes room once by dropping the stored catalog (it is in
        memory and comes back from the server) and says whether it worked;
+       while the copy is out (`catalogDropped`) the banner says so, because
+       an app reopened with no connection would have no catalog;
      - while the last save of a list failed (`dirty`), memory is the truth for
        every sale this tab has held (`known`), and the stored list only adds
        sales this tab never saw: a second tab's;
      - unsavedSales() is what a closed app would lose. The banner, the pill,
-       the close warning and the update reload all ask it.
+       the close warning and the update reload all ask it;
+     - every flush (the 20 s timer, "online", a tap on the pill, a sale)
+       first tries the failed saves again: see retrySaves().
    The server skips a sale_id it already has (`duplicates`), so sending a sale
    twice is safe; dropping one is not.
    ================================================================== */
 const dirty = { [LS.queue]: false, [LS.stuck]: false };
 const known = new Set([...queue, ...stuck].map(s => s.sale_id));
-let catalogDropped = false;
+let catalogDropped = false;   // the stored catalog gave its place to a sale and is not back yet
+let updateHeld = false;       // an app update waits for the unsaved sales to leave
 
 function saveSales(k, list) {
   let ok = put(k, list);
   if (!ok) {
-    try { localStorage.removeItem(LS.catalog); catalogDropped = true; } catch (e) {}
+    try {
+      if (localStorage.getItem(LS.catalog) !== null) { localStorage.removeItem(LS.catalog); catalogDropped = true; }
+    } catch (e) {}
     ok = put(k, list);
   }
   dirty[k] = !ok;
@@ -389,10 +403,23 @@ function saveSales(k, list) {
 }
 
 function readSales(k, mem, d) {
-  const stored = load(k, d);
-  const out = dirty[k] ? mem.concat(stored.filter(s => !known.has(s.sale_id))) : stored;
+  const stored = load(k, d), seen = new Set();
+  const all = dirty[k] ? mem.concat(stored.filter(s => !known.has(s.sale_id))) : stored;
+  const out = all.filter(s => !seen.has(s.sale_id) && seen.add(s.sale_id));   // one entry per sale, whoever wrote the list
   out.forEach(s => known.add(s.sale_id));
   return out;
+}
+
+function restoreCatalog() {
+  if (catalogDropped && put(LS.catalog, catalog)) catalogDropped = false;
+}
+
+/* Room can come back with no sale made: another page of this site cleaned up,
+   a second tab sent the queue. So a failed save is tried again on every flush. */
+function retrySaves() {
+  if (dirty[LS.queue]) { queue = readSales(LS.queue, queue, queue); saveSales(LS.queue, queue); }
+  if (dirty[LS.stuck]) { stuck = readSales(LS.stuck, stuck, stuck); saveSales(LS.stuck, stuck); }
+  restoreCatalog();
 }
 
 function unsavedIn(k, mem) {
@@ -402,12 +429,14 @@ function unsavedIn(k, mem) {
 }
 const unsavedSales = () => unsavedIn(LS.queue, queue) + unsavedIn(LS.stuck, stuck);
 
-/* A cart the phone cannot store must not leave an older cart behind: after a
-   reload it would come back with lines that were already sold or removed. */
-function saveCart() {
+/* A cart the phone cannot store. When it got SHORTER (a sale, a removed line,
+   "empty cart") the older stored cart goes: after a reload it would bring back
+   lines that were sold or removed. When it grew, the older cart stays: after a
+   reload it is short of the last lines, which is better than empty. */
+function saveCart(shorter) {
   if (put(LS.cart, cart)) return;
-  try { localStorage.removeItem(LS.cart); } catch (e) {}
-  if (cart.length) toast('אחסון מלא');
+  if (shorter) { try { localStorage.removeItem(LS.cart); } catch (e) {} }
+  if (cart.length) toast('הסל לא נשמר בטלפון');
 }
 const $ = id => document.getElementById(id);
 const money = n => '₪' + (Math.round(n * 100) / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 });
@@ -494,6 +523,12 @@ function indexCatalog() {
   for (const item of all) {
     for (const k of keysFor(item.barcode)) if (!byBarcode.has(k)) byBarcode.set(k, byCode.get(item.item_id) || item);
   }
+  renderNoCatalog();
+}
+
+/* A till with no catalog sells by typing only. Say so on the selling screen. */
+function renderNoCatalog() {
+  $('no-catalog').classList.toggle('hide', flat.length > 0);
 }
 
 function lookup(raw) {
@@ -598,7 +633,9 @@ window.addEventListener('load', async () => {
       // Never yank the page out from under a sale in progress. Cart and queue
       // both survive in localStorage, but a reload mid-checkout is alarming.
       if (cart.length) { toast('עדכון מוכן — סגור ופתח את האפליקציה'); return; }
-      if (unsavedSales()) return;   // a reload would lose them: they live in memory only
+      // A reload would lose unsaved sales: they live in memory only. The
+      // toast comes when they are gone (renderUnsaved).
+      if (unsavedSales()) { updateHeld = true; return; }
       location.reload();
     });
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -632,7 +669,15 @@ window.addEventListener('load', async () => {
     }
   });
   flush();
+  fetchCatalog();
+  // A till that opened with no catalog and no connection asks again when the connection is back.
+  window.addEventListener('online', () => { if (!flat.length) fetchCatalog(); });
+});
 
+let fetchingCatalog = false;
+async function fetchCatalog() {
+  if (fetchingCatalog) return;
+  fetchingCatalog = true;
   // The catalog also carries the staff and event lists, so a phone that misses it shows
   // yesterday's events. Google sometimes sits on a request for a minute (measured: an empty
   // ping took 40 s). The first try is short — the saved catalog is already on screen and the
@@ -644,9 +689,9 @@ window.addEventListener('load', async () => {
       const res = await apiGet('catalog', waits[i]);
       if (!res.ok) throw new Error(res.error || 'API error');
       catalog = { version: res.version, rows: res.rows, staff: res.staff || [], events: res.events || [] };
-      save(LS.catalog, catalog);
+      if (save(LS.catalog, catalog)) catalogDropped = false;
       indexCatalog();
-      renderGate();
+      renderGate(); renderPill();
       $('g-status').textContent = n() + ' פריטים · ' + (catalog.staff.length) + ' עובדים · ' + (catalog.events.length) + ' אירועים · ' + BUILD;
       break;
     } catch (err) {
@@ -659,7 +704,8 @@ window.addEventListener('load', async () => {
       if (last) break;
     }
   }
-});
+  fetchingCatalog = false;
+}
 
 $('g-go').onclick = () => {
   unlockAudio();
@@ -678,6 +724,7 @@ function enterMain() {
   // corrections live on the report page; it opens on today's sales of this event, signed by this seller
   $('fix-link').href = './report.html#event=' + encodeURIComponent(session.event) + '&day=today&by=' + encodeURIComponent(session.staff) + '&fix=1';
   renderCart();
+  renderNoCatalog();
 }
 
 /* Tap the header to get back. Without this there was no way to change staff or
@@ -1172,7 +1219,7 @@ function renderCart() {
         <button class="x" data-rm="${i}" aria-label="בטל שורה">×</button>
       </div>`).join('');
     box.querySelectorAll('[data-rm]').forEach(b => {
-      b.onclick = () => { cart.splice(+b.dataset.rm, 1); saveCart(); renderCart(); };
+      b.onclick = () => { cart.splice(+b.dataset.rm, 1); saveCart(true); renderCart(); };
     });
   }
   $('t-total').textContent = money(cartTotal());
@@ -1182,7 +1229,7 @@ function renderCart() {
 $('cart-clear').onclick = () => {
   if (!cart.length) return;
   if (!confirm('לרוקן את כל הסל?')) return;
-  cart = []; saveCart(); renderCart();
+  cart = []; saveCart(true); renderCart();
 };
 
 /* ==================================================================
@@ -1241,7 +1288,7 @@ $('p-done').onclick = () => {
   queue = readSales(LS.queue, queue, queue);   // pick up anything a second tab queued meanwhile
   queue.push(sale);
   const stored = saveSales(LS.queue, queue);
-  cart = []; saveCart();
+  cart = []; saveCart(true);
   $('sh-pay').classList.add('hide');
   renderCart(); renderPill();
   // "Saved" only when it is. Otherwise the banner (renderPill) stays on screen.
@@ -1268,6 +1315,7 @@ function uuid() {
 let lastFlushErr = '';
 
 async function flush() {
+  retrySaves();
   renderPill();
   if (flushing || !queue.length || !navigator.onLine) return;
   flushing = true; renderPill();
@@ -1280,25 +1328,37 @@ async function flush() {
       // BAD_TOKEN is not: the server token rotated under an old client, and
       // silence here meant a phone that queued all day and never synced.
       lastFlushErr = (res && res.error) || 'NO_RESPONSE';
-      if (lastFlushErr === 'BAD_TOKEN') toast('השרת דחה את הטוקן — עדכן את האפליקציה');
-      flushing = false; renderPill(); return;
+      // With unsaved sales an update (a reload) would lose them: the banner says what to do instead.
+      if (lastFlushErr === 'BAD_TOKEN' && !unsavedSales()) toast('השרת דחה את הטוקן — עדכן את האפליקציה');
+      flushing = false; renderPill(); renderStuck(); return;
     }
-    lastFlushErr = '';
 
     const done = new Set([...(res.committed || []), ...(res.duplicates || [])]);
     const bad = new Map((res.failed || []).map(f => [f.sale_id, f.error]));
+
+    // An "ok" that names none of the sales we sent moved nothing. Sending again
+    // at once only repeats it (it looped without a pause); the sales stay and
+    // the 20 s timer asks again.
+    if (!batch.some(s => done.has(s.sale_id) || bad.has(s.sale_id))) {
+      lastFlushErr = 'NO_PROGRESS';
+      flushing = false; renderPill(); return;
+    }
+    lastFlushErr = '';
 
     // Re-read before filtering: a second tab may have queued a sale while the
     // POST was in flight, and filtering our stale copy would silently drop it.
     queue = readSales(LS.queue, queue, queue);
     stuck = readSales(LS.stuck, stuck, stuck);
     queue = queue.filter(s => {
-      if (bad.has(s.sale_id)) { stuck.push({ ...s, error: bad.get(s.sale_id) }); return false; }
+      if (bad.has(s.sale_id)) {
+        // once: a stored queue that could not be rewritten sends it, and has it refused, again after a reload
+        if (!stuck.some(x => x.sale_id === s.sale_id)) stuck.push({ ...s, error: bad.get(s.sale_id) });
+        return false;
+      }
       return !done.has(s.sale_id);
     });
     saveSales(LS.queue, queue); saveSales(LS.stuck, stuck);
-    // The catalog gave up its place for a sale; it goes back when there is room.
-    if (catalogDropped && put(LS.catalog, catalog)) catalogDropped = false;
+    restoreCatalog();   // it gave its place to a sale; it goes back when there is room
     flushing = false;
     renderPill(); renderStuck();
     if (queue.length) flush();   // more batches waiting
@@ -1315,6 +1375,7 @@ function renderPill() {
   else if (!navigator.onLine)            { p.className = 'pill queued'; p.textContent = 'לא מקוון'; }
   else                                   { p.className = 'pill ok'; p.textContent = 'מסונכרן'; }
   if (stuck.length) { p.className = 'pill bad'; p.textContent = 'תקוע · ' + stuck.length; }
+  if (lastFlushErr === 'NO_PROGRESS') { p.className = 'pill bad'; p.textContent = 'שליחה נכשלה · ' + queue.length; }
   const lost = unsavedSales();
   if (lost) { p.className = 'pill bad'; p.textContent = 'לא שמור · ' + lost; }
   // Token death outranks everything: nothing will sync until the app updates.
@@ -1323,18 +1384,25 @@ function renderPill() {
   renderUnsaved(lost);
 }
 
-/* The truth, and it stays: these sales exist only while the app stays open. */
+/* The truth, and it stays: these sales exist only while the app stays open.
+   With no sale at risk the same bar, calmer, says the catalog copy is out. */
 function renderUnsaved(lost) {
   const box = $('unsaved');
-  box.classList.toggle('hide', !lost);
-  document.body.classList.toggle('unsaved', !!lost);
-  if (!lost) return;
-  const inQueue = unsavedIn(LS.queue, queue);
-  box.textContent = 'הטלפון מלא. '
+  box.classList.toggle('hide', !lost && !catalogDropped);
+  box.classList.toggle('calm', !lost);
+  document.body.classList.toggle('unsaved', !!lost || catalogDropped);
+  if (updateHeld && !lost) { updateHeld = false; toast('עדכון מוכן — סגור ופתח את האפליקציה'); }
+  if (!lost) { box.textContent = 'הקטלוג פינה מקום למכירות. לא לסגור את האפליקציה עד שיש חיבור.'; return; }
+  const inQueue = unsavedIn(LS.queue, queue), refused = lost - inQueue;
+  const send = !inQueue ? ''
+    : !navigator.onLine ? 'יישלח כשיהיה חיבור.'
+    : lastFlushErr === 'BAD_TOKEN' ? 'השרת דחה את החיבור. לא לסגור ולא לעדכן: להעתיק את המכירות מ"מכירות תקועות" או להראות למנהל.'
+    : lastFlushErr ? 'השליחה נכשלה, מנסה שוב.'
+    : 'שולח עכשיו.';
+  box.textContent = 'אין מקום לשמור בטלפון. '
     + (lost === 1 ? 'מכירה אחת נקלטה אבל לא נשמרה בטלפון' : lost + ' מכירות נקלטו אבל לא נשמרו בטלפון')
-    + '. לא לסגור את האפליקציה! אפשר להמשיך למכור. '
-    + (inQueue ? (navigator.onLine ? 'שולח עכשיו.' : 'יישלח כשיהיה חיבור.') : '')
-    + (lost > inQueue ? ' יש מכירה שהשרת דחה: פתח "מכירות תקועות" והעתק את הפרטים.' : '');
+    + '. לא לסגור את האפליקציה! אפשר להמשיך למכור. ' + send
+    + (refused ? ' יש ' + (refused === 1 ? 'מכירה' : refused + ' מכירות') + ' שהשרת דחה: פתח "מכירות תקועות" והעתק את הפרטים.' : '');
 }
 $('h-pill').onclick = flush;
 
@@ -1343,7 +1411,11 @@ $('h-pill').onclick = flush;
    ================================================================== */
 function renderStuck() {
   $('stuck-n').textContent = stuck.length;
-  $('stuck-btn').classList.toggle('hide', !stuck.length);
+  // A refused token: the queue cannot leave this copy of the app, so the sheet
+  // opens for it too and its sales can be copied out (q-copy).
+  const held = lastFlushErr === 'BAD_TOKEN' && queue.length > 0;
+  $('stuck-btn').classList.toggle('hide', !stuck.length && !held);
+  $('q-copy').classList.toggle('hide', !queue.length);
   $('stuck-list').innerHTML = stuck.length ? stuck.map((s, i) => `
     <div class="line">
       <div class="info">
@@ -1369,12 +1441,16 @@ function renderStuck() {
     };
   });
 }
-$('stuck-btn').onclick = () => $('sh-stuck').classList.remove('hide');
+$('stuck-btn').onclick = () => { renderStuck(); $('sh-stuck').classList.remove('hide'); };
+$('q-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(JSON.stringify(queue, null, 2)); toast('הועתק'); }
+  catch (e) { toast('העתקה נכשלה'); }
+};
 $('s-close').onclick = () => $('sh-stuck').classList.add('hide');
 
 /* Last line of defence: don't let someone close the tab on unsent money. */
 window.addEventListener('beforeunload', e => {
-  if (queue.length || unsavedSales()) { e.preventDefault(); e.returnValue = ''; }
+  if (queue.length || unsavedSales() || catalogDropped) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
 </body>
