@@ -328,6 +328,10 @@
     <p class="sub">מכירות שהשרת דחה — הן לא נרשמו בגיליון ולא נספרות בהכנסות. העתק את הפרטים לפני מחיקה; מחיקה היא סופית.</p>
     <div id="stuck-list"></div>
     <button class="btn ghost hide" id="q-copy" style="margin-top:10px">העתק את המכירות שלא נשלחו</button>
+    <div id="q-text-wrap" class="hide" style="margin-top:10px">
+      <p class="sub" style="margin-bottom:6px">ההעתקה לא הצליחה. לסמן את הטקסט, להעתיק ולשלוח למנהל.</p>
+      <textarea id="q-text" readonly rows="6" dir="ltr" style="width:100%;font:13px monospace"></textarea>
+    </div>
     <div style="height:14px"></div>
     <button class="btn ghost" id="s-close">סגור</button>
   </div>
@@ -405,13 +409,15 @@ function saveSales(k, list) {
 function readSales(k, mem, d) {
   const stored = load(k, d), seen = new Set();
   const all = dirty[k] ? mem.concat(stored.filter(s => !known.has(s.sale_id))) : stored;
-  const out = all.filter(s => !seen.has(s.sale_id) && seen.add(s.sale_id));   // one entry per sale, whoever wrote the list
+  // one entry per sale, whoever wrote the list; a sale with no id is never taken for another
+  const out = all.filter(s => !s.sale_id || (!seen.has(s.sale_id) && seen.add(s.sale_id)));
   out.forEach(s => known.add(s.sale_id));
   return out;
 }
 
 function restoreCatalog() {
-  if (catalogDropped && put(LS.catalog, catalog)) catalogDropped = false;
+  // not while a basket is open: the room is the basket's until the sale is done
+  if (catalogDropped && !cart.length && put(LS.catalog, catalog)) catalogDropped = false;
 }
 
 /* Room can come back with no sale made: another page of this site cleaned up,
@@ -632,10 +638,11 @@ window.addEventListener('load', async () => {
       reloading = true;
       // Never yank the page out from under a sale in progress. Cart and queue
       // both survive in localStorage, but a reload mid-checkout is alarming.
+      // A reload would lose unsaved sales: they live in memory only. And with
+      // the catalog copy out, "close and open" may open a till with no catalog.
+      // The toast comes when both are over (renderUnsaved).
+      if (unsavedSales() || catalogDropped) { updateHeld = true; return; }
       if (cart.length) { toast('עדכון מוכן — סגור ופתח את האפליקציה'); return; }
-      // A reload would lose unsaved sales: they live in memory only. The
-      // toast comes when they are gone (renderUnsaved).
-      if (unsavedSales()) { updateHeld = true; return; }
       location.reload();
     });
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -1330,7 +1337,7 @@ async function flush() {
       lastFlushErr = (res && res.error) || 'NO_RESPONSE';
       // With unsaved sales an update (a reload) would lose them: the banner says what to do instead.
       if (lastFlushErr === 'BAD_TOKEN' && !unsavedSales()) toast('השרת דחה את הטוקן — עדכן את האפליקציה');
-      flushing = false; renderPill(); renderStuck(); return;
+      flushing = false; renderPill(); return;
     }
 
     const done = new Set([...(res.committed || []), ...(res.duplicates || [])]);
@@ -1370,18 +1377,20 @@ async function flush() {
 
 function renderPill() {
   const p = $('h-pill');
+  if (!queue.length) lastFlushErr = '';   // nothing waits: an old send error says nothing any more
   if (!navigator.onLine && queue.length) { p.className = 'pill queued'; p.textContent = 'לא מקוון · ' + queue.length; }
   else if (queue.length)                 { p.className = 'pill queued'; p.textContent = (flushing ? 'שולח · ' : 'ממתין · ') + queue.length; }
   else if (!navigator.onLine)            { p.className = 'pill queued'; p.textContent = 'לא מקוון'; }
   else                                   { p.className = 'pill ok'; p.textContent = 'מסונכרן'; }
   if (stuck.length) { p.className = 'pill bad'; p.textContent = 'תקוע · ' + stuck.length; }
-  if (lastFlushErr === 'NO_PROGRESS') { p.className = 'pill bad'; p.textContent = 'שליחה נכשלה · ' + queue.length; }
+  if (lastFlushErr === 'NO_PROGRESS' && navigator.onLine) { p.className = 'pill bad'; p.textContent = 'שליחה נכשלה · ' + queue.length; }
   const lost = unsavedSales();
   if (lost) { p.className = 'pill bad'; p.textContent = 'לא שמור · ' + lost; }
   // Token death outranks everything: nothing will sync until the app updates.
   if (lastFlushErr === 'BAD_TOKEN') { p.className = 'pill bad'; p.textContent = 'טוקן שגוי · ' + queue.length; }
   p.title = lastFlushErr;   // last transport error, for whoever debugs at the stall
   renderUnsaved(lost);
+  renderHeld();
 }
 
 /* The truth, and it stays: these sales exist only while the app stays open.
@@ -1391,13 +1400,18 @@ function renderUnsaved(lost) {
   box.classList.toggle('hide', !lost && !catalogDropped);
   box.classList.toggle('calm', !lost);
   document.body.classList.toggle('unsaved', !!lost || catalogDropped);
-  if (updateHeld && !lost) { updateHeld = false; toast('עדכון מוכן — סגור ופתח את האפליקציה'); }
-  if (!lost) { box.textContent = 'הקטלוג פינה מקום למכירות. לא לסגור את האפליקציה עד שיש חיבור.'; return; }
+  if (updateHeld && !lost && !catalogDropped) { updateHeld = false; toast('עדכון מוכן — סגור ופתח את האפליקציה'); }
+  if (!lost) {
+    box.textContent = navigator.onLine ? 'הקטלוג פינה מקום למכירות. בפתיחה הבאה של האפליקציה צריך חיבור.'
+      : 'הקטלוג פינה מקום למכירות. לא לסגור את האפליקציה עד שיש חיבור.';
+    return;
+  }
   const inQueue = unsavedIn(LS.queue, queue), refused = lost - inQueue;
+  const way = ' אפשר להעתיק את המכירות: "מכירות תקועות" ← "העתק את המכירות שלא נשלחו", ולשלוח למנהל.';
   const send = !inQueue ? ''
-    : !navigator.onLine ? 'יישלח כשיהיה חיבור.'
     : lastFlushErr === 'BAD_TOKEN' ? 'השרת דחה את החיבור. לא לסגור ולא לעדכן: להעתיק את המכירות מ"מכירות תקועות" או להראות למנהל.'
-    : lastFlushErr ? 'השליחה נכשלה, מנסה שוב.'
+    : !navigator.onLine ? 'יישלח כשיהיה חיבור.' + way
+    : lastFlushErr ? 'השליחה נכשלה, מנסה שוב.' + way
     : 'שולח עכשיו.';
   box.textContent = 'אין מקום לשמור בטלפון. '
     + (lost === 1 ? 'מכירה אחת נקלטה אבל לא נשמרה בטלפון' : lost + ' מכירות נקלטו אבל לא נשמרו בטלפון')
@@ -1409,13 +1423,17 @@ $('h-pill').onclick = flush;
 /* ==================================================================
    Stuck sales
    ================================================================== */
-function renderStuck() {
-  $('stuck-n').textContent = stuck.length;
-  // A refused token: the queue cannot leave this copy of the app, so the sheet
-  // opens for it too and its sales can be copied out (q-copy).
-  const held = lastFlushErr === 'BAD_TOKEN' && queue.length > 0;
+/* The way to the sheet. It also opens for a queue that may never leave this
+   copy of the app (a refused token, sales the phone did not store): there the
+   seller copies the unsent sales out (q-copy). Redrawn with the pill. */
+function renderHeld() {
+  const held = lastFlushErr === 'BAD_TOKEN' || unsavedIn(LS.queue, queue) > 0;   // an empty queue has neither (renderPill)
   $('stuck-btn').classList.toggle('hide', !stuck.length && !held);
   $('q-copy').classList.toggle('hide', !queue.length);
+}
+
+function renderStuck() {
+  $('stuck-n').textContent = stuck.length;
   $('stuck-list').innerHTML = stuck.length ? stuck.map((s, i) => `
     <div class="line">
       <div class="info">
@@ -1441,12 +1459,18 @@ function renderStuck() {
     };
   });
 }
-$('stuck-btn').onclick = () => { renderStuck(); $('sh-stuck').classList.remove('hide'); };
+$('stuck-btn').onclick = () => $('sh-stuck').classList.remove('hide');
 $('q-copy').onclick = async () => {
-  try { await navigator.clipboard.writeText(JSON.stringify(queue, null, 2)); toast('הועתק'); }
-  catch (e) { toast('העתקה נכשלה'); }
+  const text = JSON.stringify(queue, null, 2);
+  try { await navigator.clipboard.writeText(text); toast('הועתק. להדביק בהודעה למנהל.'); }
+  catch (e) {
+    // No clipboard (an old browser, a refused permission): the text itself, selected, to copy by hand.
+    $('q-text').value = text;
+    $('q-text-wrap').classList.remove('hide');
+    $('q-text').focus(); $('q-text').select();
+  }
 };
-$('s-close').onclick = () => $('sh-stuck').classList.add('hide');
+$('s-close').onclick = () => { $('sh-stuck').classList.add('hide'); $('q-text-wrap').classList.add('hide'); };
 
 /* Last line of defence: don't let someone close the tab on unsent money. */
 window.addEventListener('beforeunload', e => {
