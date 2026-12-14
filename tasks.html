@@ -88,6 +88,8 @@
   .pendline{margin-top:8px; font-size:13px; color:#ffd479}
   .editor{margin-top:10px; background:var(--surface2); border-radius:12px; padding:10px}
   .editor label{display:block; font-size:12px; color:var(--dim); margin:8px 0 4px}
+  .editor label.chk{display:flex; align-items:center; gap:10px; font-size:15px; color:inherit; margin:0; padding:9px 0; border-bottom:1px solid rgba(128,128,128,.25)}
+  .editor label.chk input{width:24px; height:24px; flex:none}
   .editor .row{display:flex; gap:8px}
   .editor .row > *{flex:1}
   .opt{display:block; width:100%; text-align:start; margin-top:6px; background:var(--surface2); border:1px solid var(--line); padding:10px}
@@ -170,7 +172,8 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 't1.4';   // S-SUP step 2 (16/11/2026): ONE tasks screen for all suppliers, reading and answering through the same backend as suppliers.html; t1.1 (18/11): a manager signed in to the app FREAK צוות answers with a pass (no personal link, no key); t1.2 (19/11): new answers on out and no-price tasks (gone, handled, wait until a date) and a free note on every task
+const BUILD = 't1.5';   // t1.5 (SUP-44, 14/12/2026): "הגיע" on an order with several lines opens its lines, all ticked; only the ticked lines are marked as arrived (backend s1.7)
+// before: 't1.4';   // S-SUP step 2 (16/11/2026): ONE tasks screen for all suppliers, reading and answering through the same backend as suppliers.html; t1.1 (18/11): a manager signed in to the app FREAK צוות answers with a pass (no personal link, no key); t1.2 (19/11): new answers on out and no-price tasks (gone, handled, wait until a date) and a free note on every task
 // t1.3 (SUP-37, 04/12/2026): two new cards, "ask a supplier for its updated catalog" (catreq) and "ask a shipping company for its prices per kg and per volume"
 // (shipreq): the card opens the person's OWN mail app (mailto) or WhatsApp with the text filled in, copies the text, and takes "שלחתי" (14 days) or "לא עכשיו" (3 days).
 // Nothing is sent by the page. These two answers write no cell (backend s1.6, ledger only), so they are saved for real also in the key's preview (REAL_IN_PREVIEW).
@@ -542,7 +545,7 @@ const FINAL_OK = { 'נכתב': true, 'כבר': true, 'נרשם': true };
 function snoozed(key){ const a = latest(key); return !!(a && a.until && new Date(a.until) > new Date() && FINAL_OK[a.res]); }
 const SETTLES = { 'switch': true, supplier: true, price: true, snack: true };
 function done(r){ const a = latest(r.key); if (!a || !SETTLES[a.ans]) return false; return a.res === 'נכתב' || a.res === 'כבר'; }
-const hidingAns = (ans) => ans !== 'note';
+const hidingAns = (ans) => ans !== 'note' && ans !== 'arrived_lines';   // t1.5: lines that came leave the order's card in place
 const taskSup = r => r.kind === 'nosup' ? '' : REQ_KINDS[r.kind] ? (r.sup || '') : r.kind === 'noprice' ? (r.d.eff || r.sup || '') : (r.d.out || r.sup || '');
 function baseTasks(){
   const out = [];
@@ -749,15 +752,21 @@ function cOut(t){
     ((can('out', 'switch') || can('out', 'wait') || can('out', 'drop')) ? '<div class="acts">' + (can('out', 'switch') ? '<button class="alt" data-act="outother">ספק אחר…</button>' : '') + (can('out', 'wait') ? '<button class="alt" data-act="outwait">לחכות שיחזור</button>' : '') + (can('out', 'drop') ? '<button class="no" data-act="outdrop">'+(pend['drop?'+r.key] ? 'בטוח? ללא הבאה נוספת' : 'לא להביא יותר')+'</button>' : '') + '</div>' : '<div class="why">כאן לצפייה בלבד.</div>') +
     (can('out', 'switch') && openEditor === r.key && editorKind === 'out' ? '<div class="editor"><label>מאיזה ספק להזמין</label>'+supSelect('edSup', '', [])+'<label>הערה (לא חובה)</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-act="outsave">שמור</button><button class="no" data-act="edclose">סגור</button></div></div>' : '') + moreActs(t) + '</div>';
 }
+// t1.5: the lines of an order that are still on the way (not received at the till, not marked as arrived here or on another phone)
+const lineHere = (o, l) => !!l.arr || !!(pend[o.key] && pend[o.key].codes && pend[o.key].codes.indexOf(String(l.code)) >= 0);
+const lineDone = (o, l) => lineHere(o, l) || /^נקלט(?! חלקית)/.test(String(l.state || ''));
+function openLines(o){ const seen = new Set(), out = []; for (const l of (o.lines || [])){ const c = String(l.code || ''); if (!c || seen.has(c) || lineDone(o, l)) continue; seen.add(c); out.push(l); } return out; }
+const byLines = (o) => !!o.no && !o.external && can('transit', 'arrived_lines') && openLines(o).length > 1;
 function cTransit(t){
   const o = t.o, exp = ni(o.lead)!=='' && o.at && !isNaN(new Date(o.at)) ? new Date(new Date(o.at).getTime() + Number(o.lead)*86400000) : null;
   return '<div class="card'+(o.late?' urgent':'')+'" data-tkey="'+esc(o.key)+'"><span class="kind">בדרך</span>'+linkFor(o.sup)+'<div class="nm">'+esc(o.sup)+'<span class="cd">'+esc(o.no || 'לא מהקטלוג')+'</span></div>' +
     '<div class="meta"><span>נשלח <b>'+esc(ddmm(o.at))+'</b></span>'+(ni(o.days)!==''?'<span>לפני <b>'+ni(o.days)+'</b> ימים</span>':'')+(exp?'<span>צפוי <b>'+esc(ddmm(exp))+'</b></span>':'')+(o.total?'<span><b>'+ils(o.total)+'</b></span>':'')+'</div>' +
     (o.late ? '<div class="warn">⚠ מאחר: עברו '+ni(o.days)+' ימים ובדרך כלל לוקח '+ni(o.lead)+'</div>' : '') +
-    '<div class="why">'+(o.lines||[]).slice(0,3).map(l => esc(l.name)+' ×'+esc(l.qty)+(l.state?' · '+esc(l.state):'')).join('<br>')+((o.lines||[]).length>3?'<br>ועוד '+((o.lines||[]).length-3)+' שורות':'')+'</div>' +
+    '<div class="why">'+(o.lines||[]).slice(0,3).map(l => esc(l.name)+' ×'+esc(l.qty)+(l.state?' · '+esc(l.state):'')+(lineHere(o, l)?' · <b>✓ הגיע</b>':'')).join('<br>')+((o.lines||[]).length>3?'<br>ועוד '+((o.lines||[]).length-3)+' שורות':'')+'</div>' +
     (safeUrl(o.doc) ? '<div class="why"><a href="'+esc(safeUrl(o.doc))+'" target="_blank" rel="noopener">מסמך ההזמנה</a></div>' : '') +
     ((latest(o.key)||{}).note ? '<div class="why">הערה: '+esc(latest(o.key).note)+'</div>' : '') +
     ((can('transit', 'arrived') || can('transit', 'checked') || can('transit', 'note')) ? '<div class="acts">' + (can('transit', 'arrived') ? '<button class="go" data-tact="arrived">הגיע</button>' : '') + (can('transit', 'checked') ? '<button class="alt" data-tact="checked">בדקתי, עדיין בדרך</button>' : '') + (can('transit', 'note') ? '<button class="no" data-tact="note">הערה</button>' : '') + '</div>' : '<div class="why">כאן לצפייה בלבד.</div>') +
+    (openEditor === o.key && editorKind === 'arr' ? '<div class="editor"><label>מה הגיע? הורידו את הסימון ממה שלא הגיע</label>' + openLines(o).map(l => '<label class="chk"><input type="checkbox" checked data-arr="'+esc(l.code)+'"><span>'+esc(l.name)+' ×'+esc(l.qty)+'</span></label>').join('') + '<div class="acts"><button class="go" data-tact="arrsave">סמן שהגיעו</button><button class="no" data-act="edclose">סגור</button></div></div>' : '') +
     (can('transit', 'note') && openEditor === o.key && editorKind === 'note' ? '<div class="editor"><label>הערה על ההזמנה</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-tact="notesave">שמור</button><button class="no" data-act="edclose">סגור</button></div></div>' : '') + '</div>';
 }
 
@@ -784,6 +793,15 @@ document.addEventListener('click', ev => {
     const r = { kind: 'transit', key: o.key, code: '', sup: o.sup };
     if (d.tact === 'note'){ openEditor = o.key; editorKind = 'note'; renderList(); const f = $('edNote'); if (f) f.focus(); return; }
     if (d.tact === 'notesave'){ const n = ($('edNote').value || '').trim(); if (!n) return; if (!textOk(n)){ toast(TEXT_RULE, 'err', 4000); return; } return answer(r, 'note', {}, n, 'ההערה נשמרה', false); }
+    if (d.tact === 'arrived' && byLines(o)){ openEditor = o.key; editorKind = 'arr'; renderList(); return; }   // t1.5: several lines on the way: choose what came
+    if (d.tact === 'arrsave'){
+      const all = openLines(o).map(l => String(l.code)), got = Array.from(card.querySelectorAll('input[data-arr]')).filter(x => x.checked).map(x => x.dataset.arr).filter(c => all.indexOf(c) >= 0);
+      if (!got.length){ toast('לא סומנה אף שורה', 'err', 3000); return; }
+      if (got.length === all.length && !(o.lines || []).some(l => lineHere(o, l))) return answer(r, 'arrived', {}, '', 'סומן שהגיע', true);   // everything came in one go: the whole-order mark, as before
+      const pr = answer(r, 'arrived_lines', { codes: got }, '', got.length === 1 ? 'סומנה שורה אחת שהגיעה' : 'סומנו ' + got.length + ' שורות שהגיעו', true);
+      if (pend[o.key] && pend[o.key].ans === 'arrived_lines'){ pend[o.key].codes = got; renderList(); }
+      return pr;
+    }
     return answer(r, d.tact, {}, typedNote(o.key), d.tact === 'arrived' ? 'סומן שהגיע' : 'נבדק — יחזור בעוד שבוע', true);
   }
   const card = t.closest('[data-key]'); if (!card || !d.act) return;
