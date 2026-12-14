@@ -155,6 +155,15 @@
   #remain.ok  { color: var(--ok);     background: #f0fdf4; }
   #remain.bad { color: var(--danger); background: #fef2f2; }
 
+  /* Sales the phone could not store. Stays on screen, above the sheets, until
+     they are stored or sent. The header gives up its sticky place meanwhile. */
+  #unsaved {
+    position: sticky; top: 0; z-index: 45;
+    background: var(--danger); color: #fff; padding: 10px 14px;
+    font-weight: 700; font-size: 15px; text-align: center;
+  }
+  body.unsaved header { position: static; }
+
   .toast {
     position: fixed; bottom: 150px; left: 50%; transform: translateX(-50%);
     background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 999px;
@@ -169,6 +178,8 @@
 
 <body>
 <div id="app">
+
+  <div id="unsaved" class="hide" role="alert"></div>
 
   <!-- ============ GATE ============ -->
   <div id="gate">
@@ -344,7 +355,60 @@ let pending = null;
 let flushing = false;
 
 function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }
-function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('אחסון מלא'); } }
+function put(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+function save(k, v) { const ok = put(k, v); if (!ok) toast('אחסון מלא'); return ok; }
+
+/* ==================================================================
+   Sales the phone refused to store
+   A full phone makes setItem throw. The sale then lives in memory only, and
+   replacing the list in memory by the stored one (the next sale, the reply of
+   a flush, a `storage` event) dropped it for good while the screen had said
+   "saved". So:
+     - saveSales() makes room once by dropping the stored catalog (it is in
+       memory and comes back from the server) and says whether it worked;
+     - while the last save of a list failed (`dirty`), memory is the truth for
+       every sale this tab has held (`known`), and the stored list only adds
+       sales this tab never saw: a second tab's;
+     - unsavedSales() is what a closed app would lose. The banner, the pill,
+       the close warning and the update reload all ask it.
+   The server skips a sale_id it already has (`duplicates`), so sending a sale
+   twice is safe; dropping one is not.
+   ================================================================== */
+const dirty = { [LS.queue]: false, [LS.stuck]: false };
+const known = new Set([...queue, ...stuck].map(s => s.sale_id));
+let catalogDropped = false;
+
+function saveSales(k, list) {
+  let ok = put(k, list);
+  if (!ok) {
+    try { localStorage.removeItem(LS.catalog); catalogDropped = true; } catch (e) {}
+    ok = put(k, list);
+  }
+  dirty[k] = !ok;
+  return ok;
+}
+
+function readSales(k, mem, d) {
+  const stored = load(k, d);
+  const out = dirty[k] ? mem.concat(stored.filter(s => !known.has(s.sale_id))) : stored;
+  out.forEach(s => known.add(s.sale_id));
+  return out;
+}
+
+function unsavedIn(k, mem) {
+  if (!dirty[k]) return 0;
+  const have = new Set(load(k, []).map(s => s.sale_id));
+  return mem.filter(s => !have.has(s.sale_id)).length;
+}
+const unsavedSales = () => unsavedIn(LS.queue, queue) + unsavedIn(LS.stuck, stuck);
+
+/* A cart the phone cannot store must not leave an older cart behind: after a
+   reload it would come back with lines that were already sold or removed. */
+function saveCart() {
+  if (put(LS.cart, cart)) return;
+  try { localStorage.removeItem(LS.cart); } catch (e) {}
+  if (cart.length) toast('אחסון מלא');
+}
 const $ = id => document.getElementById(id);
 const money = n => '₪' + (Math.round(n * 100) / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 });
 const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -520,7 +584,7 @@ function toast(msg, ms) {
 /* ==================================================================
    Boot
    ================================================================== */
-const BUILD = 'v11';
+const BUILD = 'v12';
 
 window.addEventListener('load', async () => {
   if ('serviceWorker' in navigator) {
@@ -534,6 +598,7 @@ window.addEventListener('load', async () => {
       // Never yank the page out from under a sale in progress. Cart and queue
       // both survive in localStorage, but a reload mid-checkout is alarming.
       if (cart.length) { toast('עדכון מוכן — סגור ופתח את האפליקציה'); return; }
+      if (unsavedSales()) return;   // a reload would lose them: they live in memory only
       location.reload();
     });
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -561,8 +626,8 @@ window.addEventListener('load', async () => {
   // the cart out from under a sale in progress is worse than any staleness.
   window.addEventListener('storage', e => {
     if (e.key === LS.queue || e.key === LS.stuck) {
-      queue = load(LS.queue, []);
-      stuck = load(LS.stuck, []);
+      queue = readSales(LS.queue, queue, []);
+      stuck = readSales(LS.stuck, stuck, []);
       renderPill(); renderStuck();
     }
   });
@@ -747,7 +812,7 @@ function pickCamId() {
 
 async function switchCam(id) {
   if (!id) return;
-  localStorage.setItem(CAM_KEY, id);
+  try { localStorage.setItem(CAM_KEY, id); } catch (e) {}   // a full phone must not stop the camera
   const c = cams.find(x => x.id === id);
   if (!scanning) return;
   await stopCam(true);
@@ -887,7 +952,7 @@ function wireCamFeatures() {
 
 function applyZoom(v) {
   $('zoom-val').textContent = v.toFixed(1) + '×';
-  localStorage.setItem(ZOOM_KEY, v);
+  try { localStorage.setItem(ZOOM_KEY, v); } catch (e) {}
   try { zoomFeat.apply(v); } catch (e) {}
 }
 
@@ -1079,7 +1144,7 @@ $('i-add').onclick = () => {
     list_price: r2(pending.price || 0),
     manual_entry: !pending.name
   });
-  save(LS.cart, cart);
+  saveCart();
   closeItem();
   renderCart();
   beepHit();
@@ -1107,7 +1172,7 @@ function renderCart() {
         <button class="x" data-rm="${i}" aria-label="בטל שורה">×</button>
       </div>`).join('');
     box.querySelectorAll('[data-rm]').forEach(b => {
-      b.onclick = () => { cart.splice(+b.dataset.rm, 1); save(LS.cart, cart); renderCart(); };
+      b.onclick = () => { cart.splice(+b.dataset.rm, 1); saveCart(); renderCart(); };
     });
   }
   $('t-total').textContent = money(cartTotal());
@@ -1117,7 +1182,7 @@ function renderCart() {
 $('cart-clear').onclick = () => {
   if (!cart.length) return;
   if (!confirm('לרוקן את כל הסל?')) return;
-  cart = []; save(LS.cart, cart); renderCart();
+  cart = []; saveCart(); renderCart();
 };
 
 /* ==================================================================
@@ -1173,12 +1238,16 @@ $('p-done').onclick = () => {
     lines: cart.slice()
   };
 
-  queue = load(LS.queue, queue);   // pick up anything a second tab queued meanwhile
-  queue.push(sale); save(LS.queue, queue);
-  cart = []; save(LS.cart, cart);
+  queue = readSales(LS.queue, queue, queue);   // pick up anything a second tab queued meanwhile
+  queue.push(sale);
+  const stored = saveSales(LS.queue, queue);
+  cart = []; saveCart();
   $('sh-pay').classList.add('hide');
   renderCart(); renderPill();
-  toast('מכירה נשמרה · ' + money(sale.pay_cash + sale.pay_card + sale.pay_other));
+  // "Saved" only when it is. Otherwise the banner (renderPill) stays on screen.
+  const paid = money(sale.pay_cash + sale.pay_card + sale.pay_other);
+  if (stored) toast('מכירה נשמרה · ' + paid);
+  else toast('מכירה נקלטה · ' + paid + ' · לא נשמרה בטלפון', 5000);
   beepHit();
   focusSearch();
   flush();
@@ -1193,7 +1262,8 @@ function uuid() {
    Queue + flush
    Every sale lands in localStorage first and only leaves when the server
    confirms it. sale_id makes the commit idempotent, so a retry after a dropped
-   connection can't double-count the day's totals.
+   connection can't double-count the day's totals. When the phone is full the
+   sale stays in memory and is sent all the same (see saveSales above).
    ================================================================== */
 let lastFlushErr = '';
 
@@ -1220,13 +1290,15 @@ async function flush() {
 
     // Re-read before filtering: a second tab may have queued a sale while the
     // POST was in flight, and filtering our stale copy would silently drop it.
-    queue = load(LS.queue, queue);
-    stuck = load(LS.stuck, stuck);
+    queue = readSales(LS.queue, queue, queue);
+    stuck = readSales(LS.stuck, stuck, stuck);
     queue = queue.filter(s => {
       if (bad.has(s.sale_id)) { stuck.push({ ...s, error: bad.get(s.sale_id) }); return false; }
       return !done.has(s.sale_id);
     });
-    save(LS.queue, queue); save(LS.stuck, stuck);
+    saveSales(LS.queue, queue); saveSales(LS.stuck, stuck);
+    // The catalog gave up its place for a sale; it goes back when there is room.
+    if (catalogDropped && put(LS.catalog, catalog)) catalogDropped = false;
     flushing = false;
     renderPill(); renderStuck();
     if (queue.length) flush();   // more batches waiting
@@ -1243,9 +1315,26 @@ function renderPill() {
   else if (!navigator.onLine)            { p.className = 'pill queued'; p.textContent = 'לא מקוון'; }
   else                                   { p.className = 'pill ok'; p.textContent = 'מסונכרן'; }
   if (stuck.length) { p.className = 'pill bad'; p.textContent = 'תקוע · ' + stuck.length; }
+  const lost = unsavedSales();
+  if (lost) { p.className = 'pill bad'; p.textContent = 'לא שמור · ' + lost; }
   // Token death outranks everything: nothing will sync until the app updates.
   if (lastFlushErr === 'BAD_TOKEN') { p.className = 'pill bad'; p.textContent = 'טוקן שגוי · ' + queue.length; }
   p.title = lastFlushErr;   // last transport error, for whoever debugs at the stall
+  renderUnsaved(lost);
+}
+
+/* The truth, and it stays: these sales exist only while the app stays open. */
+function renderUnsaved(lost) {
+  const box = $('unsaved');
+  box.classList.toggle('hide', !lost);
+  document.body.classList.toggle('unsaved', !!lost);
+  if (!lost) return;
+  const inQueue = unsavedIn(LS.queue, queue);
+  box.textContent = 'הטלפון מלא. '
+    + (lost === 1 ? 'מכירה אחת נקלטה אבל לא נשמרה בטלפון' : lost + ' מכירות נקלטו אבל לא נשמרו בטלפון')
+    + '. לא לסגור את האפליקציה! אפשר להמשיך למכור. '
+    + (inQueue ? (navigator.onLine ? 'שולח עכשיו.' : 'יישלח כשיהיה חיבור.') : '')
+    + (lost > inQueue ? ' יש מכירה שהשרת דחה: פתח "מכירות תקועות" והעתק את הפרטים.' : '');
 }
 $('h-pill').onclick = flush;
 
@@ -1276,7 +1365,7 @@ function renderStuck() {
       // The queue never got this sale onto the sheet — this row is the only
       // copy of that money anywhere. Deletion has to be deliberate.
       if (!confirm('למחוק? המכירה הזו לא נרשמה בשום מקום אחר.')) return;
-      stuck.splice(+b.dataset.del, 1); save(LS.stuck, stuck); renderStuck(); renderPill();
+      stuck.splice(+b.dataset.del, 1); saveSales(LS.stuck, stuck); renderStuck(); renderPill();
     };
   });
 }
@@ -1285,7 +1374,7 @@ $('s-close').onclick = () => $('sh-stuck').classList.add('hide');
 
 /* Last line of defence: don't let someone close the tab on unsent money. */
 window.addEventListener('beforeunload', e => {
-  if (queue.length) { e.preventDefault(); e.returnValue = ''; }
+  if (queue.length || unsavedSales()) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
 </body>
