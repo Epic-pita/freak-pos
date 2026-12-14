@@ -508,7 +508,7 @@ function renderFailed(){
   b.querySelectorAll('[data-retry]').forEach(el => el.onclick = async ()=>{ const f2 = loadLS('fst_failed2_'+MODE, []), x = f2[Number(el.dataset.retry)]; if (!x || !x.body) return;
     f2.splice(Number(el.dataset.retry), 1); saveLS('fst_failed2_'+MODE, f2); renderFailed();
     const job = { uuid: x.uuid || uuid(), ts: Date.now(), mode: MODE, via: VIA, att: 0, soft: 0, notBefore: 0, body: x.body };   // the same uuid: the server answers it once
-    pend[x.key] = { ans: x.body.answer, at: Date.now(), uuid: job.uuid, label: x.what };
+    pend[x.key] = { ans: x.body.answer, at: Date.now(), uuid: job.uuid, label: x.what, ...(x.body.answer === 'arrived_lines' && x.body.value && Array.isArray(x.body.value.codes) ? { codes: x.body.value.codes.map(String) } : {}) };
     if (db){ await qPut(job); badge(); sync(); } else sendNow(job, x.what); render(); });
   b.querySelectorAll('[data-drop]').forEach(el => el.onclick = ()=>{ const f2 = loadLS('fst_failed2_'+MODE, []); f2.splice(Number(el.dataset.drop), 1); saveLS('fst_failed2_'+MODE, f2); renderFailed(); });
 }
@@ -756,6 +756,11 @@ function cOut(t){
 const lineHere = (o, l) => !!l.arr || !!(pend[o.key] && pend[o.key].codes && pend[o.key].codes.indexOf(String(l.code)) >= 0);
 const lineDone = (o, l) => lineHere(o, l) || /^נקלט(?! חלקית)/.test(String(l.state || ''));
 function openLines(o){ const seen = new Set(), out = []; for (const l of (o.lines || [])){ const c = String(l.code || ''); if (!c || seen.has(c) || lineDone(o, l)) continue; seen.add(c); out.push(l); } return out; }
+// the codes the person UNTICKED in the open lines editor: kept here, not in the DOM, so a redraw of the list (the 20 s poll, a return to the tab) never ticks a box again
+let arrOff = new Set();
+const arrPicked = (o) => openLines(o).map(l => String(l.code)).filter(c => !arrOff.has(c));
+// the whole-order mark is right only when every line still on the way is in the editor (no line without a code) and nothing was marked one by one before
+const wholeOk = (o) => { const open = (o.lines || []).filter(l => !lineDone(o, l)); return open.length === openLines(o).length && !(o.lines || []).some(l => lineHere(o, l)); };
 const byLines = (o) => !!o.no && !o.external && can('transit', 'arrived_lines') && openLines(o).length > 1;
 function cTransit(t){
   const o = t.o, exp = ni(o.lead)!=='' && o.at && !isNaN(new Date(o.at)) ? new Date(new Date(o.at).getTime() + Number(o.lead)*86400000) : null;
@@ -766,11 +771,12 @@ function cTransit(t){
     (safeUrl(o.doc) ? '<div class="why"><a href="'+esc(safeUrl(o.doc))+'" target="_blank" rel="noopener">מסמך ההזמנה</a></div>' : '') +
     ((latest(o.key)||{}).note ? '<div class="why">הערה: '+esc(latest(o.key).note)+'</div>' : '') +
     ((can('transit', 'arrived') || can('transit', 'checked') || can('transit', 'note')) ? '<div class="acts">' + (can('transit', 'arrived') ? '<button class="go" data-tact="arrived">הגיע</button>' : '') + (can('transit', 'checked') ? '<button class="alt" data-tact="checked">בדקתי, עדיין בדרך</button>' : '') + (can('transit', 'note') ? '<button class="no" data-tact="note">הערה</button>' : '') + '</div>' : '<div class="why">כאן לצפייה בלבד.</div>') +
-    (openEditor === o.key && editorKind === 'arr' ? '<div class="editor"><label>מה הגיע? הורידו את הסימון ממה שלא הגיע</label>' + openLines(o).map(l => '<label class="chk"><input type="checkbox" checked data-arr="'+esc(l.code)+'"><span>'+esc(l.name)+' ×'+esc(l.qty)+'</span></label>').join('') + '<div class="acts"><button class="go" data-tact="arrsave">סמן שהגיעו</button><button class="no" data-act="edclose">סגור</button></div></div>' : '') +
+    (openEditor === o.key && editorKind === 'arr' ? '<div class="editor"><label>מה הגיע? הורידו את הסימון ממה שלא הגיע</label>' + openLines(o).map(l => '<label class="chk"><input type="checkbox"'+(arrOff.has(String(l.code))?'':' checked')+' data-arr="'+esc(l.code)+'"><span>'+esc(l.name)+' ×'+esc(l.qty)+'</span></label>').join('') + '<div class="acts"><button class="go" data-tact="arrsave">סמן שהגיעו</button><button class="no" data-act="edclose">סגור</button></div></div>' : '') +
     (can('transit', 'note') && openEditor === o.key && editorKind === 'note' ? '<div class="editor"><label>הערה על ההזמנה</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-tact="notesave">שמור</button><button class="no" data-act="edclose">סגור</button></div></div>' : '') + '</div>';
 }
 
 /* ================= EVENTS ================= */
+document.addEventListener('change', ev => { const x = ev.target; if (!x || !x.dataset || x.dataset.arr === undefined) return; if (x.checked) arrOff.delete(x.dataset.arr); else arrOff.add(x.dataset.arr); });
 document.addEventListener('click', ev => {
   const t = ev.target.closest('button, .chip, a'); if (!t || t.tagName === 'A') return;
   const d = t.dataset;
@@ -793,11 +799,12 @@ document.addEventListener('click', ev => {
     const r = { kind: 'transit', key: o.key, code: '', sup: o.sup };
     if (d.tact === 'note'){ openEditor = o.key; editorKind = 'note'; renderList(); const f = $('edNote'); if (f) f.focus(); return; }
     if (d.tact === 'notesave'){ const n = ($('edNote').value || '').trim(); if (!n) return; if (!textOk(n)){ toast(TEXT_RULE, 'err', 4000); return; } return answer(r, 'note', {}, n, 'ההערה נשמרה', false); }
-    if (d.tact === 'arrived' && byLines(o)){ openEditor = o.key; editorKind = 'arr'; renderList(); return; }   // t1.5: several lines on the way: choose what came
+    if (d.tact === 'arrived' && byLines(o)){ arrOff = new Set(); openEditor = o.key; editorKind = 'arr'; renderList(); return; }   // t1.5: several lines on the way: choose what came
     if (d.tact === 'arrsave'){
-      const all = openLines(o).map(l => String(l.code)), got = Array.from(card.querySelectorAll('input[data-arr]')).filter(x => x.checked).map(x => x.dataset.arr).filter(c => all.indexOf(c) >= 0);
+      if (pend[o.key] && pend[o.key].uuid){ toast(pend[o.key].queued ? WAITING : SAVING, '', 2500); return; }   // an answer of this order is on its way: nothing is changed on the screen or sent twice
+      const all = openLines(o).map(l => String(l.code)), got = arrPicked(o);
       if (!got.length){ toast('לא סומנה אף שורה', 'err', 3000); return; }
-      if (got.length === all.length && !(o.lines || []).some(l => lineHere(o, l))) return answer(r, 'arrived', {}, '', 'סומן שהגיע', true);   // everything came in one go: the whole-order mark, as before
+      if (got.length === all.length && wholeOk(o)) return answer(r, 'arrived', {}, '', 'סומן שהגיע', true);   // everything came in one go: the whole-order mark, as before
       const pr = answer(r, 'arrived_lines', { codes: got }, '', got.length === 1 ? 'סומנה שורה אחת שהגיעה' : 'סומנו ' + got.length + ' שורות שהגיעו', true);
       if (pend[o.key] && pend[o.key].ans === 'arrived_lines'){ pend[o.key].codes = got; renderList(); }
       return pr;
@@ -882,7 +889,7 @@ async function start(){
   loadOrderSups();
   try{ db = await idb(); }catch(e){ toast('אין אחסון בטלפון — התשובות יישלחו רק עם קליטה', 'warn', 5000); }
   // answers still in the queue count as answered on this phone (a reopened app must not offer the same task again)
-  if (db){ try{ for (const j of await qAll()) if (j.mode === MODE && mine(j) && !j.body.dryRun && !previewFor(j.body.kind)) pend[j.body.key] = { ans: j.body.answer, at: j.ts, uuid: j.uuid, label: '', queued: (j.soft || 0) > 0 }; }catch(e){} }   // t1.3: in the preview only the request cards' real jobs
+  if (db){ try{ for (const j of await qAll()) if (j.mode === MODE && mine(j) && !j.body.dryRun && !previewFor(j.body.kind)) pend[j.body.key] = { ans: j.body.answer, at: j.ts, uuid: j.uuid, label: '', queued: (j.soft || 0) > 0, ...(j.body.answer === 'arrived_lines' && j.body.value && Array.isArray(j.body.value.codes) ? { codes: j.body.value.codes.map(String) } : {}) }; }catch(e){} }   // t1.3: in the preview only the request cards' real jobs
   badge(); sync(); load(!data);
   setInterval(() => { if (!document.hidden) load(false); }, POLL_MS);
 }
