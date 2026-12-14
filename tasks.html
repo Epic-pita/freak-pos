@@ -172,7 +172,7 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 't1.5';   // t1.5 (SUP-44, 14/12/2026): "הגיע" on an order with several lines opens its lines, all ticked; only the ticked lines are marked as arrived (backend s1.7)
+const BUILD = 't1.6';   // t1.5 (SUP-44, 14/12/2026): "הגיע" on an order with several lines opens its lines, all ticked; only the ticked lines are marked as arrived (backend s1.7)
 // before: 't1.4';   // S-SUP step 2 (16/11/2026): ONE tasks screen for all suppliers, reading and answering through the same backend as suppliers.html; t1.1 (18/11): a manager signed in to the app FREAK צוות answers with a pass (no personal link, no key); t1.2 (19/11): new answers on out and no-price tasks (gone, handled, wait until a date) and a free note on every task
 // t1.3 (SUP-37, 04/12/2026): two new cards, "ask a supplier for its updated catalog" (catreq) and "ask a shipping company for its prices per kg and per volume"
 // (shipreq): the card opens the person's OWN mail app (mailto) or WhatsApp with the text filled in, copies the text, and takes "שלחתי" (14 days) or "לא עכשיו" (3 days).
@@ -387,7 +387,7 @@ function passNote(text, withLink){
 }
 function block(text, withLink){
   blocked = true; data = null; passNote(text, withLink);
-  $('list').innerHTML = ''; $('cnt').innerHTML = ''; $('banners').innerHTML = ''; $('kinds').innerHTML = ''; $('fbar').innerHTML = ''; $('fpanel').classList.add('hide'); $('topcnt').textContent = '';
+  $('list').innerHTML = ''; $('cnt').innerHTML = ''; $('banners').innerHTML = ''; bannersHtml = ''; $('kinds').innerHTML = ''; $('fbar').innerHTML = ''; $('fpanel').classList.add('hide'); $('topcnt').textContent = '';
 }
 // why a PASSMODE request did not go out: the app's own code, or a refused pass
 function passProblem(js){
@@ -635,8 +635,21 @@ function renderList(){
     if (focus && ED_IDS.includes(focus) && $(focus)) $(focus).focus();
   }
 }
+// t1.6 (14/12/2026, SUP-43): a supplier's prices of our items rose by the threshold or more. ONE notice per supplier, nothing to answer:
+// the builder drops it when its rises are two weeks old. Every value is escaped; a row whose data is not the expected shape draws nothing.
+let bannersHtml = '';
+function priceJumpBanner(r){
+  const d = r && r.d, L = d && Array.isArray(d.lines) ? d.lines.filter(x => x && Number(x.from) > 0 && Number(x.to) > 0) : [];
+  if (!L.length) return '';
+  const n = Number(d.count) > L.length ? Number(d.count) : L.length;
+  // the name is isolated and the prices run left to right, so an English name cannot flip the arrow: old price → new price
+  const line = x => '<bdi>' + esc(x.name || x.code) + '</bdi>' + (x.code ? ' <span class="cd">' + esc(x.code) + '</span>' : '') + ': <span dir="ltr">' + esc(x.from) + ' → <b>' + esc(x.to) + '</b> ' + esc(x.cur) + ' (+' + esc(x.pct) + '%)</span>';
+  return '<div class="banner amber"><b>קפיצת מחיר אצל ' + esc(r.sup) + '.</b> ' + (n === 1 ? 'מחיר של פריט אחד שלנו עלה' : 'המחירים של ' + esc(n) + ' פריטים שלנו עלו') + ' ב-' + esc(d.pct) + '% ומעלה' + (d.day ? ' (עד ' + esc(ddmm(d.day)) + ')' : '') + '. כדאי לבדוק את מחיר המדף לפני ההזמנה הבאה.' +
+    '<details style="margin-top:6px"><summary>' + (n === 1 ? 'הפריט' : 'הרשימה') + '</summary>' + L.map(x => '<div>' + line(x) + '</div>').join('') + (n > L.length ? '<div>ועוד ' + esc(n - L.length) + '</div>' : '') + '</details></div>';
+}
 function renderBanners(){
   const b = [];
+  for (const r of ((data.rows || []).filter(x => x.kind === 'pricejump'))){ const h = priceJumpBanner(r); if (h) b.push(h); }
   for (const r of ((data.rows || []).filter(x => x.kind === 'login'))){
     const d = r.d;
     b.push('<div class="banner red"><b>הכניסה לאתר של ' + esc(d.site) + (d.state === 'expired' ? ' פגה' : '') + '.</b> ' + (d.state === 'expired' ? 'המחירים והמלאי שלהם לא מתעדכנים מאז ' + esc(d.since) + '. ' : '') + 'צריך להתחבר שוב פעם אחת במחשב בחנות.</div>');
@@ -649,7 +662,8 @@ function renderBanners(){
   if (data.busy && data.busy.refresh) b.push('<div class="banner amber">הקטלוג מתעדכן עכשיו (מאז ' + esc(data.busy.refresh) + '). התשובות נשמרות בטלפון ונשלחות לבד כשהעדכון נגמר.</div>');
   if (PASSMODE) b.push('<div class="banner info">' + esc(T_TOP) + '</div>');
   if (PREVIEW) b.push('<div class="banner info"><b>תצוגה לניסיון.</b> זו הרשימה האמיתית, אבל שום תשובה לא נשמרת: אפשר ללחוץ בחופשיות. מה שלחצת יחזור אחרי רענון. חוץ מבקשת קטלוג ומחירי שילוח: "שלחתי" ו"לא עכשיו" שם נשמרים באמת.</div>');
-  $('banners').innerHTML = b.join('');
+  const h = b.join('');   // t1.6: redrawn only when it changed, so an opened list of a price notice stays open through the 20-second poll
+  if (h !== bannersHtml){ bannersHtml = h; $('banners').innerHTML = h; }
 }
 function metaLine(d){
   return '<div class="meta"><span>מלאי <b>'+num(d.stock)+'</b></span><span>נמכר בשבוע <b>'+num(d.vel)+'</b></span>' +
