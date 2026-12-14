@@ -452,7 +452,8 @@ function afterOk(job, js){
   if (js.result === 'partial') notSaved(job, 'נשמר רק חלק: בגיליון כבר היה כתוב משהו אחר באחד התאים', true);
   else if ((PASSMODE || PREVIEW) && !previewFor(job.body.kind) && js.result !== 'dry') toast(T_SAVED);   // t1.3: also a request card's real answer in the preview
   if (js.result === 'gone'){ notSaved(job, 'הפריט כבר לא בלשונית — לא נכתב', true); return; }
-  if (!hidingAns(job.body.answer)){ delete pend[job.body.key]; clearSaving(job.body.key); }   // a note hides nothing: the task stays and the pending mark and the saving line go
+  if (job.body.answer === 'arrived_lines' && pend[job.body.key]){ delete pend[job.body.key].uuid; clearSaving(job.body.key); }   // the marked lines stay marked until the list that carries them is read
+  else if (!hidingAns(job.body.answer)){ delete pend[job.body.key]; clearSaving(job.body.key); }   // a note hides nothing: the task stays and the pending mark and the saving line go
   if (!previewFor(job.body.kind)) setTimeout(()=>load(false), 600);
 }
 async function sendNow(job, label){
@@ -461,7 +462,7 @@ async function sendNow(job, label){
   try{ const js = await post({ ...bodyOf(job), uuid: job.uuid }, 60000);
     if (js && js.error === 'NO_PASS'){ notSaved(job, 'אין תשובה מ-FREAK צוות'); return; }
     if (js && js.ok && !pv && js.result === 'dry'){ notSaved(job, 'השרת ענה בריצת ניסיון'); return; }
-    if (js && js.ok){ if (pv){ console.log('preview answer tried:', job.body.kind, job.body.answer, js.result, js.plan); return; } return afterOk(job, js); }
+    if (js && js.ok){ if (pv){ if (!hidingAns(job.body.answer) && pend[job.body.key]) delete pend[job.body.key].uuid;   /* the card stays: its buttons work again */ console.log('preview answer tried:', job.body.kind, job.body.answer, js.result, js.plan); return; } return afterOk(job, js); }
     notSaved(job, js && js.error); }
   catch(e){ notSaved(job, 'אין חיבור'); }
 }
@@ -530,7 +531,8 @@ async function load(full){
       if (MODE === 'live' && !PREVIEW && !PASSMODE) saveLS(LS.data, data);
       lastOk = Date.now();
       // an answer the list now shows (the newest answer of the task is it, or newer) is no longer "pending" on this phone
-      for (const k of Object.keys(pend)){ const p = pend[k]; if (!p.sent) continue;   // an answer still on its way keeps its mark, however old an earlier answer of the task is
+      for (const k of Object.keys(pend)){ const p = pend[k]; if (!p.sent) continue; if (p.ans === 'arrived_lines' && !p.uuid){ delete pend[k]; continue; }   // saved lines: the fresh list shows them itself
+        // an answer still on its way keeps its mark, however old an earlier answer of the task is
         const a = latest(k); if (a && new Date(a.at).getTime() >= p.at - 120000) delete pend[k]; else if (Date.now() - p.at > 6*3600000) delete pend[k]; }
       $('dot').classList.add('on');
     } else if (js && js.error === 'BAD_KEY') showGate(GATE_BAD);
@@ -811,6 +813,7 @@ document.addEventListener('click', ev => {
     }
     return answer(r, d.tact, {}, typedNote(o.key), d.tact === 'arrived' ? 'סומן שהגיע' : 'נבדק — יחזור בעוד שבוע', true);
   }
+  if (d.act === 'edclose' && t.closest('[data-tkey]')){ openEditor = ''; renderList(); return; }   // the editors of an order's card (its lines, its note) close too
   const card = t.closest('[data-key]'); if (!card || !d.act) return;
   const r = ((data && data.rows) || []).find(x => x.key === card.dataset.key); if (!r) return;
   const o = ((data.overlay && data.overlay.p) || {})[r.code] || {}, dd = r.d, act = d.act;
