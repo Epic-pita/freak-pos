@@ -227,7 +227,7 @@ const T_NOTALLOWED = 'שאלות הספקים פתוחות למנהלים בלב
 const T_RETRY = 'אין תשובה מ-FREAK צוות. לנסות שוב בעוד דקה.';
 const T_BADPASS = 'הכניסה דרך FREAK צוות לא התקבלה. לסגור את הדף ולפתוח אותו שוב מהאפליקציה.';
 const T_TOP = 'נכנסת דרך FREAK צוות. אפשר לענות על ספק, מוצר שאזל, משלוחים ובקשות מספקים.';
-const ERR_HE = { ALREADY_ANSWERED: 'מישהו כבר ענה על זה. התשובה שלו נשמרה ושלך לא נשלחה.', NOT_ALLOWED: 'התשובה הזאת לא מותרת לך. אפשר לענות על: ספק, מוצר שאזל, משלוחים והערות', BAD_PASS: T_BADPASS };
+const ERR_HE = { ALREADY_ANSWERED: 'מישהו כבר ענה על זה. התשובה שלו נשמרה ושלך לא נשלחה.', TOO_LATE: 'עברה יותר משעה מהסימון. אי אפשר לבטל אותו מכאן.', NOT_ALLOWED: 'התשובה הזאת לא מותרת לך. אפשר לענות על: ספק, מוצר שאזל, משלוחים והערות', BAD_PASS: T_BADPASS };
 const T_CHANGED = 'בגיליון כבר כתוב משהו אחר. לא דרסתי.';
 const T_SAVED = 'נשמר';
 const T_NONET = 'אין חיבור לשרת. לנסות שוב בעוד דקה.';
@@ -547,7 +547,7 @@ const FINAL_OK = { 'נכתב': true, 'כבר': true, 'נרשם': true };
 function snoozed(key){ const a = latest(key); return !!(a && a.until && new Date(a.until) > new Date() && FINAL_OK[a.res]); }
 const SETTLES = { 'switch': true, supplier: true, price: true, snack: true };
 function done(r){ const a = latest(r.key); if (!a || !SETTLES[a.ans]) return false; return a.res === 'נכתב' || a.res === 'כבר'; }
-const hidingAns = (ans) => ans !== 'note' && ans !== 'arrived_lines';   // t1.5: lines that came leave the order's card in place
+const hidingAns = (ans) => ans !== 'note' && ans !== 'arrived_lines' && ans !== 'restore';   // t1.5: lines that came leave the order's card in place
 const taskSup = r => r.kind === 'nosup' ? '' : REQ_KINDS[r.kind] ? (r.sup || '') : r.kind === 'noprice' ? (r.d.eff || r.sup || '') : (r.d.out || r.sup || '');
 function baseTasks(){
   const out = [];
@@ -763,16 +763,19 @@ let arrOff = new Set();
 const arrPicked = (o) => openLines(o).map(l => String(l.code)).filter(c => !arrOff.has(c));
 // the whole-order mark is right only when every line still on the way is in the editor (no line without a code) and nothing was marked one by one before
 const wholeOk = (o) => { const open = (o.lines || []).filter(l => !lineDone(o, l)); return open.length === openLines(o).length && !(o.lines || []).some(l => lineHere(o, l)); };
+// a line marked by mistake: one button cancels the line marks of this order (backend s1.7 transit/restore). Shown only when the list itself carries a marked line.
+const canUnmark = (o) => !!o.no && !o.external && can('transit', 'restore') && (o.lines || []).some(l => !!l.arr) && !!o.markedAt && Date.now() - Date.parse(o.markedAt) < 3600000;   // an hour after the mark the brain has closed the lines: no cancel from here
 const byLines = (o) => !!o.no && !o.external && can('transit', 'arrived_lines') && openLines(o).length > 1;
 function cTransit(t){
   const o = t.o, exp = ni(o.lead)!=='' && o.at && !isNaN(new Date(o.at)) ? new Date(new Date(o.at).getTime() + Number(o.lead)*86400000) : null;
   return '<div class="card'+(o.late?' urgent':'')+'" data-tkey="'+esc(o.key)+'"><span class="kind">בדרך</span>'+linkFor(o.sup)+'<div class="nm">'+esc(o.sup)+'<span class="cd">'+esc(o.no || 'לא מהקטלוג')+'</span></div>' +
     '<div class="meta"><span>נשלח <b>'+esc(ddmm(o.at))+'</b></span>'+(ni(o.days)!==''?'<span>לפני <b>'+ni(o.days)+'</b> ימים</span>':'')+(exp?'<span>צפוי <b>'+esc(ddmm(exp))+'</b></span>':'')+(o.total?'<span><b>'+ils(o.total)+'</b></span>':'')+'</div>' +
+    (o.justMarked ? '<div class="why"><b>סומן שהכול הגיע.</b> הכרטיס יירד מהרשימה בתוך שעה.</div>' : '') +
     (o.late ? '<div class="warn">⚠ מאחר: עברו '+ni(o.days)+' ימים ובדרך כלל לוקח '+ni(o.lead)+'</div>' : '') +
     '<div class="why">'+(o.lines||[]).slice(0,3).map(l => esc(l.name)+' ×'+esc(l.qty)+(l.state?' · '+esc(l.state):'')+(lineHere(o, l)?' · <b>✓ הגיע</b>':'')).join('<br>')+((o.lines||[]).length>3?'<br>ועוד '+((o.lines||[]).length-3)+' שורות':'')+'</div>' +
     (safeUrl(o.doc) ? '<div class="why"><a href="'+esc(safeUrl(o.doc))+'" target="_blank" rel="noopener">מסמך ההזמנה</a></div>' : '') +
     ((latest(o.key)||{}).note ? '<div class="why">הערה: '+esc(latest(o.key).note)+'</div>' : '') +
-    ((can('transit', 'arrived') || can('transit', 'checked') || can('transit', 'note')) ? '<div class="acts">' + (can('transit', 'arrived') ? '<button class="go" data-tact="arrived">הגיע</button>' : '') + (can('transit', 'checked') ? '<button class="alt" data-tact="checked">בדקתי, עדיין בדרך</button>' : '') + (can('transit', 'note') ? '<button class="no" data-tact="note">הערה</button>' : '') + '</div>' : '<div class="why">כאן לצפייה בלבד.</div>') +
+    ((can('transit', 'arrived') || can('transit', 'checked') || can('transit', 'note')) ? '<div class="acts">' + (can('transit', 'arrived') && !o.justMarked ? '<button class="go" data-tact="arrived">הגיע</button>' : '') + (can('transit', 'checked') && !o.justMarked ? '<button class="alt" data-tact="checked">בדקתי, עדיין בדרך</button>' : '') + (can('transit', 'note') ? '<button class="no" data-tact="note">הערה</button>' : '') + (canUnmark(o) ? '<button class="no" data-tact="unmark">סימנתי בטעות</button>' : '') + '</div>' : '<div class="why">כאן לצפייה בלבד.</div>') +
     (openEditor === o.key && editorKind === 'arr' ? '<div class="editor"><label>מה הגיע? הורידו את הסימון ממה שלא הגיע</label>' + openLines(o).map(l => '<label class="chk"><input type="checkbox"'+(arrOff.has(String(l.code))?'':' checked')+' data-arr="'+esc(l.code)+'"><span>'+esc(l.name)+' ×'+esc(l.qty)+'</span></label>').join('') + '<div class="acts"><button class="go" data-tact="arrsave">סמן שהגיעו</button><button class="no" data-act="edclose">סגור</button></div></div>' : '') +
     (can('transit', 'note') && openEditor === o.key && editorKind === 'note' ? '<div class="editor"><label>הערה על ההזמנה</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-tact="notesave">שמור</button><button class="no" data-act="edclose">סגור</button></div></div>' : '') + '</div>';
 }
@@ -802,6 +805,12 @@ document.addEventListener('click', ev => {
     if (d.tact === 'note'){ openEditor = o.key; editorKind = 'note'; renderList(); const f = $('edNote'); if (f) f.focus(); return; }
     if (d.tact === 'notesave'){ const n = ($('edNote').value || '').trim(); if (!n) return; if (!textOk(n)){ toast(TEXT_RULE, 'err', 4000); return; } return answer(r, 'note', {}, n, 'ההערה נשמרה', false); }
     if (d.tact === 'arrived' && byLines(o)){ arrOff = new Set(); openEditor = o.key; editorKind = 'arr'; renderList(); return; }   // t1.5: several lines on the way: choose what came
+    if (o.justMarked && (d.tact === 'arrived' || d.tact === 'checked')) return;   // nothing is left to mark on this card
+    if (d.tact === 'unmark'){
+      if (pend[o.key] && pend[o.key].uuid){ toast(pend[o.key].queued ? WAITING : SAVING, '', 2500); return; }
+      if (!canUnmark(o)) return;
+      openEditor = ''; return answer(r, 'restore', {}, '', 'הסימון בוטל', false);
+    }
     if (d.tact === 'arrsave'){
       if (pend[o.key] && pend[o.key].uuid){ toast(pend[o.key].queued ? WAITING : SAVING, '', 2500); return; }   // an answer of this order is on its way: nothing is changed on the screen or sent twice
       const all = openLines(o).map(l => String(l.code)), got = arrPicked(o);
