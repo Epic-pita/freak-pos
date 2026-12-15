@@ -416,6 +416,7 @@ function friendly(err) {
   if (/^HTTP|BAD_REPLY/.test(m)) return 'השרת של גוגל החזיר תשובה לא תקינה';
   if (m === 'BUSY') return 'השרת עסוק ברישום מכירות. נסה שוב בעוד רגע';
   if (m === 'CHANGED') return 'מישהו אחר שינה את אמצעי התשלום בינתיים. רענן את הדף ובדוק מה רשום עכשיו';
+  if (m === 'RETURN_INCOMPLETE') return 'ההחזרה הזאת נשמרה חלקית. סגור את החלון, רענן את הדף ורשום אותה מחדש';
   if (m === 'QTY_EXCEEDS') return `אי אפשר להחזיר יותר ממה שנמכר (נשאר להחזיר: ${r.left ?? 0})`;
   if (m === 'REFUND_MISMATCH') return `סכום ההחזר חייב להיות ${money(r.total)}`;
   if (m === 'TENDER_MISMATCH') return `הסכומים חייבים להסתכם ל-${money(r.total)}`;
@@ -912,9 +913,9 @@ $('fxTender').querySelectorAll('.fill').forEach(b => { b.onclick = () => {
 $('tSave').onclick = async () => {
   const btn = $('tSave'); btn.disabled = true;
   try {
-    await apiPostRetry({ action: 'tender_change', sale_id: fxSale.id, by: $('fxWho').value,
+    await apiPostRetry({ action: 'tender_change', change_id: uuid(), sale_id: fxSale.id, by: $('fxWho').value,
       cash: parseFloat($('tCash').value) || 0, card: parseFloat($('tCard').value) || 0, other: parseFloat($('tOther').value) || 0, note: $('tNote').value.trim(),
-      was: { cash: fxSale.cash, card: fxSale.card, other: fxSale.other } }, saving(btn, 'שומר…'));
+      was: { cash: fxSale.cash, card: fxSale.card, other: fxSale.other, note: fxSale.note || '' } }, saving(btn, 'שומר…'));
     closeFix(); toast('אמצעי התשלום עודכן');
     load(report.event, view.day, { keep: true });
   } catch (err) { if (err.unsure) unsure(err); else { toast('לא נשמר: ' + friendly(err), 4000); btn.disabled = false; } }
