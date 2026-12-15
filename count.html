@@ -566,6 +566,7 @@ async function sync(){
       if(job.notBefore && job.notBefore > Date.now()) continue;   // v3.0: a task answer waits out its undo window
       if(job.action==='uploadPhoto' && job.countUuid && heldCounts.has(job.countUuid)) continue;
       const body = {...job, token: TOKEN}; delete body.ts; delete body.att; delete body.notBefore; delete body.api; delete body.soft;
+      body.sentAt = new Date().toISOString();   // v3.5.6: what this phone's clock shows now — the backend corrects a wrong clock by it
       let js;
       try{
         // Apps Script is usually 1–5 s and now and then 20–60 s (Google re-dispatching); a photo is ~150 KB
@@ -582,6 +583,8 @@ async function sync(){
           let acked = false;
           for(const k in taskAnswers){ const a = taskAnswers[k]; if(a.viaCount && a.uuid===job.uuid){ a.ackAt = Date.now(); acked = true; } }
           if(acked) saveTaskAnswers();
+          const mine = latest[job.itemCode];   // v3.5.6: the instant the backend wrote, so a wrong clock does not keep this count on top
+          if(js.at && mine && mine.uuid===job.uuid && mine.at!==js.at){ mine.at = js.at; saveLatestLS(); }
         }
         if(job.action==='answerTask'){
           const key = job.kind+'|'+job.code;
