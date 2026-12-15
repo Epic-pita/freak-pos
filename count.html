@@ -407,7 +407,7 @@
 
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.5.6';
+const BUILD = 'v3.5.7';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -1316,6 +1316,8 @@ $('pPhotoFile').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; 
 /* ================= SAVE ================= */
 async function saveItem(){
   const act = activeLocs();
+  // v3.5.7: a quantity typed in a row with no place was dropped in silence, and the save said "נשמר"
+  if(locRowsData.some(x=>!x._del && !x.l && String(x.q==null?'':x.q).trim()!=='')){ toast('יש כמות בלי מיקום. בוחרים מיקום לכל שורה','err'); return; }
   if(!act.length){ toast('חסרה כמות — מזינים בשורת מיקום','err'); return; }
   // v3.5.6: whole units only. A barcode scanned into the quantity field, a minus or a fraction never becomes a count
   if(!act.every(x=>/^\d{1,4}$/.test(String(x.q).trim())) || countedSum()>MAX_COUNT){ toast('כמות: מספר שלם עד '+MAX_COUNT,'err'); return; }
