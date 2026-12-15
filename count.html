@@ -407,7 +407,7 @@
 
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.5.5';
+const BUILD = 'v3.5.6';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -1220,6 +1220,7 @@ function addLocRow(l, q, focus){
   recalcLoc();
 }
 function activeLocs(){ return locRowsData.filter(x=>!x._del && x.l && x.q!=='' && x.q!=null); }
+const MAX_COUNT = 5000;   // the backend refuses more (Code.gs)
 function countedSum(){ return activeLocs().reduce((a,x)=>a+Number(x.q||0),0); }
 function recalcLoc(){ const act=activeLocs(); $('countedTotal').textContent = act.length ? countedSum() : '—'; updateGap(); }
 // v3.5.5 (B-CNT-8, Chris 17/11: a reason for every difference, and a second counter for a big one). The card shown is last night's, so this
@@ -1313,6 +1314,8 @@ $('pPhotoFile').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; 
 async function saveItem(){
   const act = activeLocs();
   if(!act.length){ toast('חסרה כמות — מזינים בשורת מיקום','err'); return; }
+  // v3.5.6: whole units only. A barcode scanned into the quantity field, a minus or a fraction never becomes a count
+  if(!act.every(x=>/^\d{1,4}$/.test(String(x.q).trim())) || countedSum()>MAX_COUNT){ toast('כמות: מספר שלם עד '+MAX_COUNT,'err'); return; }
   const it = currentItem;
   const counted = countedSum();
   const at = new Date().toISOString();            // the count's instant — sales before it are netted, after it roll forward
