@@ -625,7 +625,7 @@ function toast(msg, ms) {
 /* ==================================================================
    Boot
    ================================================================== */
-const BUILD = 'v12';
+const BUILD = 'v13';
 
 window.addEventListener('load', async () => {
   if ('serviceWorker' in navigator) {
@@ -1268,6 +1268,7 @@ function recalcTender() {
   $('p-note-wrap').classList.toggle('hide', other <= 0);
 
   const noteOk = other <= 0 || $('p-note').value.trim().length > 0;
+  const negative = ['p-cash', 'p-card', 'p-other'].some(id => parseFloat($(id).value) < 0);   // 120 on the card and -20 in cash is not a payment
   const balanced = Math.abs(diff) < 0.01;
   const el = $('remain');
 
@@ -1276,7 +1277,9 @@ function recalcTender() {
   else               { el.className = 'bad'; el.textContent = 'עודף ' + money(-diff); }
   if (balanced && !noteOk) { el.className = 'bad'; el.textContent = 'חסר פירוט ל״אחר״'; }
 
-  $('p-done').disabled = !(balanced && noteOk);
+  if (negative)      { el.className = 'bad'; el.textContent = 'סכום לא יכול להיות שלילי'; }
+
+  $('p-done').disabled = !(balanced && noteOk && !negative);
 }
 
 $('p-done').onclick = () => {
