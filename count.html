@@ -1207,10 +1207,10 @@ function addLocRow(l, q, focus){
     if(sel.value==='__new__'){
       const v=prompt('מיקום חדש');
       sel.value=locRowsData[idx].l||'';
-      if(v && v.trim()){ addLookupValue('מיקומים', v.trim()); sel.value=v.trim(); locRowsData[idx].l=v.trim(); }
+      if(v && v.trim()){ addLookupValue('מיקומים', v.trim()); sel.value=v.trim(); locTouched=true; locRowsData[idx].l=v.trim(); recalcLoc(); }
       return;
     }
-    locTouched=true; locRowsData[idx].l=sel.value;
+    locTouched=true; locRowsData[idx].l=sel.value; recalcLoc();   // the place may be chosen after the quantity
   };
   const inp=document.createElement('input'); inp.type='number'; inp.inputMode='numeric';
   inp.value=(q==null?'':q); inp.placeholder='0';
