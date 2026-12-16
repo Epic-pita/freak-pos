@@ -94,10 +94,11 @@
            padding:12px; width:100%; text-align:start; font-size:16px}
   .pickbtn .ph{color:var(--dim)}
 
-  #photoState{font-size:14px; color:var(--dim); margin:4px 0 8px}
-  #photoBtn,#pPhotoBtn,#noPhotoBtn{background:var(--surface2); border:1px solid var(--line); width:100%; padding:14px; font-size:16px; margin-top:6px}
+  #photoState,#backState{font-size:14px; color:var(--dim); margin:4px 0 8px}
+  #photoBtn,#backBtn,#pPhotoBtn,#noPhotoBtn{background:var(--surface2); border:1px solid var(--line); width:100%; padding:14px; font-size:16px; margin-top:6px}
   #noPhotoBtn.onc{border-color:var(--amber); color:#ffd479}
-  #photoThumb,#pPhotoThumb{width:100%; max-height:170px; object-fit:cover; border-radius:10px; margin-top:8px; display:none}
+  #photoSides{display:flex; flex-direction:column; gap:16px} #photoSides.backFirst #backSide{order:-1}
+  #photoThumb,#backThumb,#pPhotoThumb{width:100%; max-height:170px; object-fit:cover; border-radius:10px; margin-top:8px; display:none}
   .gal{background:none; color:var(--dim); font-size:13px; padding:6px 0; text-decoration:underline}
 
   details{border-top:1px solid var(--line); margin-top:8px}
@@ -111,6 +112,7 @@
   .sr.addnew{color:var(--green-hi); font-weight:700}
   .histTitle{color:var(--dim); font-size:13px; margin:14px 4px 4px}
 
+  #shotLabel{position:absolute; top:calc(14px + env(safe-area-inset-top)); left:0; right:0; text-align:center; z-index:1; font-size:20px; font-weight:700; color:#fff; text-shadow:0 0 6px #000,0 0 2px #000}
   #shotOverlay{position:fixed; inset:0; background:#000; z-index:150; display:none; flex-direction:column}
   #shotVid{flex:1; width:100%; object-fit:cover}
   #shotBar{display:flex; align-items:center; justify-content:space-around; padding:16px; background:#000}
@@ -241,12 +243,24 @@
     </div>
 
     <label style="margin-top:16px">תמונה</label>
-    <div id="photoState"></div>
-    <img id="photoThumb" alt="">
-    <button id="photoBtn" onclick="openShot('item')">📷 צלם את המוצר</button>
-    <button id="noPhotoBtn" onclick="openReason()">אין צורך בתמונה</button>
-    <button class="gal" onclick="photoFile.click()">או לבחור מהגלריה</button>
-    <input type="file" id="photoFile" accept="image/*" hidden>
+    <!-- v3.6.0 (STK-10): the front and the back are two photos; a back never replaces the photo of the product -->
+    <div id="photoSides">
+      <div id="frontSide">
+        <div id="photoState"></div>
+        <img id="photoThumb" alt="">
+        <button id="photoBtn" onclick="openShot('item')">📷 צלם את המוצר מלפנים</button>
+        <button id="noPhotoBtn" onclick="openReason()">אין צורך בתמונה</button>
+        <button class="gal" onclick="photoFile.click()">או לבחור מהגלריה</button>
+        <input type="file" id="photoFile" accept="image/*" hidden>
+      </div>
+      <div id="backSide">
+        <div id="backState"></div>
+        <img id="backThumb" alt="">
+        <button id="backBtn" onclick="openShot('back')">📷 צלם צד אחורי</button>
+        <button class="gal" onclick="backFile.click()">או לבחור צד אחורי מהגלריה</button>
+        <input type="file" id="backFile" accept="image/*" hidden>
+      </div>
+    </div>
   </div>
 
   <div class="card">
@@ -385,6 +399,7 @@
 
 <!-- ============ CAMERA SHOT ============ -->
 <div id="shotOverlay">
+  <div id="shotLabel"></div>
   <video id="shotVid" playsinline autoplay muted></video>
   <div id="shotBar">
     <button class="shotSide" onclick="closeShot()">✕</button>
@@ -407,7 +422,7 @@
 
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.5.8';
+const BUILD = 'v3.6.0';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -455,7 +470,7 @@ const taskKey = r => r[T.kind]+'|'+r[T.code];
 // the 'לא צריך' tick a row offers — the brain's rule (render/staff.ts STAFF_FLAGS): by the words of the row's block
 const TASK_FLAGS = [ ['ספירה','qty','לא צריך כמות'], ['ברקוד','barcode','לא צריך ברקוד'], ['מחיר','price','לא צריך מחיר'], ['רפאים','pos','לא נמצא בקופה'] ];
 let user = localStorage.getItem(LS.user) || '';
-let currentItem = null, scannedBc = '', currentPhotoB64 = null, pendingPhotoB64 = null, noPhotoReason = '';
+let currentItem = null, scannedBc = '', currentPhotoB64 = null, currentBackB64 = null, pendingPhotoB64 = null, noPhotoReason = '';
 let locRowsData = [], locTouched = false;
 let fieldVals = { ptype:'', brand:'', subbrand:'', correctDept:'' };
 let supSelected = new Set();
@@ -552,7 +567,7 @@ function failedNote(job){
       f.scanTime ? ddmm(f.scanTime)+' '+hhmm(f.scanTime) : ''].filter(Boolean).join(' · ');
   }
   if(job.action==='answerTask') return [job.done?'בוצע':'', job.counted!=null?'ספרתי '+job.counted:'', job.flag||'', job.note||''].filter(Boolean).join(' · ');
-  if(job.action==='uploadPhoto') return 'תמונה — לצלם שוב';
+  if(job.action==='uploadPhoto') return job.side==='back' ? 'צד אחורי — לצלם שוב' : 'תמונה — לצלם שוב';
   if(job.action==='addPending') return ['פריט חדש: '+(job.name||''), job.qty!=null && job.qty!=='' ? 'כמות '+job.qty : '', job.location||'',
     job.priceOnSticker ? 'מחיר '+job.priceOnSticker : '', job.notes||'', 'לצלם שוב'].filter(Boolean).join(' · ');
   if(job.action==='addLookup') return job.value||'';
@@ -580,7 +595,7 @@ async function sync(){
         js = await r.json();
       }catch(netErr){ break; }   // offline or stalled: try again on the next tick, nothing is lost
       if(js && js.ok){
-        if(job.action==='uploadPhoto' && js.url && job.itemCode){
+        if(job.action==='uploadPhoto' && job.side!=='back' && js.url && job.itemCode){   // v3.6.0: a back is not the item's photo
           const lt = latest[job.itemCode];
           if(lt && (lt.photo==='pending' || !lt.photo)){ lt.photo = js.url; saveLatestLS(); }
           if(currentItem && currentItem.code===job.itemCode) renderPhotoState();
@@ -1111,10 +1126,20 @@ function renderPhotoState(){
   if(th){ pt.src=th; pt.style.display='block'; pt.onerror=()=>{ pt.style.display='none'; }; } else pt.style.display='none';
   const nb=$('noPhotoBtn');
   if(currentPhotoB64){ $('photoState').textContent='✓ תמונה חדשה צולמה'; $('photoBtn').textContent='📷 לצלם שוב'; nb.classList.add('hide'); }
-  else if(url){ $('photoState').textContent='✓ יש תמונה — לא חובה לצלם'; $('photoBtn').textContent='📷 לצלם חדשה'; nb.classList.add('hide'); }
+  else if(url){ $('photoState').textContent='✓ יש תמונה — לא חובה לצלם'; $('photoBtn').textContent='📷 לצלם חדשה מלפנים'; nb.classList.add('hide'); }
   else if(noPhotoReason){ $('photoState').textContent='בלי תמונה: '+noPhotoReason; $('photoBtn').textContent='📷 לצלם בכל זאת'; nb.classList.remove('hide'); nb.classList.add('onc'); nb.textContent='✓ אין צורך בתמונה'; }
-  else { $('photoState').textContent='אין תמונה לפריט הזה'; $('photoBtn').textContent='📷 צלם את המוצר'; nb.classList.remove('hide'); nb.classList.remove('onc'); nb.textContent='אין צורך בתמונה'; }
-  $('saveBtn').textContent = (!currentPhotoB64 && !url && !noPhotoReason) ? 'שמור בלי תמונה' : 'שמור ✓';
+  else { $('photoState').textContent='אין תמונה לפריט הזה'; $('photoBtn').textContent='📷 צלם את המוצר מלפנים'; nb.classList.remove('hide'); nb.classList.remove('onc'); nb.textContent='אין צורך בתמונה'; }
+  $('saveBtn').textContent = (!currentPhotoB64 && !url && !noPhotoReason) ? (currentBackB64 ? 'שמור בלי תמונה מלפנים' : 'שמור בלי תמונה') : 'שמור ✓';
+  // v3.6.0 (STK-10): the back. It comes first when the task of the item asks for it
+  const want = asksBack(currentItem && currentItem.code), bt=$('backThumb');
+  if(currentBackB64){ bt.src=currentBackB64; bt.style.display='block'; } else { bt.removeAttribute('src'); bt.style.display='none'; }
+  $('backState').textContent = currentBackB64 ? '✓ צד אחורי צולם' : want ? 'במשימה ביקשו לצלם את הצד האחורי' : 'צד אחורי: רק אם ביקשו';
+  $('backBtn').textContent = currentBackB64 ? '📷 לצלם שוב צד אחורי' : '📷 צלם צד אחורי';
+}
+/** does an open task of the item (the site's or the team's) ask for the back of the box? */
+function asksBack(code){
+  if(!code) return false;
+  return [siteTaskOf(code), teamTasks[code]].some(t => t && /(^|[\s(])[ובמלה]{0,3}גב(?![א-ת])|(צד|חלק) ה?אחורי|מאחור(?!י)/.test(t.todo||''));
 }
 function locRowsFrom(json){
   try{ const a=JSON.parse(json); if(Array.isArray(a) && a.length) return a.map(x=>({l:x.l, q:x.q})); }catch(e){}
@@ -1122,7 +1147,8 @@ function locRowsFrom(json){
 }
 async function openItem(it, scannedCode){
   pauseScan();
-  currentItem = it; scannedBc = scannedCode||''; currentPhotoB64=null; noPhotoReason=''; supSelected=new Set();
+  currentItem = it; scannedBc = scannedCode||''; currentPhotoB64=null; currentBackB64=null; noPhotoReason=''; supSelected=new Set();
+  $('photoSides').classList.toggle('backFirst', asksBack(it.code));   // only as the item opens: the two buttons never change places under a finger
   fieldVals = { ptype:'', brand:'', subbrand:'', correctDept:'' };
   $('itemBack').textContent = returnScreen==='screen-tasks' ? '→ חזרה למשימות' : '→ חזרה לסריקה';
   $('itemName').textContent = it.name || '(ללא שם)';
@@ -1167,7 +1193,7 @@ async function openItem(it, scannedCode){
   try{
     const r = await fetchT(API+'?action=item&code='+encodeURIComponent(it.code)+'&token='+encodeURIComponent(TOKEN), {}, 4500);
     const js = await r.json();
-    if(js.ok && currentItem===it && js.taskKnown){ teamTasks[it.code] = js.task || undefined; if(!js.task) delete teamTasks[it.code]; renderTeamTask(js.task||null); }   // v3.0: the task list on the phone is the source when the backend's cache is cold
+    if(js.ok && currentItem===it && js.taskKnown){ teamTasks[it.code] = js.task || undefined; if(!js.task) delete teamTasks[it.code]; renderTeamTask(js.task||null); renderPhotoState(); }   // v3.0: the task list on the phone is the source when the backend's cache is cold
     if(js.ok && js.found && currentItem===it){
       const cur = latest[it.code];
       if(!cur || js.at > cur.at){
@@ -1263,6 +1289,7 @@ $('fDept').onchange   = e => $('deptWrap').style.display = e.target.checked?'blo
 async function openShot(target){
   shotTarget = target;
   await stopCam(true);
+  $('shotLabel').textContent = target==='back' ? 'צד אחורי' : 'מלפנים';
   $('shotOverlay').style.display='flex';
   shotFacing='environment';
   await startShotStream();
@@ -1298,6 +1325,7 @@ function closeShot(){
 }
 function assignPhoto(target, b64){
   if(target==='item'){ currentPhotoB64=b64; noPhotoReason=''; renderPhotoState(); }
+  else if(target==='back'){ currentBackB64=b64; renderPhotoState(); }
   else {
     pendingPhotoB64=b64;
     $('pPhotoBtn').textContent='✓ תמונה צולמה — לצלם שוב?';
@@ -1318,6 +1346,7 @@ function compress(file){ return new Promise((res,rej)=>{
   img.src=URL.createObjectURL(file);
 });}
 $('photoFile').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; assignPhoto('item', await compress(f)); e.target.value=''; };
+$('backFile').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; assignPhoto('back', await compress(f)); e.target.value=''; };
 $('pPhotoFile').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; assignPhoto('pending', await compress(f)); e.target.value=''; };
 
 /* ================= SAVE ================= */
@@ -1353,9 +1382,14 @@ async function saveItem(){
   $('saveBtn').disabled=true;
 
   await enqueue({action:'saveItem', itemCode: it.code, barcode: scannedBc || it.barcodes[0] || '', fields, build: BUILD}, countUuid);
+  let photoLost = false;
   hideTasksOfCount(it.code, countUuid);   // v3.5.2: the count answers the item's count tasks — off the list now, like a tick
+  try{
   if(currentPhotoB64)
     await enqueue({action:'uploadPhoto', itemCode: it.code, countUuid: countUuid, imageBase64: currentPhotoB64, mime:'image/jpeg'});
+  if(currentBackB64)
+    await enqueue({action:'uploadPhoto', side:'back', itemCode: it.code, countUuid: countUuid, imageBase64: currentBackB64, mime:'image/jpeg'});
+  }catch(e){ photoLost = true; }   // v3.6.0: a full phone storage: the count is in the queue, the screen goes on and says what is missing
 
   latest[it.code] = { at, by:user, counted, locations:fields.locations, photo: currentPhotoB64 ? 'pending' : photoUrl, noPhoto: fields.noPhoto, uuid: countUuid };
   saveLatestLS(); updateProgress(); histPush(it, counted);
@@ -1363,6 +1397,7 @@ async function saveItem(){
   const diff = it.caspitQty==null ? null : counted - Number(it.caspitQty);
   const bigGap = diff!==null && Math.abs(diff)>=GAP_BIG;
   toast('נשמר ✓' + (diff===null ? '' : '  פער מול כספית: '+(diff>0?'+':'')+diff) + (bigGap ? ' · אם לא נמכרו היום יחידות, אדם אחר סופר שוב לפני שמתקנים את הכרטיס' : ''), (diff===0||diff===null) ? '' : 'warn', bigGap ? 5000 : 2400);
+  if(photoLost) toast('הספירה נשמרה, אבל תמונה לא נשמרה. אין מקום בטלפון','err',5000);
   $('saveBtn').disabled=false;
   backToScan();
 }
