@@ -105,7 +105,7 @@ function render(){
     c.onclick=()=>{ block=val; render(); }; chips.appendChild(c);
   }
   let list = base.filter(r => !block || (r[T.block]||'אחר')===block);
-  if(q) list = list.filter(r => [r[T.name], r[T.barcode], r[T.code], r[T.location]].some(v => String(v||'').toLowerCase().includes(q)));
+  if(q) list = list.filter(r => [r[T.name], r[T.barcode], r[T.code], r[13], r[T.location]].some(v => String(v||'').toLowerCase().includes(q)));
   const nBc = list.filter(drawable).length, nTouched = rows.length - base.length;
   $('meta').textContent = list.length+' משימות'+(block?' · '+block:'')+(q?' · "'+q+'"':'')+' · '+nBc+' עם ברקוד לסריקה · '+(list.length-nBc)+' בלי'+(nTouched?' · '+nTouched+' שמישהו כבר כתב עליהן לא בדף':'')+' · הרשימה מהגיליון של '+(meta.sheetAt||'?')+' · נטען '+(meta.at ? meta.at.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}) : '');
   $('headTitle').textContent = 'משימות לצוות'+(block?' — '+block:'')+' · '+list.length;
@@ -124,7 +124,7 @@ function render(){
     if(b !== cur){ cur = b; const h=document.createElement('h2'); h.className='block'; h.textContent = b+' ('+(part.filter(x=>(x[T.block]||'אחר')===b).length)+')'; grid.appendChild(h); }
     const d=document.createElement('div'); d.className='card';
     const nm=document.createElement('div'); nm.className='nm'; nm.textContent = r[T.name]||r[T.code];
-    const sub=document.createElement('div'); sub.className='sub'; sub.textContent = ['קוד '+r[T.code], r[T.location], r[T.caspit]==null ? '' : 'בכספית '+r[T.caspit]].filter(Boolean).join(' · ');
+    const sub=document.createElement('div'); sub.className='sub'; sub.textContent = ['קוד '+(r[13]||r[T.code]), r[T.location], r[T.caspit]==null ? '' : 'בכספית '+r[T.caspit]].filter(Boolean).join(' · ');
     const todo=document.createElement('div'); todo.className='todo'; todo.textContent = String(r[T.todo]||'').split('\n')[0];
     const box=document.createElement('div'); box.className='box';
     d.append(box, nm, sub, todo);

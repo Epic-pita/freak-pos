@@ -407,7 +407,7 @@
 
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.5.7';
+const BUILD = 'v3.5.8';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -444,7 +444,13 @@ let taskShown = 60;
 let tasksLoading = false, tasksDirty = false;   // dirty: a re-render waited while a confirm panel was open
 let returnScreen = 'screen-scan';            // where the item screen's back button goes — the tasks screen opens items too
 const TASKS_POLL_MS = 60000, TASK_UNDO_MS = 5000;
-const T = { code:0, kind:1, block:2, barcode:3, name:4, location:5, caspit:6, image:7, photo:8, todo:9, who:10, note:11, n:12 };
+const T = { code:0, kind:1, block:2, barcode:3, name:4, location:5, caspit:6, image:7, photo:8, todo:9, who:10, note:11, n:12, item:13 };
+// v3.5.8 (STK-08): 'ספירה לאתר' — a manual task whose answer is a count of its item. Its code is the task's own id, so everything
+// about the item (the catalog card, the latest count) goes by the 14th field.
+const SITE = 'ספירה לאתר';
+const isSiteRow = r => r[T.kind]==='manual' && r[T.block]===SITE && !!r[T.item];
+const itemCodeOf = r => isSiteRow(r) ? String(r[T.item]) : r[T.code];
+const siteTaskOf = code => { const r = taskRows.find(x => isSiteRow(x) && String(x[T.item])===String(code) && !(taskAnswers[taskKey(x)]||{}).hide); return r ? { block:SITE, todo:r[T.todo], site:true } : null; };
 const taskKey = r => r[T.kind]+'|'+r[T.code];
 // the 'לא צריך' tick a row offers — the brain's rule (render/staff.ts STAFF_FLAGS): by the words of the row's block
 const TASK_FLAGS = [ ['ספירה','qty','לא צריך כמות'], ['ברקוד','barcode','לא צריך ברקוד'], ['מחיר','price','לא צריך מחיר'], ['רפאים','pos','לא נמצא בקופה'] ];
@@ -1130,6 +1136,7 @@ async function openItem(it, scannedCode){
   if(it.barcodes.length===0) badges.push('<span class="chip st">ללא ברקוד בכספית</span>');
   $('itemBadges').innerHTML = badges.join('');
   renderTeamTask(teamTasks[it.code] || null);
+  if(/הערות/.test((siteTaskOf(it.code)||{}).todo||'')) document.querySelector('#screen-item details').open = true;   // v3.5.8: the answer is written in the notes, which sit in the folded part
   $('caspitQty').textContent = it.caspitQty==null ? '—' : it.caspitQty;
   $('caspitAt').textContent = it.caspitAt ? 'נכון ל-'+it.caspitAt : 'אין תמונת כרטיס מ-3 הימים האחרונים';
   // v2.7 (D-125, Chris 13/10): the counter is not shown the sheet's number — the shelf decides, the card is fixed from the count
@@ -1175,10 +1182,10 @@ async function openItem(it, scannedCode){
 /** phase B: the row this item has on the inventory sheet's לצוות — the team's instruction, on the screen where the count happens */
 function renderTeamTask(t){
   const el=$('teamTask');
-  if(!t || !t.todo){ el.className='banner'; el.innerHTML=''; el.style.display='none'; return; }
-  const lines=String(t.todo).split('\n').filter(Boolean).map(esc).join('<br>');
+  const list=[currentItem ? siteTaskOf(currentItem.code) : null, t].filter(x=>x && x.todo);   // v3.5.8: what to check for the site is on the screen where the count happens
+  if(!list.length){ el.className='banner'; el.innerHTML=''; el.style.display='none'; return; }
   el.className='banner warn'; el.style.display='block';
-  el.innerHTML='<b>משימה מ"לצוות"'+(t.block?' · '+esc(t.block):'')+'</b><br>'+lines;
+  el.innerHTML=list.map(x=>'<b>'+(x.site ? SITE : 'משימה מ"לצוות"'+(x.block?' · '+esc(x.block):''))+'</b><br>'+String(x.todo).split('\n').filter(Boolean).map(esc).join('<br>')).join('<br>');
 }
 function setEq(){
   if(currentItem.caspitQty==null) return;
@@ -1436,7 +1443,7 @@ function forgetConsumedAnswers(){
 function hideTasksOfCount(code, countUuid){
   let n = 0;
   for(const r of taskRows){
-    if(String(r[T.code])!==String(code) || !(r[T.kind]==='ghost' || isCountTask(r))) continue;   // the rows the 🔢 ספור button is on
+    if(String(itemCodeOf(r))!==String(code) || !(r[T.kind]==='ghost' || isCountTask(r))) continue;   // the rows the 🔢 ספור button is on
     const key = taskKey(r), prev = taskAnswers[key];
     if(prev && prev.hide) continue;   // a tick or a flag already hides it
     taskAnswers[key] = { ...(prev||{}), hide:true, viaCount:true, prev:prev||null, at:Date.now(), uuid:countUuid };
@@ -1505,7 +1512,7 @@ function renderTasks(){
   const weeklyN = open.filter(isWeeklyRow).length;
   if(taskBlock && taskBlock!==TOUCHED && !(taskBlock===WEEKLY ? weeklyN : counts.has(taskBlock))) taskBlock='';
   const wrap=$('taskBlocks'); wrap.innerHTML='';
-  const chips = [['', 'הכל', open.length], ...(weeklyN ? [[WEEKLY, 'ספירת השבוע', weeklyN]] : []), ...[...counts.entries()].map(([b,n])=>[b,b,n])];
+  const chips = [['', 'הכל', open.length], ...(weeklyN ? [[WEEKLY, 'ספירת השבוע', weeklyN]] : []), ...(counts.has(SITE) ? [[SITE, SITE, counts.get(SITE)]] : []), ...[...counts.entries()].filter(([b])=>b!==SITE).map(([b,n])=>[b,b,n])];
   if(touched.length || taskBlock===TOUCHED) chips.push([TOUCHED, 'נגעו בהם', touched.length]);
   for(const [val,label,n] of chips){
     const c=document.createElement('button'); c.className='chip'+(taskBlock===val?' onc':''); c.textContent=label+' ('+n+')';
@@ -1518,7 +1525,7 @@ function renderTasks(){
   // A view only: nothing is closed or written. A row with no Caspit number (a manual task) never matches. Anything else searches as before.
   const stockQ = stockQuery(q);
   if(stockQ !== null) list = list.filter(r => r[T.caspit] !== null && r[T.caspit] !== undefined && r[T.caspit] !== '' && Number(r[T.caspit]) === stockQ);
-  else if(q) list = list.filter(r => [r[T.name], r[T.barcode], r[T.code], r[T.location]].some(v => String(v||'').toLowerCase().includes(q)));
+  else if(q) list = list.filter(r => [r[T.name], r[T.barcode], r[T.code], itemCodeOf(r), r[T.location]].some(v => String(v||'').toLowerCase().includes(q)));
   // v3.4: the printed sheet's order — the rows with a barcode to scan first, then the rows to find by name; each part keeps the
   // sheet's block order (a stable partition), so the phone and the paper walk the same way
   const scannable = r => !!(r[T.barcode] && window.FreakBarcode && FreakBarcode.bits(r[T.barcode]));
@@ -1544,11 +1551,11 @@ function taskFlags(r){
   return TASK_FLAGS.filter(([b])=>blocks.includes(b)).map(([,which,label])=>({which,label}));
 }
 function taskCard(r){
-  const key=taskKey(r), it=items.get(r[T.code]), a=taskAnswers[key];
+  const key=taskKey(r), code=itemCodeOf(r), it=items.get(code), a=taskAnswers[key];
   const d=document.createElement('div'); d.className='task'; d.dataset.key=key;
-  const lt=latest[r[T.code]], countedToday = lt && dayOf(lt.at)===todayStr();
+  const lt=latest[code], countedToday = lt && dayOf(lt.at)===todayStr();
   const img = r[T.image] || driveThumb(r[T.photo]);
-  const sub=[r[T.barcode] ? 'ברקוד '+r[T.barcode] : 'ללא ברקוד', 'קוד '+r[T.code], r[T.location], r[T.caspit]==null ? '' : 'בכספית '+(r[T.caspit]<0 ? '‎'+r[T.caspit] : r[T.caspit])].filter(Boolean).join(' · ');   // a negative card keeps its minus on the left in RTL text
+  const sub=[r[T.barcode] ? 'ברקוד '+r[T.barcode] : 'ללא ברקוד', 'קוד '+code, r[T.location], r[T.caspit]==null ? '' : 'בכספית '+(r[T.caspit]<0 ? '‎'+r[T.caspit] : r[T.caspit])].filter(Boolean).join(' · ');   // a negative card keeps its minus on the left in RTL text
   d.innerHTML = '<div class="head">'+(img ? '<img alt="" loading="lazy">' : '')+
     '<div style="flex:1;min-width:0"><div class="nm'+(it?' link':'')+'"></div><div class="sub"></div></div>'+
     '<span class="chip st"></span></div>'+
@@ -1572,7 +1579,7 @@ function taskCard(r){
   if(it && (isCountTask(r) || r[T.kind]==='ghost')) btn('b-count', '🔢 ספור', ()=>openItemFromTasks(it));       // the count flow answers a count task (the ledger → the sheet)
   else if(r[T.kind]==='ghost') btn('b-count', '🔢 ספרתי…', ()=>taskConfirm(d, r, 'count'));                       // a card the catalog does not know: the count goes on the row itself
   // a count row (not a ghost) takes no bare 'בוצע' — the brain refuses it and the person would never know; the count is the answer
-  if((r[T.kind]==='ghost' || !COUNT_ASKED.test(r[T.todo]||'')) && !isRefused(r)) btn('b-done', '✓ בוצע', ()=>taskConfirm(d, r, 'done'));   // a refused row already carries a tick; a count, a flag or a note is the way
+  if((r[T.kind]==='ghost' || !COUNT_ASKED.test(r[T.todo]||'')) && !(it && isSiteRow(r)) && !isRefused(r)) btn('b-done', '✓ בוצע', ()=>taskConfirm(d, r, 'done'));   // a refused row already carries a tick; a count, a flag or a note is the way
   btn('b-note', '💬 הערה', ()=>taskConfirm(d, r, 'note'));
   for(const f of taskFlags(r)) btn('b-flag', f.label, ()=>taskConfirm(d, r, 'flag', f));
   return d;
