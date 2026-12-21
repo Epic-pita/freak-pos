@@ -148,6 +148,7 @@
         out += para((m.prevAll ? 'כל ' + esc(m.prevName) + ' (' + m.prevN + ' ימים)' : esc(m.prevName) + (m.n === 1 ? ' ביום הראשון' : ' באותם ' + m.n + ' ימים')) + ': ' + ils(m.prev) +
           (df === null ? '' : df === 0 ? ', כמעט אותו דבר' : ', עכשיו ' + Math.abs(df) + '% ' + (df > 0 ? 'יותר' : 'פחות')), 'dim');
       }
+      if (m.tillTo) out += para(late('הקופה הגיעה לגיליון רק עד ' + ltr(whenAt(m.tillTo, s.now)) + '. נספרו רק ימים שלמים.'));
       if (m.stale) out += para(late('לא התעדכן מאז ' + ltr(whenAt(m.at, s.now))));
     }
     var td = m.today || {}, day = [], d = '';
@@ -157,8 +158,7 @@
     if (today === s.today) d += para(day.length ? 'היום: ' + day.join(', ') : 'עוד אין מכירות של היום בגיליון');
     if (m.n > 0) d += '<table><thead><tr><th scope="col">מאיפה</th><th scope="col">' + esc(m.name) + '</th><th scope="col">' + esc(m.prevName) + '</th></tr></thead><tbody>' + m.channels.map(function (c) {
       return '<tr><th scope="row">' + esc(c.name) + '</th>' + (c.error ? '<td colspan="2">' + late(esc(c.error)) + '</td>' : '<td>' + ils(c.cur) + '</td><td>' + ils(c.prev) + '</td>') + '</tr>'; }).join('') + '</tbody></table>';
-    if (m.tillTo) d += para(late('המכירה האחרונה שהגיעה לגיליון היא מ-' + ltr(whenAt(m.tillTo, s.now))));
-    d += para('הסכומים כוללים מע״מ. ימי הכיף והחוגים משולמים בקופה או באתר ולכן הם כבר בפנים.', 'dim');
+    d += para('הסכומים כוללים מע״מ. ימי הכיף והחוגים משולמים בקופה או באתר ולכן הם כבר בפנים. הסכום של האתר הוא לפני החזרים חלקיים.', 'dim');
     if (t) d += para('היעד לכל חודש ב-' + ltr(t.year) + ': ' + ils(t.amount));
     if (s.srv.canTarget === true) d += btn('target', t ? 'לשנות את היעד' : 'לקבוע יעד');
     d += asOf(m.at, m.stale, s.now);
@@ -243,29 +243,50 @@
     } else if (s.tasks && s.tasks.err) body += para(late(esc(s.tasks.err)));
     return row('yesterday', 'אתמול', money + (tk ? '<br>' + dim(tk) : ''), body || para(s.schedKey ? 'אין עוד פירוט.' : 'כדי לראות מה סומן במשמרת צריך ' + schedLink() + '.', 'dim'), s);
   }
-  function taskLine(t, s) {
-    var p = s.pending[t.id], acts = '', who = /^EMP-/.test(str(t.to)) ? first(t.toLabel) : str(t.toLabel);
-    if (p) acts = p.refused ? para(late('לא נשמר: ' + esc(p.refused))) + '<div class="acts">' + btn('drop', 'הבנתי', { id: p.tapId, quiet: true }) + '</div>' : para(esc(p.word) + '. ' + (p.wait ? late('עוד לא נשמר, נשלח שוב כשתהיה קליטה') : 'נשלח…'), 'dim');
-    else if (t.canDone || t.canNotNeeded || t.canCancel) acts = '<div class="acts">' + (t.canDone ? btn('done', 'בוצע', { id: t.id }) : '') + (t.canNotNeeded ? btn('skip', 'לא צריך', { id: t.id, quiet: true }) : '') +
-      (t.canCancel ? btn('cancel', 'לבטל', { id: t.id, quiet: true }) : '') + '</div>';
-    return '<div class="t">' + para(esc(t.text)) + para(esc(who) + (t.stateAt ? ', ' + esc(t.state) + ' ' + ltr(t.stateAt) + (t.stateBy ? ' על ידי ' + esc(first(t.stateBy)) : '') :
-      t.overdue ? ', ' + late('באיחור, ' + esc(t.dueLabel)) : t.dueLabel ? ', ' + esc(t.dueLabel) : ', בלי תאריך') + '. ניתנה ' + ltr(t.at) + ' על ידי ' + esc(first(t.by)), 'dim') + acts + '</div>';
+  /** the open tasks as rows with a fixed place: late first, then the rest. prev = the rows on the screen while the box is open: they keep their order, a row that is no
+   *  longer in the list stays where it was (gone), and new tasks come last, so nothing moves under a finger. prev = null: the list as it is now. */
+  function arrange(prev, T) {
+    var late = (T && T.overdue) || [], open = [], by = Object.create(null), out = [], seen = Object.create(null);
+    ((T && T.openByPerson) || []).forEach(function (g) { g.items.forEach(function (t) { by[t.id] = t; if (!t.overdue) open.push(t); }); });
+    late.forEach(function (t) { by[t.id] = t; });
+    (prev || []).forEach(function (r) { seen[r.t.id] = true; out.push({ late: r.late, t: r.t, gone: !by[r.t.id] }); });
+    late.concat(open.slice(0, 30)).forEach(function (t) { if (!seen[t.id]) out.push({ late: !prev && !!t.overdue, t: t, gone: false }); });
+    return out;
+  }
+  /** a task the schedule wrote as closed, over a list that was asked for before that */
+  function closedHere(s, id) { var k = s.kept[id]; return k && !(s.tasks && s.tasks.asked > k.at) ? k : null; }
+  function taskLine(t, s, r) {
+    var p = s.pending[t.id], k = s.kept[t.id], acts = '', who = /^EMP-/.test(str(t.to)) ? first(t.toLabel) : str(t.toLabel), given = !r, over = r && r.gone && !k;
+    if (given) acts = '';
+    else if (p && p.refused) acts = late('לא נשמר: ' + esc(p.refused)) + btn('drop', 'הבנתי', { id: p.tapId, quiet: true });
+    else if (p) acts = '<b>' + esc(p.word) + '</b>' + (p.undo ? btn('undo', 'ביטול', { id: p.tapId, quiet: true }) : p.wait ? late('עוד לא נשמר, יישלח שוב כשתהיה קליטה') : dim('נשלח…'));
+    else if (k && (r.gone || closedHere(s, t.id))) acts = '<b>' + esc(k.word) + '</b>' + dim('נשמר');
+    else if (over) acts = dim('נסגרה בינתיים');
+    else acts = (t.canDone ? btn('done', 'בוצע', { id: t.id }) : '') + (t.canNotNeeded ? btn('skip', 'לא צריך', { id: t.id, quiet: true }) : '') + (t.canCancel ? btn('cancel', 'לבטל', { id: t.id, quiet: true }) : '');
+    return '<div class="t"' + (given ? '' : ' data-task="' + esc(t.id) + '"') + '>' + para(esc(t.text)) + para(esc(who) + (t.stateAt ? ', ' + esc(t.state) + ' ' + ltr(t.stateAt) + (t.stateBy ? ' על ידי ' + esc(first(t.stateBy)) : '') :
+      t.overdue ? ', ' + late('באיחור, ' + esc(t.dueLabel)) : t.dueLabel ? ', ' + esc(t.dueLabel) : ', בלי תאריך') + '. ניתנה ' + ltr(t.at) + ' על ידי ' + esc(first(t.by)), 'dim') + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
   }
   function tasksHtml(s) {
     var T = s.tasks && s.tasks.data, head, body = '', out = s.outbox.filter(function (o) { return o.action === 'taskAdd'; });
-    body += out.map(function (o) {
+    // what was given and not saved yet stands under the list, so it moves no row when it is saved
+    var waiting = out.map(function (o) {
       return '<div class="t">' + para(esc(o.params.text)) + para(o.refused ? late('לא נשמרה: ' + esc(o.refused)) : o.wait ? late('עוד לא נשמרה, תישלח שוב כשתהיה קליטה') : 'נשלחת…', o.refused || o.wait ? '' : 'dim') +
         (o.refused ? '<div class="acts">' + btn('fix', 'לתקן ולשלוח', { id: o.tapId }) + btn('drop', 'למחוק', { id: o.tapId, quiet: true }) + '</div>' : '') + '</div>';
     }).join('');
-    if (!T) head = !s.schedKey ? 'צריך ' + schedLink() : s.tasks && s.tasks.err ? late(esc(s.tasks.err)) : WAIT;
+    if (!T) { head = !s.schedKey ? 'צריך ' + schedLink() : s.tasks && s.tasks.err ? late(esc(s.tasks.err)) : WAIT; body = waiting; }
     else {
-      var over = T.overdue || [], n = T.openCount || 0, rest = [], td = (T.days || []).filter(function (x) { return x.day === T.today; })[0];
-      head = n === 0 ? 'אין משימות פתוחות' : (over.length ? late(count(over.length, 'אחת באיחור', 'באיחור')) + ', ' : '') + '<b>' + count(n, 'משימה אחת פתוחה', 'פתוחות') + '</b>';
+      var rows = s.rows || arrange(null, T), here = function (r) { return !r.gone && !closedHere(s, r.t.id); }, td = (T.days || []).filter(function (x) { return x.day === T.today; })[0];
+      if (!s.ui.open.tasks) rows = rows.filter(here);
+      var lates = rows.filter(function (r) { return r.late; }), rest = rows.filter(function (r) { return !r.late; }), line = function (r) { return taskLine(r.t, s, r); };
+      var done = (T.openByPerson || []).reduce(function (a, g) { return a + g.items.filter(function (t) { return closedHere(s, t.id); }).length; }, 0), n = (T.openCount || 0) - done;
+      var over = (T.overdue || []).filter(function (t) { return !closedHere(s, t.id); }).length;
+      head = n <= 0 ? 'אין משימות פתוחות' : (over ? late(count(over, 'אחת באיחור', 'באיחור')) + ', ' : '') + '<b>' + count(n, 'משימה אחת פתוחה', 'פתוחות') + '</b>';
       if (td && !td.saturday) head += '<br>' + dim(td.empty ? 'היום עוד לא סומן כלום' : 'היום פתיחה ' + td.opening.done + ' מתוך ' + td.opening.total + ', סגירה ' + td.closing.done + ' מתוך ' + td.closing.total);
       if (s.tasks.err) head += '<br>' + late('לא התעדכן מאז ' + ltr(whenAt(s.tasks.at, s.now)));
-      (T.openByPerson || []).forEach(function (g) { g.items.forEach(function (t) { if (!t.overdue) rest.push(t); }); });
-      if (over.length) body += '<h3>באיחור</h3>' + over.map(function (t) { return taskLine(t, s); }).join('');
-      if (rest.length) body += '<h3>פתוחות</h3>' + rest.slice(0, 30).map(function (t) { return taskLine(t, s); }).join('') + (rest.length > 30 ? para('ועוד ' + (rest.length - 30) + ' במסך של הסידור.', 'dim') : '');
+      if (lates.length) body += '<h3>באיחור</h3>' + lates.map(line).join('');
+      if (rest.length) body += '<h3>פתוחות</h3>' + rest.map(line).join('');
+      if ((T.openCount || 0) - (T.overdue || []).length > 30) body += para('יש עוד משימות במסך של הסידור.', 'dim');
+      body += waiting;
       if (s.me) { var g = (s.me.tasks && s.me.tasks.given) || []; body += '<h3>מה שנתתי</h3>' + (g.length ? g.slice(0, 15).map(function (t) { return taskLine(t, s); }).join('') : para('עוד אין משימות שנתת.', 'dim')); }
       else body += btn('mine', s.meLoading ? 'נטען…' : 'מה שנתתי ומה מצבו', { quiet: true, off: s.meLoading });
       if (T.doneCount) body += '<details class="sub" data-row="done"' + (s.ui.open.done ? ' open' : '') + '><summary class="link">בוצעו בשבוע האחרון: ' + T.doneCount + '</summary>' + T.done.slice(0, 15).map(function (t) { return taskLine(t, s); }).join('') + '</details>';
@@ -366,7 +387,7 @@
       (d.at ? para('המספרים כאן נכונים ל-' + ltr(whenAt(d.at, s.now)), 'asof') : '') + '</nav>';
   }
 
-  /** the whole screen. s: { now, today, srv, srvErr, tasks, board, weeks, weekErr, me, clock, schedKey, outbox, pending, ui: { open } } */
+  /** the whole screen. s: { now, today, srv, srvErr, tasks, board, weeks, weekErr, me, clock, schedKey, outbox, pending, kept, rows, ui: { open } } */
   function render(s) {
     return monthHtml(s) + '<div class="rows">' + comingHtml(s) + yesterdayHtml(s) + tasksHtml(s) + teamHtml(s) + todayHtml(s) + waitHtml(s) + ownerHtml(s) + '</div>' + doorsHtml(s);
   }
@@ -376,5 +397,5 @@
   /** a short hash that says whose stored view and presses these are (never the key itself; the schedule app does the same) */
   function tag(k) { var s = str(k), h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return s ? 'o' + h.toString(16) : ''; }
 
-  return { VERSION: VERSION, render: render, merge: merge, boardDay: boardDay, placeOf: placeOf, dates: dates, wall: wall, add: add, sunday: sunday, amount: amount, tag: tag, dow: dow, esc: esc, dm: dm, whenAt: whenAt, LET: LET };
+  return { VERSION: VERSION, render: render, merge: merge, arrange: arrange, boardDay: boardDay, placeOf: placeOf, dates: dates, wall: wall, add: add, sunday: sunday, amount: amount, tag: tag, dow: dow, esc: esc, dm: dm, whenAt: whenAt, LET: LET };
 });

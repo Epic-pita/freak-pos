@@ -34,6 +34,7 @@
   <label for="gDue">עד מתי</label>
   <select id="gDue"><option value="today">היום</option><option value="tomorrow">מחר</option><option value="date">תאריך אחר</option><option value="none">בלי תאריך</option></select>
   <input id="gDate" type="date" aria-label="תאריך" hidden>
+  <p class="dim" id="gBy"></p>
   <p class="err" id="gErr" role="alert"></p>
   <div class="acts"><button type="submit">לשלוח</button><button type="button" class="quiet" data-close>לסגור</button></div>
 </form></dialog>
@@ -47,6 +48,12 @@
   <input id="tAmount" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
   <p class="err" id="tErr" role="alert"></p>
   <div class="acts"><button type="submit" id="tSave">לשמור</button><button type="button" class="quiet" data-close>לסגור</button></div>
+</form></dialog>
+<dialog id="askBox" aria-labelledby="aH"><form id="askForm" novalidate>
+  <h2 id="aH">לבטל את המשימה?</h2>
+  <p id="aText"></p>
+  <p class="dim">היא תיסגר לכולם ויירשם שביטלת אותה.</p>
+  <div class="acts"><button type="submit">לבטל את המשימה</button><button type="button" class="quiet" data-close>להשאיר</button></div>
 </form></dialog>
 <noscript>המסך צריך JavaScript.</noscript>
 <script src="./manage-logic.js"></script>

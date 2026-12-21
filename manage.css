@@ -2,6 +2,9 @@
    than the app's teal and the dim text a shade lighter, so both pass the AA contrast. */
 :root{--bg:#0f1a20;--surface:#16262e;--surface2:#1d323c;--line:#2a4450;--thin:#213741;--teal:#33687e;--hi:#5aa3c2;--late:#ff9384;--ink:#e8eef1;--dim:#9fb4bd;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{overflow-anchor:none}
+#when.bad{color:var(--late)}
+#aText{margin:10px 0 4px;font-weight:600}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif;font-size:16px;line-height:1.4;padding-bottom:calc(80px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
 [hidden]{display:none !important}
@@ -17,7 +20,9 @@ a{color:var(--hi)}
 h1{font-size:18px}
 #when{flex:1;color:var(--dim);font-size:13.5px}
 main{max-width:1120px;margin:0 auto;padding:0 14px}
-#msg{margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#3a2c0e;color:#ffe7b0;font-size:14.5px}
+/* a message floats over the page: it never moves a row under a finger */
+#msg{position:fixed;inset-inline:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:5;max-width:430px;margin:0 auto;padding:10px 12px;border-radius:10px;box-shadow:0 2px 12px #0008;background:#3a2c0e;color:#ffe7b0;font-size:14.5px}
+#msg.flow{position:static;max-width:none;margin:14px 0 0;box-shadow:none}
 #msg.ok{background:#17382a;color:#c9f0d6}
 #msg a{color:#ffe7b0;font-weight:700}
 
@@ -51,6 +56,7 @@ details[open]>.link::after,.row[open]>summary::after{transform:rotate(-135deg)}
 .more li,.t{border-top:1px solid var(--thin);padding:9px 0}
 .more li:first-child,h3+.t{border-top:none}
 .more>p{margin:8px 0}
+.t .acts{min-height:44px;align-items:center}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:8px 0;border-top:1px solid var(--thin);font-weight:400}
