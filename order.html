@@ -1307,14 +1307,16 @@ document.addEventListener('click', async ev => {
     if (rq.length){ toast('יש ספירות שעוד נשלחות. נסה שוב כשהן נשמרו.', 'warn', 4000); rsync(); return; }
     rcv.busy = 'finish'; renderRecv(); await rcvFresh(); rcv.busy = '';
     if (Date.now() - lastOk > 60000){ toast('אין חיבור כרגע. הספירה שמורה, נסה שוב כשיש קליטה.', 'err', 5000); renderRecv(); return; }
-    if (!state.open){ rcv.step = 'confirm'; rcv.dec = {}; rcv.uuid = ''; window.scrollTo(0, 0); } renderRecv(); return;
+    if (!state.open){ rcv.of = state.closed_at; rcv.step = 'confirm'; rcv.dec = {}; rcv.uuid = ''; window.scrollTo(0, 0); } renderRecv(); return;
   }
   if (a === 'save' || a === 'resume'){
     rcv.uuid = rcv.uuid || uuid();
     const miss = {}; for (const r of recvRows()) if (r.id && !(r.got && r.got.qty >= r.ordered) && rcv.dec[r.id]) miss[r.id] = rcv.dec[r.id];
     const js = await rcvAct({ action:'jo_recv_done', uuid: rcv.uuid, seen: nRecv, decisions: miss }, {}, 'save');
     if (js && js.ok){ rcv.un = Number(js.unbooked) || 0; rcv.step = 'saved'; rcv.id = js.receipt; rcv.dec = {}; rcv.uuid = ''; toast('הקבלה נשמרה'); window.scrollTo(0, 0); renderRecv(); rcvLines(js.receipt); load(false); return; }
-    if (js && js.error === 'NOT_CLOSED') toast('הקבלה הזאת כבר נשמרה מטלפון אחר, וההזמנה החדשה פתוחה', 'warn', 5000); else rcErr(js);
+    if (js && js.error === 'NOT_CLOSED'){ await rcvFresh();   // another phone finished it, or somebody opened the order again: only the list of receipts knows which
+      if (RC.list.some(x => x.closed_at === rcv.of)) toast('הקבלה הזאת כבר נשמרה מטלפון אחר, וההזמנה החדשה פתוחה', 'warn', 5000); else toast('הקבלה לא נשמרה: ההזמנה נפתחה מחדש בינתיים. הספירה שמורה.', 'err', 7000); }
+    else rcErr(js);
     if (js && js.error === 'CHANGED') await rcvFresh();
     if (js && !/^(CHANGED|NEED_DECISION|BUSY_)/.test(String(js.error))) rcv.step = '';
     renderRecv(); load(false); return;
@@ -2733,7 +2735,7 @@ async function setOpen(open){
   if (!confirm(msg)) return;
   const btn = $(open ? 'openBtn' : 'closeBtn'); if (btn) btn.disabled = true;
   try{ const js = await post({ action: open ? 'jo_open' : 'jo_close', uuid: uuid() }, 60000);
-    if (js && js.ok){ const s = js.state || {}; state = { open: s.open !== false, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') }; toast(open ? 'ההזמנה נפתחה מחדש' : 'ההזמנה נסגרה'); render(); load(false); }
+    if (js && js.ok){ const s = js.state || {}; state = { open: s.open !== false, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') }; toast(state.open === open ? (open ? 'ההזמנה נפתחה מחדש' : 'ההזמנה נסגרה') : 'הקבלה הקודמת הושלמה, וההזמנה החדשה פתוחה'); render(); load(false); }
     else { toast(js && js.error === 'NOT_ADMIN' ? 'רק המנהל סוגר את ההזמנה' : 'לא הצלחתי: ' + (js && js.error || '?'), 'err', 5000); if (btn) btn.disabled = false; } }
   catch(e){ toast('אין חיבור — נסה שוב', 'err'); if (btn) btn.disabled = false; }
 }
