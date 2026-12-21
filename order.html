@@ -1314,7 +1314,8 @@ document.addEventListener('click', async ev => {
     const miss = {}; for (const r of recvRows()) if (r.id && !(r.got && r.got.qty >= r.ordered) && rcv.dec[r.id]) miss[r.id] = rcv.dec[r.id];
     const js = await rcvAct({ action:'jo_recv_done', uuid: rcv.uuid, seen: nRecv, decisions: miss }, {}, 'save');
     if (js && js.ok){ rcv.un = Number(js.unbooked) || 0; rcv.step = 'saved'; rcv.id = js.receipt; rcv.dec = {}; rcv.uuid = ''; toast('הקבלה נשמרה'); window.scrollTo(0, 0); renderRecv(); rcvLines(js.receipt); load(false); return; }
-    rcErr(js); if (js && js.error === 'CHANGED') await rcvFresh();
+    if (js && js.error === 'NOT_CLOSED') toast('הקבלה הזאת כבר נשמרה מטלפון אחר, וההזמנה החדשה פתוחה', 'warn', 5000); else rcErr(js);
+    if (js && js.error === 'CHANGED') await rcvFresh();
     if (js && !/^(CHANGED|NEED_DECISION|BUSY_)/.test(String(js.error))) rcv.step = '';
     renderRecv(); load(false); return;
   }
