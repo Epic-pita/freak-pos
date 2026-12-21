@@ -276,6 +276,9 @@
   .srow.rcv .rin label{color:var(--dim);font-size:13px}
   .srow.rcv .rimg{width:44px;height:44px;object-fit:contain;border-radius:8px;background:#fff}
   .srow.rcv input.got{width:76px;background:var(--surface2);color:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center;font-size:16px;font-family:var(--mono)}
+  .srow.rcv .rin{flex-wrap:wrap}
+  .srow.rcv .un{font-size:14px}
+  .srow.rcv .un b{font-family:var(--mono); white-space:nowrap}
   .srow.rcv.ok input.got{border-color:#9fe0b0}
   .srow.rcv.short input.got{border-color:#ffd479}
   .srow.rcv.over input.got{border-color:#9ecbff}
@@ -439,7 +442,7 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 'or1.26';   // or1.26 (21/12/2026): the first button says a summary and a save come next, and the summary says that nothing is saved yet. or1.25 (SUP-56, 21/12/2026): "קבלה הושלמה" on the קבלה tab: the count is finished and kept, the next order opens, earlier receipts can be opened (only when the backend says caps.receipts; every other supplier's page draws as or1.24). or1.24 (04/12/2026): a list row's first shekel figure says "בשער היציג" (a check as a user on TEST: its words were only in a tooltip). or1.23 (SUP-37, 04/12/2026): a supplier that prices in dollars or euros may send settings.nw = the Bank of Israel's rate of the day and the shop's shipping factor; see NW below; or1.22:the picker lists Glassstaff's joint page for a pass holder; or1.21 (23/11/2026): a manager signed in to the app FREAK צוות opens every order page with the app's pass (no key on the phone); see PASSMODE below
+const BUILD = 'or1.27';   // or1.27 (21/12/2026, after the fresh check): the arrived field names what is counted ("ארגזים = 24 יח׳") and a line of cartons over the order is asked about before it is saved; the zeros a finished receipt writes are not "I removed it" for the fill button. or1.26 (21/12/2026): the first button says a summary and a save come next, and the summary says that nothing is saved yet. or1.25 (SUP-56, 21/12/2026): "קבלה הושלמה" on the קבלה tab: the count is finished and kept, the next order opens, earlier receipts can be opened (only when the backend says caps.receipts; every other supplier's page draws as or1.24). or1.24 (04/12/2026): a list row's first shekel figure says "בשער היציג" (a check as a user on TEST: its words were only in a tooltip). or1.23 (SUP-37, 04/12/2026): a supplier that prices in dollars or euros may send settings.nw = the Bank of Israel's rate of the day and the shop's shipping factor; see NW below; or1.22:the picker lists Glassstaff's joint page for a pass holder; or1.21 (23/11/2026): a manager signed in to the app FREAK צוות opens every order page with the app's pass (no key on the phone); see PASSMODE below
 // or1.4 (B-BRN-8, part 2): every card of an item we carry gets ONE more grey line under its pace block — the brain's in-stock line
 // ("נמכר ~N בחודש כשיש במלאי (קצב להזמנה ~N) · אזל N פעמים · במלאי N מתוך N ימים · פעם אחרונה: …", the brain's wording of 03/11), copied verbatim from the rates table (jo_load
 // `rates`, the sheet's קצב tab, contract r1, keyed by item_id). Display only: no quantity, filter, sort, badge or text export changes, and
@@ -1155,6 +1158,18 @@ function recvRows(){
   for (const [k, e] of recv) if (k.slice(0, 2) === 'x:') out.push({ id: '', title: e.title, sku: e.sku, image: '', ordered: 0, got: e });
   return out;
 }
+/** or1.27: what a line really counts. A row that holds several of our units is counted in cartons; where the supplier sells in cartons and this row's number is
+ *  not known, the page does not call it units */
+const unitHe = id => { if (!id) return 'יחידות'; if (unitsOf(id) > 1) return 'ארגזים'; const r = cat && cat.byId.get(id); return UNITS.size || (r && r.case_qty > 1) ? 'כמו שהוזמן' : 'יחידות'; };
+const eqHe = (f, v) => { const s = String(v == null ? '' : v).trim(); return f > 1 && /^\d{1,5}$/.test(s) ? '= ' + num(Number(s) * f) + ' יח׳' : ''; };
+const boxes = n => n === 1 ? 'ארגז אחד' : num(n) + ' ארגזים';
+/** a line of cartons over the order is nearly always units typed as cartons: both numbers in words, before anything is saved */
+const okOver = new Set();   // what this phone already said yes to: the line and its number
+function overOk(key, title, f, ordered, n){
+  if (!(f > 1) || n <= ordered || okOver.has(key + '|' + n)) return true;
+  if (!confirm(title + '\n\nחיכינו ל' + (ordered === 1 ? '' : '-') + boxes(ordered) + ', שהם ' + num(ordered * f) + ' יחידות.\nהקלדת ' + boxes(n) + ', שהם ' + num(n * f) + ' יחידות.\n\nבאמת הגיעו ' + boxes(n) + '?')) return false;
+  okOver.add(key + '|' + n); return true;
+}
 function renderRecv(){
   if (view !== 'recv' || !$('app') || $('app').classList.contains('hide')) return;
   if (CAPS.receipts && rcv.step){ renderReceiptStep(); return; }   // or1.25: the summary before the save, and the page after it
@@ -1179,23 +1194,25 @@ function renderRecv(){
       '<div class="s"><bdi dir="ltr">' + esc(r.sku || '') + '</bdi>' + (g && g.pending ? ' · נשמר…' : g && g.person ? ' · נספר ' + esc(g.person) : '') + '</div>' +
       '<div class="rin">' + (r.image ? '<img class="rimg" src="' + esc(safeUrl(r.image)) + '" alt="" loading="lazy">' : '') +
       '<label>הגיע</label><input class="got" inputmode="numeric" data-rin="' + esc(r.id || ('x:' + normT(r.title))) + '" value="' + esc(String(v)) + '">' +
-      '</div></div>';
+      (CAPS.receipts ? '<span class="un">' + esc(unitHe(r.id)) + ' <b data-eq="' + unitsOf(r.id) + '">' + esc(eqHe(unitsOf(r.id), v)) + '</b></span>' : '') + '</div></div>';
   }).join('');
   if (CAPS.receipts) h = receiptsAround(h, ordered.length);
-  $('view').innerHTML = h;
-  if (keep){ const inp = document.querySelector('input[data-rin="' + CSS.escape(keep.k) + '"]') || document.querySelector('input[data-rlate="' + CSS.escape(keep.k) + '"]'); if (inp){ inp.value = keep.val; inp.focus({ preventScroll:true }); try{ inp.setSelectionRange(keep.sel, keep.sel); }catch(e){} } }
+  drawing = true; $('view').innerHTML = h; drawing = false;
+  if (keep){ const inp = document.querySelector('input[data-rin="' + CSS.escape(keep.k) + '"]') || document.querySelector('input[data-rlate="' + CSS.escape(keep.k) + '"]'); if (inp){ inp.value = keep.val; inp.focus({ preventScroll:true }); try{ inp.setSelectionRange(keep.sel, keep.sel); }catch(e){} paintEq(inp); if (inp.dataset.rin && keep.val !== inp.defaultValue) inp.dataset.typed = '1'; } }
 }
+let drawing = false;   // or1.27: a redraw is not "I finished typing"; a number put back by it is saved when the finger leaves the field (data-typed)
 /* a number typed in the receiving view is saved when the field loses focus or Enter is pressed — never on every keystroke */
-document.addEventListener('change', ev => {
-  const i = ev.target.closest && ev.target.closest('input[data-rin]');
-  if (!i) return;
+document.addEventListener('change', ev => { const i = ev.target.closest && ev.target.closest('input[data-rin]'); if (i && !drawing) saveCount(i); });
+document.addEventListener('focusout', ev => { const i = ev.target; if (i.dataset && i.dataset.typed && !drawing) saveCount(i); });
+function saveCount(i){
+  delete i.dataset.typed;
   const k = i.dataset.rin, raw = String(i.value || '').trim();
   if (raw === ''){ toast('כדי לבטל ספירה הקלד 0', 'warn', 4000); renderRecv(); return; }
   const n = Math.floor(Number(raw));
   if (!isFinite(n) || n < 0 || n > MAX_QTY){ toast('כמות לא תקינה', 'err', 3000); renderRecv(); return; }
   if (k.slice(0, 2) === 'x:'){ const e = recv.get(k); countIt('', n, e ? e.title : k.slice(2), e ? e.sku : ''); }
-  else { const r = cat && cat.byId.get(k); countIt(k, n, r ? r.title : '', r ? r.sku : ''); }
-});
+  else { const r = cat && cat.byId.get(k); if (CAPS.receipts && !overOk(k, r ? r.title : 'השורה הזאת', unitsOf(k), totalOf(k), n)){ const e = recv.get(k); i.value = e && e.qty !== undefined ? e.qty : ''; renderRecv(); return; } countIt(k, n, r ? r.title : '', r ? r.sku : ''); }
+}
 document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target && ev.target.dataset && ev.target.dataset.rin) ev.target.blur(); });
 document.addEventListener('click', ev => {
   if (!ev.target.closest || !ev.target.closest('#recvAdd')) return;
@@ -1230,7 +1247,7 @@ function setReceipts(b, counts){
 function receiptsAround(h, ordered){
   const wait = RC.pending.map(p => { const k = p.id + '|' + p.item_id, left = p.ordered - p.arrived;
     return '<div class="srow rcv short"><div class="h"><div class="t" dir="auto">' + esc(p.title) + '</div><div class="q">נשארו ' + num(left) + (p.factor > 1 ? ' = ' + num(left * p.factor) + ' יח׳' : '') + '</div></div>' +
-      '<div class="rin"><label>הגיע</label><input class="got" inputmode="numeric" data-rlate="' + esc(k) + '" value="' + esc(rcv.late[k] != null ? rcv.late[k] : String(left)) + '">' +
+      '<div class="rin"><label>הגיע</label><input class="got" inputmode="numeric" data-rlate="' + esc(k) + '" value="' + esc(rcv.late[k] != null ? rcv.late[k] : String(left)) + '">'+ (p.factor > 1 ? '<span class="un">ארגזים <b data-eq="' + p.factor + '">' + esc(eqHe(p.factor, rcv.late[k] != null ? rcv.late[k] : left)) + '</b></span>' : '') +
       '<button data-rc="came" data-rid="' + esc(k) + '"' + (rcv.busy ? ' disabled' : '') + '>הגיע</button><button data-rc="never" data-rid="' + esc(k) + '"' + (rcv.busy ? ' disabled' : '') + '>לא יגיע</button></div></div>'; }).join('');
   let out = wait ? '<div class="minbox"><div class="mrow short"><span>עוד מחכים מהזמנות קודמות</span><b>' + RC.pending.length + '</b></div></div>' + wait : '';
   if (!state.open && RC.list.some(x => x.closed_at === state.closed_at)) return out + '<div class="banner amber">הקבלה נשמרה, אבל הפתיחה של ההזמנה החדשה לא הסתיימה. לחיצה אחת משלימה אותה, ולא נשמר כלום פעמיים.</div><div class="acts"><button class="ok" data-rc="resume"' + (rcv.busy ? ' disabled' : '') + '>' + (rcv.busy ? 'משלים…' : 'השלם את הקבלה') + '</button></div>' + receiptsList();
@@ -1259,6 +1276,7 @@ function tillText(id){
   const come = g.lines.filter(l => l.arrived > 0);
   return ['קבלת סחורה · ' + S.title_he + ' · ' + ddmm(g.at), ''].concat(come.map(l => (l.code || 'אין קוד') + ' · ' + l.title + ' · ' + l.arrived * (l.factor || 1) + ' יח׳')).join('\n');
 }
+const ofU = (r, n) => unitsOf(r.id) > 1 ? ' ארגזים (' + num(n * unitsOf(r.id)) + ' יח׳)' : '';
 function renderReceiptStep(){
   const rows = recvRows(), ord = rows.filter(r => r.id), extra = rows.filter(r => !r.id && r.got.qty > 0), q = r => r.got && r.got.qty !== undefined ? r.got.qty : null;
   if (rcv.step === 'saved'){
@@ -1275,9 +1293,9 @@ function renderReceiptStep(){
     (miss.length ? '<div class="mrow short"><span>חסרות</span><b>' + miss.length + '</b></div>' : '') + (over.length ? '<div class="mrow short"><span>הגיע יותר ממה שהוזמן</span><b>' + over.length + '</b></div>' : '') + (extra.length ? '<div class="mrow short"><span>בקופסה ולא בהזמנה</span><b>' + extra.length + '</b></div>' : '') + '</div>';
   if (miss.length){
     h += '<div class="minbox"><div class="mrow"><span><strong>מה קורה עם מה שחסר?</strong></span></div>' + (miss.length > 1 ? '<div class="acts"><button data-rc="all" data-d="later">הכול יגיע אחר כך</button><button data-rc="all" data-d="never">הכול לא יגיע</button></div>' : '') + '</div>' +
-      miss.map(r => '<div class="srow rcv short"><div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div><div class="q">' + (q(r) === null ? 'לא נספר' : num(q(r)) + ' מתוך ' + num(r.ordered)) + '</div></div><div class="chips">' + pick(r, 'later') + pick(r, 'never') + '</div></div>').join('');
+      miss.map(r => '<div class="srow rcv short"><div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div><div class="q">' + (q(r) === null ? 'לא נספר' : num(q(r)) + ' מתוך ' + num(r.ordered) + ofU(r, q(r))) + '</div></div><div class="chips">' + pick(r, 'later') + pick(r, 'never') + '</div></div>').join('');
   }
-  for (const r of over.concat(extra)) h += '<div class="srow rcv over"><div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div><div class="q">' + (r.id ? num(q(r)) + ' מתוך ' + num(r.ordered) : num(q(r)) + ' · לא בהזמנה') + '</div></div></div>';
+  for (const r of over.concat(extra)) h += '<div class="srow rcv over"><div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div><div class="q">' + (r.id ? num(q(r)) + ' מתוך ' + num(r.ordered) + ofU(r, q(r)) : num(q(r)) + ' · לא בהזמנה') + '</div></div></div>';
   h += '<div class="acts"><button data-rc="back"' + (rcv.busy ? ' disabled' : '') + '>חזרה לספירה</button><button class="ok" data-rc="save"' + (left || rcv.busy ? ' disabled' : '') + '>' + (rcv.busy ? 'שומר…' : left ? 'חסרה תשובה ל-' + left : 'שמור ופתח הזמנה חדשה') + '</button></div>';
   $('view').innerHTML = h;
 }
@@ -1292,6 +1310,8 @@ async function rcvAct(b, extra, tag){   // one write at a time; the same uuid un
   try{ js = await post({ ...b, ...extra, person: person || ME || 'אני', device: DEVICE }, 90000); }catch(e){ js = null; }
   rcv.busy = ''; return js;
 }
+function paintEq(i){ const e = i.parentNode.querySelector('[data-eq]'); if (e) e.textContent = eqHe(Number(e.dataset.eq), i.value); }
+document.addEventListener('input', ev => { const i = ev.target; if (i.dataset && (i.dataset.rin || i.dataset.rlate)) paintEq(i); });
 document.addEventListener('input', ev => { const i = ev.target; if (i.dataset && i.dataset.rlate) rcv.late[i.dataset.rlate] = i.value; });
 document.addEventListener('click', async ev => {
   const t = ev.target.closest && ev.target.closest('[data-rc]'); if (!t || t.disabled || !CAPS.receipts) return;
@@ -1310,6 +1330,7 @@ document.addEventListener('click', async ev => {
     if (!state.open){ rcv.of = state.closed_at; rcv.step = 'confirm'; rcv.dec = {}; rcv.uuid = ''; window.scrollTo(0, 0); } renderRecv(); return;
   }
   if (a === 'save' || a === 'resume'){
+    if (a === 'save') for (const r of recvRows()) if (r.id && r.got && !overOk(r.id, r.title, unitsOf(r.id), r.ordered, r.got.qty)){ rcv.step = ''; rcv.uuid = ''; renderRecv(); return; }
     rcv.uuid = rcv.uuid || uuid();
     const miss = {}; for (const r of recvRows()) if (r.id && !(r.got && r.got.qty >= r.ordered) && rcv.dec[r.id]) miss[r.id] = rcv.dec[r.id];
     const js = await rcvAct({ action:'jo_recv_done', uuid: rcv.uuid, seen: nRecv, decisions: miss }, {}, 'save');
@@ -1331,6 +1352,7 @@ document.addEventListener('click', async ev => {
     const [rid, item] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)], p = RC.pending.find(x => x.id === rid && x.item_id === item); if (!p) return;
     const n = Number(rcv.late[id] != null ? rcv.late[id] : p.ordered - p.arrived);
     if (a === 'came' && !(Number.isInteger(n) && n >= 1 && n <= MAX_QTY)){ toast('כמות לא תקינה', 'err', 3000); return; }
+    if (a === 'came' && !overOk(id, p.title, p.factor, p.ordered - p.arrived, n)) return;
     if (a === 'never' && !confirm('לסמן ש"' + p.title + '" כבר לא יגיע?')) return;
     rcv.lateId = rcv.lateId && rcv.lateId.k === id + a + n ? rcv.lateId : { k: id + a + n, u: uuid() };
     const js = await rcvAct({ action:'jo_recv_late', uuid: rcv.lateId.u, receipt: rid, item_id: item, decision: a, qty: n }, {}, 'late');
@@ -2381,7 +2403,15 @@ const brainRows = () => (cat ? cat.rows.filter(r => BR.has(r.id)) : []);
 /** the rows a fill would touch: the supplier has them and I have no quantity on them yet (rule 3: a quantity of mine is never overwritten) */
 // a row the person REMOVED has a ledger line of 0, so "no quantity" is not enough: the button must never put back what he took out
 // or1.9: and never an item he has marked "no need to order" - the fill must not put back what he has just said no to
-const brainFillable = () => brainRows().filter(r => r.available && myQty(r.id) === 0 && !mine[r.id] && !markOf(r) && !(person && lines.has(kOf(person, r.id))));
+// or1.27: a 0 that a finished receipt wrote only means "the next order starts empty". It does not hold the fill back, unless the proposals were made before the
+// brain knew of the order that was received (it books an order at an hourly run after the close): then filling would order the same goods twice
+const BOOK_MS = 2 * 3600000;
+function emptied(l){
+  if (!l || l.qty !== 0 || l.dev !== 'new-order') return false;
+  const at = Date.parse(l.at), x = RC.list.filter(z => Date.parse(z.at) <= at).pop(), closed = Date.parse(x ? x.closed_at : l.at);
+  return Date.parse(S.brain && S.brain.as_of || '') > closed + BOOK_MS;
+}
+const brainFillable = () => brainRows().filter(r => { const l = person ? lines.get(kOf(person, r.id)) : null; return r.available && myQty(r.id) === 0 && !mine[r.id] && !markOf(r) && (!l || emptied(l)); });
 /**
  * The box above the catalog list: how many items the brain proposes here and for how much, when its figures are from, the fill button,
  * and the folded list of proposals this supplier does not carry or shows as sold out. Nothing in it saves anything by itself.
