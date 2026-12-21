@@ -439,7 +439,7 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 'or1.25';   // or1.25 (SUP-56, 21/12/2026): "קבלה הושלמה" on the קבלה tab: the count is finished and kept, the next order opens, earlier receipts can be opened (only when the backend says caps.receipts; every other supplier's page draws as or1.24). or1.24 (04/12/2026): a list row's first shekel figure says "בשער היציג" (a check as a user on TEST: its words were only in a tooltip). or1.23 (SUP-37, 04/12/2026): a supplier that prices in dollars or euros may send settings.nw = the Bank of Israel's rate of the day and the shop's shipping factor; see NW below; or1.22:the picker lists Glassstaff's joint page for a pass holder; or1.21 (23/11/2026): a manager signed in to the app FREAK צוות opens every order page with the app's pass (no key on the phone); see PASSMODE below
+const BUILD = 'or1.26';   // or1.26 (21/12/2026): the first button says a summary and a save come next, and the summary says that nothing is saved yet. or1.25 (SUP-56, 21/12/2026): "קבלה הושלמה" on the קבלה tab: the count is finished and kept, the next order opens, earlier receipts can be opened (only when the backend says caps.receipts; every other supplier's page draws as or1.24). or1.24 (04/12/2026): a list row's first shekel figure says "בשער היציג" (a check as a user on TEST: its words were only in a tooltip). or1.23 (SUP-37, 04/12/2026): a supplier that prices in dollars or euros may send settings.nw = the Bank of Israel's rate of the day and the shop's shipping factor; see NW below; or1.22:the picker lists Glassstaff's joint page for a pass holder; or1.21 (23/11/2026): a manager signed in to the app FREAK צוות opens every order page with the app's pass (no key on the phone); see PASSMODE below
 // or1.4 (B-BRN-8, part 2): every card of an item we carry gets ONE more grey line under its pace block — the brain's in-stock line
 // ("נמכר ~N בחודש כשיש במלאי (קצב להזמנה ~N) · אזל N פעמים · במלאי N מתוך N ימים · פעם אחרונה: …", the brain's wording of 03/11), copied verbatim from the rates table (jo_load
 // `rates`, the sheet's קצב tab, contract r1, keyed by item_id). Display only: no quantity, filter, sort, badge or text export changes, and
@@ -1235,7 +1235,7 @@ function receiptsAround(h, ordered){
   let out = wait ? '<div class="minbox"><div class="mrow short"><span>עוד מחכים מהזמנות קודמות</span><b>' + RC.pending.length + '</b></div></div>' + wait : '';
   if (!state.open && RC.list.some(x => x.closed_at === state.closed_at)) return out + '<div class="banner amber">הקבלה נשמרה, אבל הפתיחה של ההזמנה החדשה לא הסתיימה. לחיצה אחת משלימה אותה, ולא נשמר כלום פעמיים.</div><div class="acts"><button class="ok" data-rc="resume"' + (rcv.busy ? ' disabled' : '') + '>' + (rcv.busy ? 'משלים…' : 'השלם את הקבלה') + '</button></div>' + receiptsList();
   if (state.open) out += '<div class="minbox"><div class="mnote">' + (ordered ? 'ההזמנה עוד פתוחה. סוגרים אותה בלשונית "סיכום" כשהיא נשלחת לספק, וסופרים כאן כשהסחורה מגיעה.' : 'אין הזמנה שמחכה לקבלה. אחרי שמזמינים וסוגרים את ההזמנה, סופרים אותה כאן.') + '</div></div>' + (ordered || recv.size ? h : '');
-  else out += h + (ordered ? '<div class="acts"><button class="ok" data-rc="finish" id="recvDone"' + (rcv.busy ? ' disabled' : '') + '>' + (rcv.busy === 'finish' ? 'בודק…' : 'קבלה הושלמה') + '</button></div>' : '');
+  else out += h + (ordered ? '<div class="acts"><button class="ok" data-rc="finish" id="recvDone"' + (rcv.busy ? ' disabled' : '') + '>' + (rcv.busy === 'finish' ? 'בודק…' : 'קבלה הושלמה: לסיכום ולשמירה') + '</button></div>' : '');
   return out + receiptsList();
 }
 function receiptsList(){
@@ -1271,7 +1271,7 @@ function renderReceiptStep(){
   }
   const miss = ord.filter(r => q(r) === null || q(r) < r.ordered), over = ord.filter(r => q(r) > r.ordered), full = ord.length - miss.length - over.length, left = miss.filter(r => !rcv.dec[r.id]).length;
   const pick = (r, d) => '<button class="chip' + (rcv.dec[r.id] === d ? ' on' : '') + '" data-rc="dec" data-rid="' + esc(r.id) + '" data-d="' + d + '" aria-pressed="' + (rcv.dec[r.id] === d) + '">' + DEC_HE[d] + '</button>';
-  let h = '<div class="minbox"><div class="mrow"><span><strong>סיכום הקבלה</strong></span></div><div class="mrow ok"><span>הגיעו כמו שהוזמן</span><b>' + full + '</b></div>' +
+  let h = '<div class="banner amber"><b>הקבלה עוד לא נשמרה.</b> בודקים את הסיכום ולוחצים למטה "שמור ופתח הזמנה חדשה".</div><div class="minbox"><div class="mrow"><span><strong>סיכום הקבלה</strong></span></div><div class="mrow ok"><span>הגיעו כמו שהוזמן</span><b>' + full + '</b></div>' +
     (miss.length ? '<div class="mrow short"><span>חסרות</span><b>' + miss.length + '</b></div>' : '') + (over.length ? '<div class="mrow short"><span>הגיע יותר ממה שהוזמן</span><b>' + over.length + '</b></div>' : '') + (extra.length ? '<div class="mrow short"><span>בקופסה ולא בהזמנה</span><b>' + extra.length + '</b></div>' : '') + '</div>';
   if (miss.length){
     h += '<div class="minbox"><div class="mrow"><span><strong>מה קורה עם מה שחסר?</strong></span></div>' + (miss.length > 1 ? '<div class="acts"><button data-rc="all" data-d="later">הכול יגיע אחר כך</button><button data-rc="all" data-d="never">הכול לא יגיע</button></div>' : '') + '</div>' +
