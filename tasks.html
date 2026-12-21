@@ -172,7 +172,8 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 't1.6';   // t1.5 (SUP-44, 14/12/2026): "הגיע" on an order with several lines opens its lines, all ticked; only the ticked lines are marked as arrived (backend s1.7)
+const BUILD = 't1.7';   // t1.7 (SUP-54, 21/12/2026): an answer on an order on its way ("הגיע") is saved also from a phone that holds a personal key; before it was only tried there and nothing reached the ledger
+// t1.5 (SUP-44, 14/12/2026): "הגיע" on an order with several lines opens its lines, all ticked; only the ticked lines are marked as arrived (backend s1.7)
 // before: 't1.4';   // S-SUP step 2 (16/11/2026): ONE tasks screen for all suppliers, reading and answering through the same backend as suppliers.html; t1.1 (18/11): a manager signed in to the app FREAK צוות answers with a pass (no personal link, no key); t1.2 (19/11): new answers on out and no-price tasks (gone, handled, wait until a date) and a free note on every task
 // t1.3 (SUP-37, 04/12/2026): two new cards, "ask a supplier for its updated catalog" (catreq) and "ask a shipping company for its prices per kg and per volume"
 // (shipreq): the card opens the person's OWN mail app (mailto) or WhatsApp with the text filled in, copies the text, and takes "שלחתי" (14 days) or "לא עכשיו" (3 days).
@@ -204,7 +205,8 @@ const PREVIEW = PASSMODE ? false : !(MODE === 'test' && QS.get('real') === '1');
 // t1.3: the ONE exception to the preview: the answers of the two request cards are real in every mode. They only mark in the ledger that a request was sent
 // (or put off); they write no cell of the catalog, so the reason for the preview (his typing reaching the sheet) does not apply to them. Every answer goes through
 // previewFor(kind) instead of PREVIEW; for every other kind it IS PREVIEW, exactly as before.
-const REAL_IN_PREVIEW = Object.assign(Object.create(null), { catreq: true, shipreq: true });   // no prototype: only these two names are true
+// t1.7: transit joined them: every transit answer (arrived, arrived_lines, checked, note, restore) is a ledger row only (Api.js answer_), it writes no cell of the catalog.
+const REAL_IN_PREVIEW = Object.assign(Object.create(null), { catreq: true, shipreq: true, transit: true });   // no prototype: only these three names are true
 const previewFor = kind => PREVIEW && !REAL_IN_PREVIEW[kind];
 const API = MODE==='test' ? TEST_API : MODE==='local' ? location.origin + '/api' : LIVE_API;
 // the app FREAK צוות (public addresses, the same as board-page.js): its service per copy and the page to sign in on
@@ -503,7 +505,7 @@ async function sync(){
 }
 function renderFailed(){
   let f = loadLS('fst_failed2_'+MODE, []); const b = $('failedBox');
-  if (!PREVIEW){ const g = f.filter(x => !(x.body && x.body.dryRun)); if (g.length !== f.length){ f = g; saveLS('fst_failed2_'+MODE, f); } }   // an entry made in preview never becomes real
+  { const g = f.filter(x => !(x.body && x.body.dryRun && !previewFor(x.body.kind))); if (g.length !== f.length){ f = g; saveLS('fst_failed2_'+MODE, f); } }   // an entry made in preview never becomes real
   b.classList.toggle('hide', !f.length);
   b.innerHTML = f.length ? '<b>תשובות שלא נשמרו ('+f.length+'):</b>' + f.map((x,i)=>'<div>'+esc(x.what)+(x.body&&x.body.note?' · "'+esc(x.body.note)+'"':'')+(x.body&&x.body.value&&x.body.value.price?' · '+esc(x.body.value.price)+' '+esc(x.body.value.cur):'')+' · '+esc(x.err)+(x.noretry ? '' : ' <button data-retry="'+i+'">לשלוח שוב</button>')+' <button data-drop="'+i+'">'+(x.noretry ? 'סגור' : 'למחוק')+'</button></div>').join('') : '';
   b.querySelectorAll('[data-retry]').forEach(el => el.onclick = async ()=>{ const f2 = loadLS('fst_failed2_'+MODE, []), x = f2[Number(el.dataset.retry)]; if (!x || !x.body) return;
@@ -661,7 +663,7 @@ function renderBanners(){
   }
   if (data.busy && data.busy.refresh) b.push('<div class="banner amber">הקטלוג מתעדכן עכשיו (מאז ' + esc(data.busy.refresh) + '). התשובות נשמרות בטלפון ונשלחות לבד כשהעדכון נגמר.</div>');
   if (PASSMODE) b.push('<div class="banner info">' + esc(T_TOP) + '</div>');
-  if (PREVIEW) b.push('<div class="banner info"><b>תצוגה לניסיון.</b> זו הרשימה האמיתית, אבל שום תשובה לא נשמרת: אפשר ללחוץ בחופשיות. מה שלחצת יחזור אחרי רענון. חוץ מבקשת קטלוג ומחירי שילוח: "שלחתי" ו"לא עכשיו" שם נשמרים באמת.</div>');
+  if (PREVIEW) b.push('<div class="banner info"><b>תצוגה לניסיון.</b> זו הרשימה האמיתית, אבל שום תשובה לא נשמרת: אפשר ללחוץ בחופשיות. מה שלחצת יחזור אחרי רענון. חוץ משני דברים שנשמרים באמת: כל תשובה על הזמנה בדרך (גם "הגיע") וגם "שלחתי" ו"לא עכשיו" בבקשת קטלוג ובמחירי שילוח.</div>');
   const h = b.join('');   // t1.6: redrawn only when it changed, so an opened list of a price notice stays open through the 20-second poll
   if (h !== bannersHtml){ bannersHtml = h; $('banners').innerHTML = h; }
 }
