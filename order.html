@@ -439,7 +439,7 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 'or1.24';   // or1.24 (04/12/2026): a list row's first shekel figure says "בשער היציג" (a check as a user on TEST: its words were only in a tooltip). or1.23 (SUP-37, 04/12/2026): a supplier that prices in dollars or euros may send settings.nw = the Bank of Israel's rate of the day and the shop's shipping factor; see NW below; or1.22:the picker lists Glassstaff's joint page for a pass holder; or1.21 (23/11/2026): a manager signed in to the app FREAK צוות opens every order page with the app's pass (no key on the phone); see PASSMODE below
+const BUILD = 'or1.25';   // or1.25 (SUP-56, 21/12/2026): "קבלה הושלמה" on the קבלה tab: the count is finished and kept, the next order opens, earlier receipts can be opened (only when the backend says caps.receipts; every other supplier's page draws as or1.24). or1.24 (04/12/2026): a list row's first shekel figure says "בשער היציג" (a check as a user on TEST: its words were only in a tooltip). or1.23 (SUP-37, 04/12/2026): a supplier that prices in dollars or euros may send settings.nw = the Bank of Israel's rate of the day and the shop's shipping factor; see NW below; or1.22:the picker lists Glassstaff's joint page for a pass holder; or1.21 (23/11/2026): a manager signed in to the app FREAK צוות opens every order page with the app's pass (no key on the phone); see PASSMODE below
 // or1.4 (B-BRN-8, part 2): every card of an item we carry gets ONE more grey line under its pace block — the brain's in-stock line
 // ("נמכר ~N בחודש כשיש במלאי (קצב להזמנה ~N) · אזל N פעמים · במלאי N מתוך N ימים · פעם אחרונה: …", the brain's wording of 03/11), copied verbatim from the rates table (jo_load
 // `rates`, the sheet's קצב tab, contract r1, keyed by item_id). Display only: no quantity, filter, sort, badge or text export changes, and
@@ -1086,6 +1086,7 @@ function setRecv(b){
   else if (from !== nRecv) return 'again';
   else if (!b.rows.length) return false;          // nothing new: the view is left alone (a poll must not redraw a field being typed in)
   b.rows.forEach((raw, i) => {
+    if (from + i < RC.cycle) return;               // or1.25: a count of an order that was received already
     const o = rowObj(['at','person','item_id','sku','title','qty','uuid','device','build','note'], raw);
     const id = String(o.item_id || ''), title = String(o.title || ''), k = rKey(id, title);
     if (!k) return;
@@ -1104,7 +1105,7 @@ function countIt(id, qty, title, sku){
   if (!k){ toast('צריך שם לפריט שלא ברשימה', 'err', 4000); return; }
   if (!id && !SAFE_T.test(title)){ toast('שם הפריט לא תקין — בלי < > או = בהתחלה', 'err', 5000); return; }
   rq = rq.filter(j => rKey(j.item_id, j.title) !== k || j.att > 0);
-  const job = { uuid: uuid(), ts: Date.now(), person: person || ME || 'אני', item_id: id || '', title: title || '', sku: normT(sku).slice(0, 60), qty, att: 0, notBefore: 0 };
+  const job = { uuid: uuid(), ts: Date.now(), person: person || ME || 'אני', item_id: id || '', title: title || '', sku: normT(sku).slice(0, 60), qty, att: 0, notBefore: 0, order: CAPS.receipts && !state.open ? state.closed_at : '' };
   rq.push(job);
   recv.set(k, { qty, ord: 1e9, at: new Date().toISOString(), person: job.person, title: job.title, sku: job.sku, note: '', pending: true });
   saveRQ(); renderRecv(); rsync();
@@ -1129,7 +1130,7 @@ async function rsync(){
       if (Date.now() - job.ts > DAY){ dropCount(job, 'עבר יום בלי חיבור'); continue; }
       job.att = (job.att || 0) + 1; saveRQ();
       let js = null;
-      try{ js = await post({ action:'jo_recv_set', uuid: job.uuid, person: job.person, item_id: job.item_id, title: job.title, sku: job.sku, qty: job.qty, device: DEVICE }, 40000); }catch(e){ js = null; }
+      try{ js = await post({ action:'jo_recv_set', uuid: job.uuid, person: job.person, item_id: job.item_id, title: job.title, sku: job.sku, qty: job.qty, device: DEVICE, ...(job.order ? { order: job.order } : {}) }, 40000); }catch(e){ js = null; }
       if (js && js.ok){
         settled.add(job.uuid); rq = rq.filter(j => j !== job); saveRQ();
         const e = recv.get(rKey(job.item_id, job.title));
@@ -1156,8 +1157,9 @@ function recvRows(){
 }
 function renderRecv(){
   if (view !== 'recv' || !$('app') || $('app').classList.contains('hide')) return;
+  if (CAPS.receipts && rcv.step){ renderReceiptStep(); return; }   // or1.25: the summary before the save, and the page after it
   // a poll or a save must never swallow what is being typed: the focused field is put back exactly as it was
-  const act = document.activeElement, keep = act && act.dataset && act.dataset.rin ? { k: act.dataset.rin, val: act.value, sel: act.selectionStart } : null;
+  const act = document.activeElement, keep = act && act.dataset && (act.dataset.rin || act.dataset.rlate) ? { k: act.dataset.rin || act.dataset.rlate, val: act.value, sel: act.selectionStart } : null;
   const rows = recvRows(), ordered = rows.filter(r => r.id);
   const done = ordered.filter(r => r.got && r.got.qty !== undefined).length;
   const short = ordered.filter(r => r.got && r.got.qty < r.ordered).length;
@@ -1173,14 +1175,15 @@ function renderRecv(){
     const cls = !g ? '' : !r.id ? ' ok' : g.qty < r.ordered ? ' short' : g.qty > r.ordered ? ' over' : ' ok';
     return '<div class="srow rcv' + cls + '">' +
       '<div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div>' +
-      '<div class="q">' + (r.id ? 'הוזמן ' + num(r.ordered) : 'לא בהזמנה') + '</div></div>' +
+      '<div class="q">' + (r.id ? 'הוזמן ' + (CAPS.receipts ? qU(r.id, r.ordered) : num(r.ordered)) : 'לא בהזמנה') + '</div></div>' +
       '<div class="s"><bdi dir="ltr">' + esc(r.sku || '') + '</bdi>' + (g && g.pending ? ' · נשמר…' : g && g.person ? ' · נספר ' + esc(g.person) : '') + '</div>' +
       '<div class="rin">' + (r.image ? '<img class="rimg" src="' + esc(safeUrl(r.image)) + '" alt="" loading="lazy">' : '') +
       '<label>הגיע</label><input class="got" inputmode="numeric" data-rin="' + esc(r.id || ('x:' + normT(r.title))) + '" value="' + esc(String(v)) + '">' +
       '</div></div>';
   }).join('');
+  if (CAPS.receipts) h = receiptsAround(h, ordered.length);
   $('view').innerHTML = h;
-  if (keep){ const inp = document.querySelector('input[data-rin="' + CSS.escape(keep.k) + '"]'); if (inp){ inp.value = keep.val; inp.focus({ preventScroll:true }); try{ inp.setSelectionRange(keep.sel, keep.sel); }catch(e){} } }
+  if (keep){ const inp = document.querySelector('input[data-rin="' + CSS.escape(keep.k) + '"]') || document.querySelector('input[data-rlate="' + CSS.escape(keep.k) + '"]'); if (inp){ inp.value = keep.val; inp.focus({ preventScroll:true }); try{ inp.setSelectionRange(keep.sel, keep.sel); }catch(e){} } }
 }
 /* a number typed in the receiving view is saved when the field loses focus or Enter is pressed — never on every keystroke */
 document.addEventListener('change', ev => {
@@ -1201,6 +1204,139 @@ document.addEventListener('click', ev => {
   const q = Math.floor(Number(prompt('כמה יחידות?') || 0));
   if (!isFinite(q) || q < 0 || q > MAX_QTY){ toast('כמות לא תקינה', 'err', 3000); return; }
   countIt('', q, t, '');
+});
+
+/* ================= RECEIPTS (or1.25, SUP-56) =================
+ * "קבלה הושלמה": the count of a closed order is finished. The backend (Receipts.js) keeps it as a receipt, tells the ordering brain what came,
+ * and opens the next, empty order. A missing quantity must be answered: יגיע אחר כך / לא יגיע. Caspit is never written: the page gives the list
+ * to type there, in our units. Everything here is drawn only when the backend says caps.receipts. */
+let RC = { stamp: '', cycle: 0, list: [], pending: [] };       // from jo_load: every receipt in one line, the lines still waited for
+let rcv = { step: '', dec: {}, uuid: '', busy: '', id: '', open: '', got: {}, late: {} };
+const RC_MSG = { NOT_BOOKED:'מערכת ההזמנות עוד לא רשמה את ההזמנה הזאת. זה קורה פעם בשעה אחרי הסגירה. הספירה שמורה, אפשר לנסות שוב מאוחר יותר.', NOT_CLOSED:'ההזמנה עוד פתוחה. קודם סוגרים אותה בלשונית "סיכום".',
+  CHANGED:'מישהו ספר בינתיים מטלפון אחר. המספרים עודכנו, כדאי לבדוק ולאשר שוב.', NEED_DECISION:'יש שורות חסרות בלי תשובה', NOTHING_ARRIVED:'לא נספר שום דבר שהגיע', EMPTY:'אין שורות בהזמנה',
+  BUSY_LOCK:'המערכת עסוקה כרגע, נסה שוב בעוד רגע', BUSY_CATALOG:'הקטלוג מתעדכן כרגע, נסה שוב בעוד דקה', TOO_LATE:'עברה שעה, אי אפשר כבר לבטל', ORDER_STARTED:'כבר הוקלדו כמויות או ספירות בהזמנה החדשה, אי אפשר לבטל', NOT_LAST:'אפשר לבטל רק את הקבלה האחרונה',
+  NOT_FINISHED:'ההזמנה סגורה, אי אפשר לבטל עכשיו', UNDONE:'הקבלה הזאת כבר בוטלה', NOT_PENDING:'השורה הזאת כבר טופלה', NO_RECEIPT:'הקבלה לא נמצאה' };
+const DEC_HE = { later:'יגיע אחר כך', never:'לא יגיע', over:'הגיע יותר', extra:'לא היה בהזמנה' };
+const qU = (id, n) => unitsOf(id) > 1 ? num(n) + ' = ' + num(n * unitsOf(id)) + ' יח׳' : num(n);
+const rcErr = js => toast(js ? (RC_MSG[js.error] || 'לא הצלחתי: ' + js.error) : 'אין חיבור. לא ברור אם נשמר, לחץ שוב: לא יישמר פעמיים.', 'err', 7000);
+function setReceipts(b, counts){
+  if (!Array.isArray(b.list)) return false;                     // the stamp alone: nothing new
+  const cycle = Number(b.cycle) || 0, moved = cycle !== RC.cycle;
+  RC = { stamp: String(b.stamp || ''), cycle, list: b.list, pending: Array.isArray(b.pending) ? b.pending : [] };
+  if (moved && !(counts && !Number(counts.from))){ recv = new Map(); nRecv = -1; }   // the counts this page holds are of another order: read them whole
+  return true;
+}
+/** the counting view with what a receipt adds: what is still waited for above it, the button under it, the earlier receipts at the end */
+function receiptsAround(h, ordered){
+  const wait = RC.pending.map(p => { const k = p.id + '|' + p.item_id, left = p.ordered - p.arrived;
+    return '<div class="srow rcv short"><div class="h"><div class="t" dir="auto">' + esc(p.title) + '</div><div class="q">נשארו ' + num(left) + (p.factor > 1 ? ' = ' + num(left * p.factor) + ' יח׳' : '') + '</div></div>' +
+      '<div class="rin"><label>הגיע</label><input class="got" inputmode="numeric" data-rlate="' + esc(k) + '" value="' + esc(rcv.late[k] != null ? rcv.late[k] : String(left)) + '">' +
+      '<button data-rc="came" data-rid="' + esc(k) + '"' + (rcv.busy ? ' disabled' : '') + '>הגיע</button><button data-rc="never" data-rid="' + esc(k) + '"' + (rcv.busy ? ' disabled' : '') + '>לא יגיע</button></div></div>'; }).join('');
+  let out = wait ? '<div class="minbox"><div class="mrow short"><span>עוד מחכים מהזמנות קודמות</span><b>' + RC.pending.length + '</b></div></div>' + wait : '';
+  if (!state.open && RC.list.some(x => x.closed_at === state.closed_at)) return out + '<div class="banner amber">הקבלה נשמרה, אבל הפתיחה של ההזמנה החדשה לא הסתיימה. לחיצה אחת משלימה אותה, ולא נשמר כלום פעמיים.</div><div class="acts"><button class="ok" data-rc="resume"' + (rcv.busy ? ' disabled' : '') + '>' + (rcv.busy ? 'משלים…' : 'השלם את הקבלה') + '</button></div>' + receiptsList();
+  if (state.open) out += '<div class="minbox"><div class="mnote">' + (ordered ? 'ההזמנה עוד פתוחה. סוגרים אותה בלשונית "סיכום" כשהיא נשלחת לספק, וסופרים כאן כשהסחורה מגיעה.' : 'אין הזמנה שמחכה לקבלה. אחרי שמזמינים וסוגרים את ההזמנה, סופרים אותה כאן.') + '</div></div>' + (ordered || recv.size ? h : '');
+  else out += h + (ordered ? '<div class="acts"><button class="ok" data-rc="finish" id="recvDone"' + (rcv.busy ? ' disabled' : '') + '>' + (rcv.busy === 'finish' ? 'בודק…' : 'קבלה הושלמה') + '</button></div>' : '');
+  return out + receiptsList();
+}
+function receiptsList(){
+  if (!RC.list.length) return '';
+  return '<div class="minbox"><div class="mrow"><span><strong>קבלות קודמות</strong></span><b>' + RC.list.length + '</b></div></div>' + RC.list.slice().reverse().map((x, i) => {
+    const bits = [x.lines + ' שורות']; if (x.short) bits.push(x.short + ' חסרות'); if (x.over) bits.push(x.over + ' עודפות'); if (x.extra) bits.push(x.extra + ' לא בהזמנה'); if (!x.short && !x.over && !x.extra) bits.push('הכול הגיע');
+    const on = rcv.open === x.id;
+    return '<div class="srow"><div class="h"><div class="t">התקבלה ' + esc(ddmm(x.at)) + ' ' + esc(hhmm(x.at)) + '</div><div class="q"><button data-rc="show" data-rid="' + esc(x.id) + '">' + (on ? 'סגור' : 'פתח') + '</button></div></div>' +
+      '<div class="s">הוזמנה ' + esc(ddmm(x.closed_at)) + ' · ' + esc(bits.join(' · ')) + ' · קיבל ' + esc(x.person) + '</div>' + (on ? receiptLines(x.id) + undoBtn(x, i) : '') + '</div>'; }).join('');
+}
+const undoBtn = (x, i) => i === 0 && state.open && Date.now() - new Date(x.at).getTime() < 3600000 ? '<div class="acts"><button class="danger" data-rc="undo" data-rid="' + esc(x.id) + '"' + (rcv.busy ? ' disabled' : '') + '>בטל את הקבלה</button></div>' : '';
+function receiptLines(id){
+  const g = rcv.got[id]; if (!g) return '<div class="s">טוען…</div>';
+  return g.lines.map(l => '<div class="srow rcv' + (l.item_id && l.arrived < l.ordered ? ' short' : '') + '"><div class="h"><div class="t" dir="auto">' + esc(l.title) + '</div><div class="q">' + (l.item_id && l.decision !== 'extra' ? num(l.arrived) + ' מתוך ' + num(l.ordered) : num(l.arrived)) + '</div></div>' +
+    '<div class="s">' + esc([l.code ? 'קוד ' + l.code : 'אין קוד בכספית', l.factor > 1 ? num(l.arrived * l.factor) + ' יח׳' : '', DEC_HE[l.decision] || '', l.by ? 'נספר ' + l.by : 'לא נספר'].filter(Boolean).join(' · ')) + '</div></div>').join('') +
+    '<div class="acts"><button class="exp" data-rc="till" data-rid="' + esc(id) + '">העתק רשימה לכספית</button></div>';
+}
+/** what to type in Caspit: our code, the name, OUR units (never cartons) */
+function tillText(id){
+  const g = rcv.got[id]; if (!g) return '';
+  const come = g.lines.filter(l => l.arrived > 0);
+  return ['קבלת סחורה · ' + S.title_he + ' · ' + ddmm(g.at), ''].concat(come.map(l => (l.code || 'אין קוד') + ' · ' + l.title + ' · ' + l.arrived * (l.factor || 1) + ' יח׳')).join('\n');
+}
+function renderReceiptStep(){
+  const rows = recvRows(), ord = rows.filter(r => r.id), extra = rows.filter(r => !r.id && r.got.qty > 0), q = r => r.got && r.got.qty !== undefined ? r.got.qty : null;
+  if (rcv.step === 'saved'){
+    const x = RC.list.find(z => z.id === rcv.id), g = rcv.got[rcv.id], come = g ? g.lines.filter(l => l.arrived > 0) : [];
+    $('view').innerHTML = '<div class="banner info"><b>הקבלה נשמרה.</b> ההזמנה החדשה פתוחה וריקה. הקבלה נמצאת תחת "קבלות קודמות".</div>' + (rcv.un ? '<div class="banner amber">' + rcv.un + ' שורות לא נרשמו במערכת ההזמנות. הקבלה שמורה, אבל כדאי לומר לכריס.</div>' : '') +
+      '<div class="minbox"><div class="mrow"><span><strong>עכשיו מקלידים בכספית</strong></span><b>' + come.length + '</b></div><div class="mnote">מקלידים כקבלת סחורה, לא כתיקון מלאי. הכמויות כאן ביחידות, לא בקרטונים.</div></div>' +
+      (g ? come.map(l => '<div class="srow"><div class="h"><div class="t" dir="auto">' + esc(l.title) + '</div><div class="q">' + num(l.arrived * (l.factor || 1)) + ' יח׳</div></div><div class="s">' + (l.code ? 'קוד ' + esc(l.code) : 'אין קוד בכספית: צריך לפתוח כרטיס') + '</div></div>').join('') : '<div class="srow">טוען…</div>') +
+      '<div class="acts"><button class="exp" data-rc="till" data-rid="' + esc(rcv.id) + '">העתק רשימה לכספית</button><button class="ok" data-rc="neworder">להזמנה החדשה</button></div>' + (x ? undoBtn(x, 0) : '');
+    return;
+  }
+  const miss = ord.filter(r => q(r) === null || q(r) < r.ordered), over = ord.filter(r => q(r) > r.ordered), full = ord.length - miss.length - over.length, left = miss.filter(r => !rcv.dec[r.id]).length;
+  const pick = (r, d) => '<button class="chip' + (rcv.dec[r.id] === d ? ' on' : '') + '" data-rc="dec" data-rid="' + esc(r.id) + '" data-d="' + d + '" aria-pressed="' + (rcv.dec[r.id] === d) + '">' + DEC_HE[d] + '</button>';
+  let h = '<div class="minbox"><div class="mrow"><span><strong>סיכום הקבלה</strong></span></div><div class="mrow ok"><span>הגיעו כמו שהוזמן</span><b>' + full + '</b></div>' +
+    (miss.length ? '<div class="mrow short"><span>חסרות</span><b>' + miss.length + '</b></div>' : '') + (over.length ? '<div class="mrow short"><span>הגיע יותר ממה שהוזמן</span><b>' + over.length + '</b></div>' : '') + (extra.length ? '<div class="mrow short"><span>בקופסה ולא בהזמנה</span><b>' + extra.length + '</b></div>' : '') + '</div>';
+  if (miss.length){
+    h += '<div class="minbox"><div class="mrow"><span><strong>מה קורה עם מה שחסר?</strong></span></div>' + (miss.length > 1 ? '<div class="acts"><button data-rc="all" data-d="later">הכול יגיע אחר כך</button><button data-rc="all" data-d="never">הכול לא יגיע</button></div>' : '') + '</div>' +
+      miss.map(r => '<div class="srow rcv short"><div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div><div class="q">' + (q(r) === null ? 'לא נספר' : num(q(r)) + ' מתוך ' + num(r.ordered)) + '</div></div><div class="chips">' + pick(r, 'later') + pick(r, 'never') + '</div></div>').join('');
+  }
+  for (const r of over.concat(extra)) h += '<div class="srow rcv over"><div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div><div class="q">' + (r.id ? num(q(r)) + ' מתוך ' + num(r.ordered) : num(q(r)) + ' · לא בהזמנה') + '</div></div></div>';
+  h += '<div class="acts"><button data-rc="back"' + (rcv.busy ? ' disabled' : '') + '>חזרה לספירה</button><button class="ok" data-rc="save"' + (left || rcv.busy ? ' disabled' : '') + '>' + (rcv.busy ? 'שומר…' : left ? 'חסרה תשובה ל-' + left : 'שמור ופתח הזמנה חדשה') + '</button></div>';
+  $('view').innerHTML = h;
+}
+/** the newest state of the order before a summary is shown: this phone's own counts must be on the ledger, and other phones' counts read */
+async function rcvFresh(){ for (let i = 0; i < 60 && loading; i++) await new Promise(r => setTimeout(r, 250)); await load(false); for (let i = 0; i < 60 && (loading || loadAgain); i++) await new Promise(r => setTimeout(r, 250)); }
+async function rcvLines(id){
+  if (rcv.got[id]) return; let js = null; try{ js = await post({ action:'jo_receipt', receipt: id }, 45000); }catch(e){ js = null; }
+  if (js && js.ok) rcv.got[id] = js.receipt; else rcErr(js); renderRecv();
+}
+async function rcvAct(b, extra, tag){   // one write at a time; the same uuid until it is answered, so a lost answer never saves twice
+  rcv.busy = tag; renderRecv(); let js = null;
+  try{ js = await post({ ...b, ...extra, person: person || ME || 'אני', device: DEVICE }, 90000); }catch(e){ js = null; }
+  rcv.busy = ''; return js;
+}
+document.addEventListener('input', ev => { const i = ev.target; if (i.dataset && i.dataset.rlate) rcv.late[i.dataset.rlate] = i.value; });
+document.addEventListener('click', async ev => {
+  const t = ev.target.closest && ev.target.closest('[data-rc]'); if (!t || t.disabled || !CAPS.receipts) return;
+  const a = t.dataset.rc, id = t.dataset.rid || '';
+  if (a === 'dec'){ rcv.dec[id] = t.dataset.d; renderRecv(); return; }
+  if (a === 'all'){ for (const r of recvRows()) if (r.id && !(r.got && r.got.qty >= r.ordered)) rcv.dec[r.id] = t.dataset.d; renderRecv(); return; }
+  if (a === 'back'){ rcv.step = ''; rcv.uuid = ''; renderRecv(); return; }
+  if (a === 'neworder'){ rcv.step = ''; view = 'catalog'; saveLS(LS.view, view); window.scrollTo(0, 0); render(); return; }
+  if (a === 'till'){ const ok = await clip(tillText(id)); toast(ok ? 'הועתק' : 'לא הצלחתי להעתיק', ok ? '' : 'err'); return; }
+  if (a === 'show'){ rcv.open = rcv.open === id ? '' : id; renderRecv(); if (rcv.open) rcvLines(id); return; }
+  if (rcv.busy) return;
+  if (a === 'finish'){
+    if (rq.length){ toast('יש ספירות שעוד נשלחות. נסה שוב כשהן נשמרו.', 'warn', 4000); rsync(); return; }
+    rcv.busy = 'finish'; renderRecv(); await rcvFresh(); rcv.busy = '';
+    if (Date.now() - lastOk > 60000){ toast('אין חיבור כרגע. הספירה שמורה, נסה שוב כשיש קליטה.', 'err', 5000); renderRecv(); return; }
+    if (!state.open){ rcv.of = state.closed_at; rcv.step = 'confirm'; rcv.dec = {}; rcv.uuid = ''; window.scrollTo(0, 0); } renderRecv(); return;
+  }
+  if (a === 'save' || a === 'resume'){
+    rcv.uuid = rcv.uuid || uuid();
+    const miss = {}; for (const r of recvRows()) if (r.id && !(r.got && r.got.qty >= r.ordered) && rcv.dec[r.id]) miss[r.id] = rcv.dec[r.id];
+    const js = await rcvAct({ action:'jo_recv_done', uuid: rcv.uuid, seen: nRecv, decisions: miss }, {}, 'save');
+    if (js && js.ok){ rcv.un = Number(js.unbooked) || 0; rcv.step = 'saved'; rcv.id = js.receipt; rcv.dec = {}; rcv.uuid = ''; toast('הקבלה נשמרה'); window.scrollTo(0, 0); renderRecv(); rcvLines(js.receipt); load(false); return; }
+    if (js && js.error === 'NOT_CLOSED'){ await rcvFresh();   // another phone finished it, or somebody opened the order again: only the list of receipts knows which
+      if (RC.list.some(x => x.closed_at === rcv.of)) toast('הקבלה הזאת כבר נשמרה מטלפון אחר, וההזמנה החדשה פתוחה', 'warn', 5000); else toast('הקבלה לא נשמרה: ההזמנה נפתחה מחדש בינתיים. הספירה שמורה.', 'err', 7000); }
+    else rcErr(js);
+    if (js && js.error === 'CHANGED') await rcvFresh();
+    if (js && !/^(CHANGED|NEED_DECISION|BUSY_)/.test(String(js.error))) rcv.step = '';
+    renderRecv(); load(false); return;
+  }
+  if (a === 'undo'){
+    if (!confirm('לבטל את הקבלה? ההזמנה הקודמת תחזור עם הכמויות והספירה שלה. מה שמערכת ההזמנות כבר רשמה כהתקבל יישאר רשום.')) return;
+    const js = await rcvAct({ action:'jo_recv_undo', uuid: uuid(), receipt: id }, {}, 'undo');
+    if (js && js.ok){ rcv.step = ''; rcv.open = ''; toast('הקבלה בוטלה, ההזמנה הקודמת חזרה', '', 4000); } else rcErr(js);
+    renderRecv(); load(false); return;
+  }
+  if (a === 'came' || a === 'never'){
+    const [rid, item] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)], p = RC.pending.find(x => x.id === rid && x.item_id === item); if (!p) return;
+    const n = Number(rcv.late[id] != null ? rcv.late[id] : p.ordered - p.arrived);
+    if (a === 'came' && !(Number.isInteger(n) && n >= 1 && n <= MAX_QTY)){ toast('כמות לא תקינה', 'err', 3000); return; }
+    if (a === 'never' && !confirm('לסמן ש"' + p.title + '" כבר לא יגיע?')) return;
+    rcv.lateId = rcv.lateId && rcv.lateId.k === id + a + n ? rcv.lateId : { k: id + a + n, u: uuid() };
+    const js = await rcvAct({ action:'jo_recv_late', uuid: rcv.lateId.u, receipt: rid, item_id: item, decision: a, qty: n }, {}, 'late');
+    if (js && js.ok){ delete rcv.late[id]; delete rcv.got[rid]; rcv.lateId = null; toast(js.decision === 'later' ? 'נשמר, ועוד מחכים לשאר' : 'נשמר', '', 3000); } else rcErr(js);
+    renderRecv(); load(false); return;
+  }
 });
 
 /* ================= CATALOG ================= */
@@ -1426,8 +1562,8 @@ function enqueue(v, qty){
   const job = { uuid: uuid(), ts: Date.now(), person, variant_id: v, qty, att: 0, notBefore: 0 };
   queue.push(job); mine[v] = { qty, uuid: job.uuid }; st[v] = 'saving'; saveQ(); paintCard(v); sync();
 }
-const HARD = /^(BAD_PERSON|BAD_ITEM|NOT_AVAILABLE|BAD_QTY|BAD_NOTE|BAD_TITLE|BAD_SKU|SAFE_TEXT|NOT_YOUR_LINE|CLOSED|NO_SHEET|missing uuid|unknown action|bad )/;   // or1.7: BAD_TITLE/BAD_SKU/SAFE_TEXT too, or one bad name would block the receiving queue for a day
-const HARD_MSG = { BAD_PERSON:'השם שלך לא ברשימה — בחר שם מחדש', BAD_ITEM:'הפריט כבר לא בקטלוג — הכמות לא נשמרה', NOT_AVAILABLE:'הפריט אזל אצל הספק — הכמות לא נשמרה',
+const HARD = /^(BAD_PERSON|BAD_ITEM|NOT_AVAILABLE|BAD_QTY|BAD_NOTE|BAD_TITLE|BAD_SKU|SAFE_TEXT|NOT_YOUR_LINE|CLOSED|RECEIVED|NO_SHEET|missing uuid|unknown action|bad )/;   // or1.7: BAD_TITLE/BAD_SKU/SAFE_TEXT too, or one bad name would block the receiving queue for a day
+const HARD_MSG = { RECEIVED:'ההזמנה הזאת כבר התקבלה', BAD_PERSON:'השם שלך לא ברשימה — בחר שם מחדש', BAD_ITEM:'הפריט כבר לא בקטלוג — הכמות לא נשמרה', NOT_AVAILABLE:'הפריט אזל אצל הספק — הכמות לא נשמרה',
   NOT_YOUR_LINE:'הקישור הזה שומר רק את הכמויות שלך — הכמות לא נשמרה', BAD_NOTE:'ההערה לא נשמרה — הכמות לא נשמרה',
   BAD_TITLE:'שם הפריט לא תקין — הספירה לא נשמרה', BAD_SKU:'המק״ט לא תקין — הספירה לא נשמרה', SAFE_TEXT:'יש תו שאי אפשר לשמור — הספירה לא נשמרה',
   BAD_QTY:'כמות לא תקינה — לא נשמרה', CLOSED:'ההזמנה כבר נסגרה — הכמות לא נשמרה', NO_SHEET:'הגיליון עוד לא הוכן — הכמות לא נשמרה', 'bad sup':'הקישור לא מתאים לספק הזה — הכמות לא נשמרה' };
@@ -1534,7 +1670,7 @@ async function load(full){
     // changes once in a while, and asking on every 20 s poll would read a second range for nothing
     const askMin = full || MIN === null;
     if (full) nRecv = 0;   // or1.7: a full read re-reads the counts from the first row
-    const js = await post(Object.assign({ action:'jo_load', since: nLines, catStamp: cat ? cat.stamp : '', rates: 1, ratesStamp: RATES ? RATES.stamp : '', recv: 1, recvSince: nRecv }, askMin ? { min: 1 } : {}), 60000);
+    const js = await post(Object.assign({ action:'jo_load', since: nLines, catStamp: cat ? cat.stamp : '', rates: 1, ratesStamp: RATES ? RATES.stamp : '', recv: 1, recvSince: nRecv, receipts: 1, receiptsStamp: RC.stamp }, askMin ? { min: 1 } : {}), 60000);
     if (js && js.ok){
       sheetMissing = false; netDown = false;
       if (js.catalog && js.catalog.rows){   // the settings come with the catalog (same stamp semantics); both are cached together
@@ -1545,7 +1681,7 @@ async function load(full){
       // (joMarkStrip_). The free note is offered only when we have heard it, so neither side has to be rolled back in
       // a remembered order and a half-finished deploy cannot put a note on the wire. undefined = a backend that does
       // not know the field, so the answer is no (the or1.4 `rates` reading).
-      CAPS = (js.caps && typeof js.caps === 'object') ? { mark_strip: js.caps.mark_strip === true } : {};
+      CAPS = (js.caps && typeof js.caps === 'object') ? { mark_strip: js.caps.mark_strip === true, receipts: js.caps.receipts === true } : {};
       // or1.4: undefined = a backend without rates (drop any cached); null = ours is current; a block = new rates (an empty one: none)
       if (js.rates === undefined){ if (RATES){ RATES = null; ratesChanged = true; } }
       else if (js.rates){ setRates(js.rates); ratesChanged = true; }   // in memory only (review 02/11): never saveLS
@@ -1556,8 +1692,9 @@ async function load(full){
       if (JSON.stringify(pl) !== JSON.stringify(people)){ people = pl; structural = true; }
       const s = js.state || {}; const ns = { open: s.open !== false, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') };
       if (JSON.stringify(ns) !== JSON.stringify(state)){ state = ns; structural = true; }
-      const r = setRecv(js.recv);   // or1.7 (B-CAT-27): the counts, merged like the ledger; 'again' = this page is behind, read it whole
-      if (r === 'again') nRecv = 0; else if (r && view === 'recv') structural = true;
+      if (js.receipts && setReceipts(js.receipts, js.recv)){ if (view === 'recv') structural = true; }   // or1.25: before the counts, it says which of them are of earlier orders
+      const r = nRecv === -1 ? 'again' : setRecv(js.recv);   // or1.7 (B-CAT-27): the counts, merged like the ledger; 'again' = this page is behind, read it whole
+      if (r === 'again'){ if (nRecv === -1) loadAgain = true; nRecv = 0; } else if (r && view === 'recv') structural = true;
       const L = js.lines || { from: 0, rows: [] };
       const from = Number(L.from) || 0, rows = L.rows || [];
       const res = mergeLines(from, rows);
@@ -1588,7 +1725,7 @@ async function load(full){
   }
 }
 /** people, state and the ledger as this phone has them, for the next open (drawn at once, before the first jo_load) */
-function saveMeta(){ saveLS(LS.meta, { people, state, nLines, lines: [...lines].map(([k, l]) => [k, { qty: l.qty, ord: l.ord, shop: l.shop, sku: l.sku || '' }]) }); }
+function saveMeta(){ saveLS(LS.meta, { people, state, caps: CAPS, nLines, lines: [...lines].map(([k, l]) => [k, { qty: l.qty, ord: l.ord, shop: l.shop, sku: l.sku || '' }]) }); }
 setInterval(()=>{ if (!document.hidden && keyed()) load(false); }, POLL_MS);
 document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && keyed()){ load(false); sync(); rsync(); } });
 window.addEventListener('focus', ()=>{ if (keyed() && Date.now() - lastOk > 5000) load(false); });
@@ -1653,7 +1790,7 @@ function renderTabs(){
 }
 function renderBanners(){
   const b = [];
-  if (!state.open) b.push('<div class="banner red"><b>ההזמנה נסגרה ב-' + esc(ddmm(state.closed_at)) + ' ' + esc(hhmm(state.closed_at)) + '</b>. אי אפשר לשנות כמויות; הסיכום עדיין עובד.</div>');
+  if (!state.open) b.push('<div class="banner red"><b>ההזמנה נסגרה ב-' + esc(ddmm(state.closed_at)) + ' ' + esc(hhmm(state.closed_at)) + '</b>. ' + (CAPS.receipts ? 'אי אפשר לשנות כמויות. כשהסחורה מגיעה סופרים בלשונית "קבלה", ובסוף לוחצים "קבלה הושלמה" ונפתחת הזמנה חדשה.' : 'אי אפשר לשנות כמויות; הסיכום עדיין עובד.') + '</div>');
   if (sheetMissing) b.push('<div class="banner amber">הגיליון של ההזמנה עוד לא הוכן. נסה שוב מאוחר יותר.</div>');
   else if (cat && cat.bad) b.push('<div class="banner red"><b>הקטלוג שהתקבל לא בפורמט המוכר.</b> אי אפשר לרשום כמויות עד שהוא יתוקן.</div>');
   else if (cat && !cat.rows.length) b.push('<div class="banner amber">הקטלוג עוד לא נטען. נסה שוב מאוחר יותר.</div>');
@@ -2598,7 +2735,7 @@ async function setOpen(open){
   if (!confirm(msg)) return;
   const btn = $(open ? 'openBtn' : 'closeBtn'); if (btn) btn.disabled = true;
   try{ const js = await post({ action: open ? 'jo_open' : 'jo_close', uuid: uuid() }, 60000);
-    if (js && js.ok){ const s = js.state || {}; state = { open: s.open !== false, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') }; toast(open ? 'ההזמנה נפתחה מחדש' : 'ההזמנה נסגרה'); render(); load(false); }
+    if (js && js.ok){ const s = js.state || {}; state = { open: s.open !== false, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') }; toast(state.open === open ? (open ? 'ההזמנה נפתחה מחדש' : 'ההזמנה נסגרה') : 'הקבלה הקודמת הושלמה, וההזמנה החדשה פתוחה'); render(); load(false); }
     else { toast(js && js.error === 'NOT_ADMIN' ? 'רק המנהל סוגר את ההזמנה' : 'לא הצלחתי: ' + (js && js.error || '?'), 'err', 5000); if (btn) btn.disabled = false; } }
   catch(e){ toast('אין חיבור — נסה שוב', 'err'); if (btn) btn.disabled = false; }
 }
@@ -2731,6 +2868,7 @@ async function start(){
   loadF(); validateF();
   queue = loadLS(LS.queue, []).filter(j => j && j.uuid && j.variant_id); seedMine(); badge();
   const m = loadLS(LS.meta, null);
+  if (m && m.caps && typeof m.caps === 'object') CAPS = { mark_strip: false, receipts: m.caps.receipts === true };   // or1.25: a page opened with no signal knows which order its counts are of (a free note still waits to hear it from the backend)
   if (m && m.people){
     people = m.people; state = m.state || state;
     if (Array.isArray(m.lines)){   // the ledger as this phone last saw it: drawn at once (steppers closed until the first jo_load answers), then replaced
