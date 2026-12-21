@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#16262e">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>FREAK ניהול</title>
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="manifest" href="./manage.webmanifest">
+<link rel="stylesheet" href="./manage.css">
+</head>
+<body>
+<header id="top"><div>
+  <h1>ניהול</h1>
+  <span id="when"></span>
+  <button id="refresh" type="button">לרענן</button>
+</div></header>
+<main>
+  <div id="msg" role="status" hidden></div>
+  <div id="screen"></div>
+</main>
+<div id="bar"><button id="give" type="button" hidden>לתת משימה</button></div>
+
+<dialog id="giveBox" aria-labelledby="gH"><form id="giveForm" novalidate>
+  <h2 id="gH">לתת משימה</h2>
+  <label for="gText">מה לעשות</label>
+  <textarea id="gText" rows="3" maxlength="120"></textarea>
+  <label for="gTo">למי</label>
+  <select id="gTo"></select>
+  <label for="gDue">עד מתי</label>
+  <select id="gDue"><option value="today">היום</option><option value="tomorrow">מחר</option><option value="date">תאריך אחר</option><option value="none">בלי תאריך</option></select>
+  <input id="gDate" type="date" aria-label="תאריך" hidden>
+  <p class="err" id="gErr" role="alert"></p>
+  <div class="acts"><button type="submit">לשלוח</button><button type="button" class="quiet" data-close>לסגור</button></div>
+</form></dialog>
+
+<dialog id="targetBox" aria-labelledby="tH"><form id="targetForm" novalidate>
+  <h2 id="tH">היעד החודשי</h2>
+  <p class="dim">הסכום המינימלי לכל חודש, מכל ההכנסות יחד. המנהלים רואים אותו ולא יכולים לשנות.</p>
+  <label for="tYear">לשנת</label>
+  <select id="tYear"></select>
+  <label for="tAmount">סכום בשקלים</label>
+  <input id="tAmount" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
+  <p class="err" id="tErr" role="alert"></p>
+  <div class="acts"><button type="submit" id="tSave">לשמור</button><button type="button" class="quiet" data-close>לסגור</button></div>
+</form></dialog>
+<noscript>המסך צריך JavaScript.</noscript>
+<script src="./manage-logic.js"></script>
+<script src="./manage-page.js"></script>
+</body>
+</html>

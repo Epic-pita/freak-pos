@@ -1,0 +1,258 @@
+/* FREAK management: the page around manage-logic.js (mp0.1, 21/12/2026). It asks, keeps and sends; every word of the screen is made in the logic file.
+ * Ways in, as the control board's page: the personal code this browser already holds, or the session of FREAK צוות (a fresh five-minute pass for every
+ * request, in the body of a POST, then forgotten). Tasks, names and calendars come from the schedule's web app with the schedule key this browser
+ * already keeps (same site; read here, never written, logged or put in an address).
+ * Kept on the phone: the last view, for opening with no signal, under a short hash of whose it is; and presses the schedule has not answered yet, each
+ * with its own tap id, so a lost answer or a double tap is one task. ?api=test asks the TEST copies. */
+(function () {
+  'use strict';
+  var L = window.FreakManage, TEST = /[?&]api=test(&|$)/.test(location.search), G = 'https://script.google.com/macros/s/';
+  var API = G + (TEST ? 'AKfycbz1aUaR698bq3Y2y2WhX1ng77i9BYrTBIP1ahDpNezYXqYPGJect3T64HOgB85FXytW' : 'AKfycbxUnoCfolEzKVkRRD2X3iBxc1BKUc29vn-f_rfxCN3M0POOv_tY34iJFrXAHjLwFAWiuQ') + '/exec';
+  var APP_API = G + (TEST ? 'AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw' : 'AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA') + '/exec';
+  var SCHED_API = G + 'AKfycbyBpSBlk-Z8R3cU4g9ADhW1JxRz0RG1c6CqEiOBTVD0_Ud27UWEE3s9tEoDpmeFMJznuw/exec';
+  var APP_PAGE = 'https://epic-pita.github.io/freak-app/' + (TEST ? 't1/' : ''), IN = [APP_PAGE, 'ל-FREAK צוות'];
+  var KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', SCHED_KEY = 'freak_schedule_key', VIEW = TEST ? 'freak_manage_view_t' : 'freak_manage_view', OUT = 'freak_manage_out';
+  var MIN = 60000, REFRESH = 5 * MIN, BOARD_MS = 15 * MIN, WEEK_MS = 30 * MIN;
+  var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg');
+  var S = { now: Date.now(), today: '', srv: null, srvErr: '', tasks: null, board: null, weeks: {}, weekErr: '', me: null, clock: null, schedKey: false, outbox: [], pending: {}, ui: { open: {} } };
+  var busy = {}, opened = false, keyRefused = false, sending = false, closed = false;
+
+  // ---------- this browser's storage ----------
+  function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function put(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function json(k) { try { return JSON.parse(get(k) || 'null'); } catch (e) { return null; } }
+  function appSid() { var s = json(SID); return typeof s === 'string' && /^[A-Za-z0-9_-]{40,64}$/.test(s) ? s : ''; }
+  function ownKey() { return keyRefused ? '' : get(KEY); }
+  function schedKey() { var k = get(SCHED_KEY); return /^[0-9a-fA-F]{32}$/.test(k) ? k : ''; }
+  function meTag() { return L.tag(appSid() || get(KEY)); }
+  function saveView() {
+    if (S.srv && meTag()) put(VIEW, JSON.stringify({ v: 1, who: meTag(), sched: L.tag(schedKey()), srv: S.srv, tasks: S.tasks, board: S.board, weeks: S.weeks }));
+  }
+  function loadView() {
+    var o = json(VIEW);
+    if (!o || o.v !== 1 || !o.who || o.who !== meTag()) return;
+    S.srv = o.srv || null;
+    if (o.sched && o.sched === L.tag(schedKey())) { S.tasks = o.tasks || null; S.board = o.board || null; S.weeks = o.weeks || {}; }
+  }
+
+  // ---------- drawing ----------
+  function draw() {
+    if (closed) return;
+    S.now = Date.now(); S.today = L.wall(S.now).iso; S.schedKey = !!schedKey(); S.pending = {};
+    S.outbox.forEach(function (o) { if (o.action === 'taskSet') S.pending[o.params.taskId] = { tapId: o.tapId, word: o.params.state, wait: o.wait, refused: o.refused }; });
+    var y = window.scrollY, f = document.activeElement, act = f && host.contains(f) ? f.closest('[data-act],summary') : null, sel = '';
+    if (act) sel = act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + act.dataset.id + '"]' : '') : '[data-row="' + act.parentNode.dataset.row + '"]>summary';
+    try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא הצליח להצטייר. לרענן את הדף.'); return; }
+    if (sel) { var again = host.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
+    window.scrollTo(0, y);
+    $('when').textContent = 'יום ' + L.LET[L.dow(S.today)] + ' ' + L.dm(S.today) + (S.srv ? ', עודכן ' + L.whenAt(S.srv.at, S.now) : '');
+    $('give').hidden = !S.schedKey;
+    $('refresh').disabled = !!busy.srv;
+  }
+  function say(text, link) {
+    msg.textContent = text || '';
+    if (text && link) { msg.appendChild(document.createTextNode(' ')); var a = document.createElement('a'); a.href = link[0]; a.textContent = link[1]; msg.appendChild(a); }
+    msg.hidden = !text; msg.className = /^✓/.test(text || '') ? 'ok' : '';
+  }
+  function shut(text) {                             // no right, or not signed in: nothing of the shop stays on the screen or on the phone
+    closed = true; put(VIEW, null); S.srv = S.tasks = S.board = S.me = null; S.weeks = {};
+    host.textContent = ''; $('give').hidden = $('refresh').hidden = true; $('when').textContent = ''; say(text, IN);
+  }
+
+  // ---------- asking ----------
+  function send(url, body, ms) {
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms);
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: c.signal }).then(function (r) { return r.json(); })
+      .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); throw e; });
+  }
+  /** Google sometimes hands a POST over as a bare GET (the server never saw the body): the same request again, a few times */
+  function ask(url, body, ms, n) { return send(url, body, ms).then(function (j) { return j && (j.error === 'GET_NOT_POST' || j.code === 'GET_NOT_POST') && (n || 0) < 3 ? ask(url, body, ms, (n || 0) + 1) : j; }); }
+  function plus(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b || {}) o[k] = b[k]; return o; }
+  /** one request to the management server by whichever way in this browser has */
+  function server(body) {
+    var k = ownKey(), sid = appSid();
+    if (k) return ask(API, plus(body, { k: k }), 60000).then(function (j) {
+      if (j && (j.error === 'BAD_KEY' || j.error === 'NOT_ALLOWED') && sid) { keyRefused = true; return server(body); }   // a code of another kind: the app's sign-in decides
+      return j;
+    });
+    if (!sid) return Promise.resolve({ ok: false, error: 'SIGNED_OUT' });
+    return ask(APP_API, { a: 'pass', sid: sid, aud: 'freak-board' }, 30000).then(function (p) {
+      if (p && p.ok === true && typeof p.pass === 'string') return ask(API, plus(body, { p: p.pass }), 60000);
+      var c = p && p.code;
+      return { ok: false, error: c === 'signed_out' || c === 'not_active' ? 'SIGNED_OUT' : c === 'not_allowed' ? 'NOT_ALLOWED' : 'NO_APP' };
+    });
+  }
+  function sched(action, body) { return ask(SCHED_API, plus(body, { action: action, k: schedKey() }), 90000); }
+  function once(name, f) {                          // one request of a kind at a time
+    if (busy[name] || closed) return Promise.resolve();
+    busy[name] = true;
+    var end = function () { busy[name] = false; draw(); };
+    return f().then(end, end);
+  }
+  function down(what) { return navigator.onLine === false ? 'אין קליטה' : what + ' לא ענה'; }
+
+  function loadServer() {
+    return once('srv', function () {
+      return server({ action: 'manage', open: !opened }).then(function (j) {
+        if (j && j.ok) { opened = true; S.srv = L.merge(S.srv, j); if (S.srvErr) say(''); S.srvErr = ''; saveView(); return; }
+        var e = j && j.error;
+        if (e === 'SIGNED_OUT') shut('למסך הניהול נכנסים פעם אחת דרך FREAK צוות עם חשבון הגוגל ואז חוזרים לכאן.');
+        else if (e === 'NOT_ALLOWED') shut('מסך הניהול פתוח רק למנהלים.');
+        else if (e === 'BAD_KEY') shut('הקוד השמור בדפדפן הזה לא התקבל. אפשר להיכנס דרך FREAK צוות.');
+        else lost(e === 'BAD_PASS' || e === 'NO_APP' ? 'הכניסה דרך FREAK צוות לא ענתה' : 'השרת לא ענה');
+      }, function () { lost(down('השרת')); });
+    });
+  }
+  function lost(why) { S.srvErr = why; say(why + '. ' + (S.srv ? 'מוצג המצב מ-' + L.whenAt(S.srv.at, Date.now()) + '.' : 'ננסה שוב בעוד כמה דקות.')); }
+
+  /** a read of the schedule into S[slot] = { data, at, err }: a failure keeps the last data and says why */
+  function fromSchedule(slot, action, body) {
+    var miss = function (why) { var o = S[slot] || {}; S[slot] = { data: o.data || null, at: o.at || 0, err: String(why || down('הסידור')).slice(0, 160) }; };
+    return once(slot, function () {
+      return sched(action, body).then(function (j) { if (j && j.success) S[slot] = { data: j, at: Date.now(), err: '' }; else miss(j && j.error); }, function () { miss(''); }).then(saveView);
+    });
+  }
+  function loadWeeks(n) {                           // one week after the other: each answer reads every calendar of the shop
+    var base = L.sunday(L.wall(Date.now()).iso), p = Promise.resolve(true);
+    Object.keys(S.weeks).forEach(function (k) { if (k < base) delete S.weeks[k]; });
+    return once('weeks', function () {
+      for (var i = 0; i < n; i++) p = p.then(one.bind(null, L.add(base, 7 * i)));
+      return p.then(null, function () { S.weekErr = down('הסידור'); }).then(saveView);
+    });
+    function one(w, go) {
+      if (!go || (S.weeks[w] && Date.now() - S.weeks[w].at < WEEK_MS)) return go;
+      return sched('mgrWeekEvents', { week: w }).then(function (j) {
+        if (!j || !j.success) { S.weekErr = String((j && j.error) || down('הסידור')).slice(0, 160); return false; }
+        S.weekErr = '';
+        S.weeks[w] = { at: Date.now(), data: { warnings: j.warnings || [], days: j.days.map(function (d) {
+          return { iso: d.iso, closed: d.closed, closedWhy: d.closedWhy, events: (d.events || []).map(function (e) { return { title: e.title, time: e.time }; }) }; }) } };
+        draw(); return true;
+      });
+    }
+  }
+  function slim(j) { return { people: j.people || [], nextShift: j.nextShift || '', openerNext: j.openerNext || '', today: j.today, tasks: { given: (j.tasks && j.tasks.given) || [] } }; }
+  function loadMe() {
+    S.meLoading = true; draw();
+    return once('meRead', function () {
+      return sched('tasksMe').then(function (j) { if (j && j.success) S.me = slim(j); else say('המשימות שנתת לא נקראו. לנסות שוב.'); }, function () { say(down('הסידור') + '. לנסות שוב.'); }).then(function () { S.meLoading = false; });
+    });
+  }
+  function loadClock() {
+    S.clockLoading = true; draw();
+    var bad = function () { S.clock = { err: 'השעון לא נקרא. אפשר לנסות שוב אחרי ריענון.' }; };
+    return once('clockRead', function () {
+      return sched('mgrClock').then(function (j) {
+        var l = j && j.success ? j.inNow || (j.clock && j.clock.inNow) : null;
+        if (!l) return bad();
+        S.clock = { names: l.map(function (x) { var t = /(\d{1,2}:\d{2})(?::\d{2})?$/.exec(String(x.start || '')); return { name: x.name, at: t ? t[1] : '' }; }) };
+      }, bad).then(function () { S.clockLoading = false; });
+    });
+  }
+  function loadAll(force) {
+    if (closed) return;
+    loadServer();
+    if (!schedKey()) return;
+    fromSchedule('tasks', 'mgrTasks');
+    if (force || !S.board || S.board.err || Date.now() - S.board.at > BOARD_MS || L.wall(S.board.at).iso !== L.wall(Date.now()).iso) fromSchedule('board', 'weekBoard', { view: 'staff' });
+    loadWeeks(2);
+  }
+
+  // ---------- presses (the outbox) ----------
+  function outTag() { return L.tag(schedKey()); }
+  function outRead() { var o = json(OUT); return o && Array.isArray(o.items) ? o.items : []; }
+  /** this person's presses from the phone; another person's stay there until that person is back */
+  function outLoad() { S.outbox = outRead().filter(function (i) { return i && i.who === outTag(); }); S.outbox.forEach(function (i) { if (!i.refused) i.wait = true; }); }
+  function outSave() { var all = outRead().filter(function (i) { return i && i.who !== outTag(); }).concat(S.outbox); return put(OUT, all.length ? JSON.stringify({ items: all }) : null); }
+  function tapId() { try { return crypto.randomUUID(); } catch (e) { return Date.now() + '-' + String(Math.random()).slice(2, 14); } }
+  function press(action, params) {
+    var w = L.wall(Date.now());
+    S.outbox.push({ who: outTag(), tapId: tapId(), action: action, params: params, deviceAt: w.iso + ' ' + w.hm });
+    if (!outSave()) say('הטלפון לא שומר נתונים של האתר. לא לסגור את המסך עד שהמשימה נשמרת.');
+    draw(); flush();
+  }
+  function drop(id) { S.outbox = S.outbox.filter(function (o) { return o.tapId !== id; }); outSave(); }
+  function flush() {
+    var o = S.outbox.filter(function (x) { return !x.refused; })[0];
+    if (sending || closed || !o || !schedKey()) return;
+    sending = true;
+    sched(o.action, plus(o.params, { tapId: o.tapId, deviceAt: o.deviceAt })).then(function (j) {
+      sending = false;
+      if (j && j.success) {
+        drop(o.tapId); S.me = slim(j); say(j.dup || !j.message ? '✓ נשמר' : String(j.message)); setTimeout(function () { if (/^✓/.test(msg.textContent)) say(''); }, 6000);
+        draw(); fromSchedule('tasks', 'mgrTasks'); flush(); return;
+      }
+      if (j && !j.retry && typeof j.error === 'string') o.refused = j.error.slice(0, 200); else o.wait = true;   // the schedule's own refusal is said on the line
+      outSave(); draw(); if (o.refused) flush();
+    }, function () { sending = false; o.wait = true; outSave(); draw(); });
+  }
+
+  // ---------- the two forms ----------
+  function opt(sel, v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
+  function people(to) {
+    var sel = $('gTo'), by = {}; sel.textContent = ''; sel.disabled = !S.me;
+    if (!S.me) { opt(sel, '', 'הרשימה נטענת…'); return; }
+    opt(sel, '', 'לבחור');
+    opt(sel, 'next', 'המשמרת הבאה' + (S.me.nextShift ? ' (' + S.me.nextShift + ')' : '')); opt(sel, 'opener', 'מי שפותח' + (S.me.openerNext ? ' (' + S.me.openerNext + ')' : ''));
+    S.me.people.forEach(function (p) { var f = p.name.split(' ')[0]; by[f] = (by[f] || 0) + 1; });
+    S.me.people.forEach(function (p) { var f = p.name.split(' ')[0]; opt(sel, p.id, by[f] > 1 ? p.name : f); });
+    if (to) sel.value = to;
+  }
+  function giveOpen(from) {
+    var to = from && from.params.to;
+    $('gErr').textContent = ''; $('gText').value = from ? from.params.text : ''; $('gDue').value = 'today'; $('gDate').hidden = true;
+    people(to); $('giveBox').showModal(); $('gText').focus();
+    if (!S.me) loadMe().then(function () { people(to); if (!S.me) $('gErr').textContent = 'רשימת העובדים לא נטענה. לסגור ולנסות שוב.'; });
+  }
+  function giveSend(e) {
+    e.preventDefault();
+    if (!$('giveBox').open) return;                  // the second tap of a double tap
+    var text = $('gText').value.replace(/\s+/g, ' ').trim(), to = $('gTo').value, due = $('gDue').value, today = (S.me && S.me.today) || S.today;
+    var bad = text.length < 2 ? 'לכתוב מה המשימה.' : !to ? 'לבחור למי.' : due === 'date' && !$('gDate').value ? 'לבחור תאריך.' : '';
+    if (bad) { $('gErr').textContent = bad; return; }
+    $('giveBox').close(); S.ui.open.tasks = true;
+    press('taskAdd', { text: text, to: to, due: due === 'today' ? today : due === 'tomorrow' ? L.add(today, 1) : due === 'date' ? $('gDate').value : '' });
+  }
+  function targetOpen() {
+    var t = S.srv.month.target, y = S.srv.year, sel = $('tYear'); sel.textContent = ''; opt(sel, y, y); opt(sel, y + 1, y + 1);
+    $('tErr').textContent = ''; $('tAmount').value = t && t.amount ? t.amount : ''; $('targetBox').showModal(); $('tAmount').focus();
+  }
+  function targetSend(e) {
+    e.preventDefault();
+    var a = L.amount($('tAmount').value), y = +$('tYear').value, err = $('tErr');
+    if (a === null) { err.textContent = 'סכום שלם בשקלים, לפחות 1,000.'; return; }
+    $('tSave').disabled = true; err.textContent = 'נשמר…';
+    server({ action: 'manage_target', year: y, amount: a }).then(function (j) {
+      $('tSave').disabled = false;
+      if (!j || !j.ok) { err.textContent = 'היעד לא נשמר. לנסות שוב.'; return; }
+      if (S.srv && y === S.srv.year) S.srv.month.target = j.target;
+      saveView(); $('targetBox').close(); say('✓ היעד ל-' + y + ' נשמר'); draw();
+    }, function () { $('tSave').disabled = false; err.textContent = 'אין תשובה מהשרת. אפשר ללחוץ שוב, זה לא יישמר פעמיים.'; });
+  }
+
+  // ---------- taps ----------
+  host.addEventListener('toggle', function (e) { var r = e.target.dataset && e.target.dataset.row; if (r) S.ui.open[r] = e.target.open; }, true);
+  host.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]'); if (!b) return;
+    var a = b.dataset.act, id = b.dataset.id, word = { done: 'בוצע', skip: 'לא צריך', cancel: 'בוטל' }[a];
+    if (word) { if (!S.pending[id]) press('taskSet', { taskId: id, state: word }); }
+    else if (a === 'target') targetOpen();
+    else if (a === 'mine') loadMe();
+    else if (a === 'clock') loadClock();
+    else if (a === 'weeks') { S.weeksLoading = true; draw(); loadWeeks(6).then(function () { S.weeksLoading = false; draw(); }); }
+    else if (a === 'drop') { drop(id); draw(); }
+    else if (a === 'fix') { var o = S.outbox.filter(function (x) { return x.tapId === id; })[0]; drop(id); draw(); giveOpen(o); }
+  });
+  $('give').addEventListener('click', function () { giveOpen(null); });
+  $('giveForm').addEventListener('submit', giveSend);
+  $('targetForm').addEventListener('submit', targetSend);
+  $('gDue').addEventListener('change', function () { $('gDate').hidden = this.value !== 'date'; $('gDate').min = S.today; });
+  $('refresh').addEventListener('click', function () { S.clock = null; Object.keys(S.weeks).forEach(function (k) { S.weeks[k].at = 0; }); loadAll(true); flush(); draw(); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
+
+  loadView(); outLoad(); draw();
+  loadAll(false); flush();
+  setInterval(function () { if (!document.hidden) loadAll(false); }, REFRESH);
+  setInterval(flush, MIN);
+  window.addEventListener('online', function () { loadAll(false); flush(); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - ((S.srv && S.srv.at) || 0) > MIN) { loadAll(false); flush(); } });
+})();

@@ -1,0 +1,380 @@
+/* FREAK management: what the one management screen says (mg0.1, 21/12/2026).
+ * Pure: the answers in, HTML text out. No network, no storage, no console; no person's name and no figure of the shop lives in this public file.
+ * Every text that came from outside goes through esc(). A tap is a data-act attribute, never an inline script.
+ * Works in a browser (window.FreakManage) and in node (the tests). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.FreakManage = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var VERSION = 'mg0.1', LET = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+  var BOXES = ['month', 'coming', 'team', 'wait', 'doors', 'owner'], AHEAD = 35;
+  var SCHEDULE = 'https://epic-pita.github.io/freak-schedule/';
+
+  // ---------- words and days ----------
+  function str(v) { return v === null || v === undefined ? '' : String(v); }
+  function esc(s) { return str(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function ltr(s) { return '<bdi dir="ltr">' + esc(s) + '</bdi>'; }
+  function ils(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return '—';
+    return ltr((n < 0 ? '-' : '') + '₪' + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+  }
+  function count(n, one, many) { return n === 1 ? one : n + ' ' + many; }
+  function utc(iso) { return Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)); }
+  function add(iso, n) { return new Date(utc(iso) + n * 86400000).toISOString().slice(0, 10); }
+  function dow(iso) { return new Date(utc(iso)).getUTCDay(); }
+  function gap(a, b) { return Math.round((utc(b) - utc(a)) / 86400000); }
+  function dm(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); }
+  function sunday(iso) { return add(iso, -dow(iso)); }
+  function first(n) { return str(n).trim().split(/\s+/)[0]; }
+  function minOf(hm) { var m = /^(\d{1,2}):(\d{2})$/.exec(str(hm)); return m ? +m[1] * 60 + +m[2] : null; }
+  /** a moment in Israel → { iso, hm, min } */
+  function wall(ms) {
+    var p = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+      .formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+    var h = p.hour === '24' ? '00' : p.hour;
+    return { iso: p.year + '-' + p.month + '-' + p.day, hm: h + ':' + p.minute, min: +h * 60 + +p.minute };
+  }
+  function whenAt(ms, now) { if (!ms) return ''; var a = wall(ms), n = wall(now); return a.iso === n.iso ? a.hm : dm(a.iso) + ' ' + a.hm; }
+  function far(from, iso) { var g = gap(from, iso); return g === 0 ? 'היום' : g === 1 ? 'מחר' : g === 2 ? 'מחרתיים' : 'עוד ' + g + ' ימים'; }
+
+  // ---------- the answers ----------
+  /** a new server answer over the last one: a box that failed keeps its last good content, with the reason (stale). Another view (role) keeps nothing. */
+  function merge(old, ans) {
+    var out = {}, k;
+    for (k in ans) if (Object.prototype.hasOwnProperty.call(ans, k)) out[k] = ans[k];
+    if (!old || old.view !== ans.view) return out;
+    BOXES.forEach(function (b) {
+      var n = ans[b], o = old[b];
+      if (n === undefined || !o || o.error) return;
+      if (n && n.error) out[b] = keep(o, n.error);
+      else if (b === 'month' && n && n.n > 0 && n.cur === null && typeof o.cur === 'number' && o.ym === n.ym) out[b] = keep(o, n.missing.join(', '));
+    });
+    return out;
+  }
+  function keep(o, why) { var c = JSON.parse(JSON.stringify(o)); c.stale = why; return c; }
+
+  // ---------- the schedule's week, as the staff see it (weekBoard) ----------
+  /** the row's own label → where its people are. Only the shop's shifts are "in the shop"; a row this file does not know keeps its own name. */
+  function placeOf(label) {
+    var s = str(label).trim();
+    if (/^משמרת אירוע/.test(s) || /^אירועים\s*\//.test(s)) return 'event';
+    if (/^משמרת (בוקר|אמצע|סגירה)/.test(s)) return 'shop';
+    if (/^משמרת משרד/.test(s)) return 'office';
+    if (/^הכשרה|התלמדות/.test(s)) return 'train';
+    if (/^חוגים/.test(s)) return 'club';
+    if (/^חופשות/.test(s)) return 'away';
+    if (/^זמנים בהם/.test(s)) return 'manager';
+    if (/^אירועים היום|^השקות/.test(s)) return 'info';
+    return 'other';
+  }
+  var HOURS = /(\d{1,2}:\d{2})\s*(?:-\s*(\d{1,2}:\d{2}))?/, NAME = /^[א-תA-Za-z'׳״"\-]+( [א-תA-Za-z'׳״"\-]+){0,3}$/;
+  /** one cell → { title, missing, people: [{ name, ok, from, to }] }. An event cell "title (10:00): name" gives the title apart. What does not look like
+   *  a name stays as it was typed (ok = false): this is a view, not a second reader of the schedule's grammar. */
+  function peopleOf(place, value, label) {
+    var title = '', text = str(value).trim(), t0 = '', base = place === 'shop' || place === 'office' ? HOURS.exec(str(label)) : null;
+    if (/\[דרוש עובד\]/.test(text)) return { title: text.replace(/\s*\[דרוש עובד\]/, '').trim(), missing: true, people: [] };
+    if (place === 'event') {
+      var at = text.lastIndexOf(': ');
+      if (at > 0) {
+        var head = text.slice(0, at), h0 = /\((\d{1,2}:\d{2})[^)]*\)\s*$/.exec(head);
+        t0 = h0 ? h0[1] : ''; title = head.replace(/\([^)]*\)\s*$/, '').replace(/^[^א-תA-Za-z0-9]+/, '').trim(); text = text.slice(at + 2);
+      }
+    }
+    return { title: title, missing: false, people: text.split('|').map(function (x) {
+      var raw = x.trim(), h = HOURS.exec(raw);
+      var name = raw.replace(/\([^)]*\)/g, ' ').replace(HOURS, ' ').replace(/^[^א-תA-Za-z]+|[\s,\-]+$/g, '').replace(/\s+/g, ' '), ok = NAME.test(name);
+      return { name: ok ? name : raw, ok: ok, from: h ? h[1] : t0 || (base ? base[1] : ''), to: h ? h[2] || '' : base ? base[2] || '' : '' };
+    }).filter(function (p) { return p.name; }) };
+  }
+  /** weekBoard's answer + the day → { closed, rows: [{ place, label, value, title, missing, people }] }, or null when the day is not on the board */
+  function boardDay(board, iso) {
+    if (!board || !Array.isArray(board.days)) return null;
+    var d = board.days.filter(function (x) { return str(x.header).indexOf('(' + dm(iso) + ')') >= 0; })[0];
+    if (!d) return null;
+    var rows = (d.entries || []).map(function (e) {
+      var place = placeOf(e.label), p = place === 'info' || place === 'away' ? { title: '', missing: false, people: [] } : peopleOf(place, e.value, e.label);
+      return { place: place, label: str(e.label).split(' - ')[0].trim(), value: str(e.value), title: p.title, missing: p.missing || !!e.unstaffed, people: p.people };
+    });
+    // first names; the whole name only where two people of the day share a first one
+    var by = Object.create(null);
+    rows.forEach(function (r) { r.people.forEach(function (p) { if (p.ok) { var f = first(p.name); (by[f] = by[f] || Object.create(null))[p.name] = true; } }); });
+    rows.forEach(function (r) { r.people.forEach(function (p) { p.first = p.ok && Object.keys(by[first(p.name)]).length === 1 ? first(p.name) : p.name; }); });
+    return { closed: !!d.closed, rows: rows };
+  }
+
+  // ---------- small pieces ----------
+  function late(s) { return '<span class="late">' + s + '</span>'; }
+  function dim(s) { return s ? '<span class="dim">' + s + '</span>' : ''; }
+  function para(s, cls) { return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + s + '</p>'; }
+  function btn(act, text, o) {
+    o = o || {};
+    return '<button type="button" data-act="' + act + '"' + (o.id ? ' data-id="' + esc(o.id) + '"' : '') + (o.quiet ? ' class="quiet"' : '') + (o.off ? ' disabled' : '') + '>' + text + '</button>';
+  }
+  function list(items) { return items.length ? '<ul>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : ''; }
+  function asOf(at, stale, now) {
+    if (stale) return para(late('לא התעדכן: ' + esc(stale)) + (at ? '. מוצג המצב של ' + ltr(whenAt(at, now)) : ''), 'asof');
+    return at ? para('נכון ל-' + ltr(whenAt(at, now)), 'asof') : '';
+  }
+  function row(id, k, head, body, s) {
+    return '<details class="row" id="r-' + id + '" data-row="' + id + '"' + (s.ui.open[id] ? ' open' : '') + '><summary><span class="k">' + k + '</span><span class="v">' + head +
+      '</span></summary><div class="more">' + body + '</div></details>';
+  }
+  function staleMark(b, s) { return b && b.stale ? '<br>' + late('לא התעדכן מאז ' + ltr(whenAt(b.at, s.now))) : ''; }
+  var WAIT = '<span class="wait">נטען…</span>';
+  function schedLink() { return '<a href="' + SCHEDULE + '">להיכנס לסידור פעם אחת בטלפון הזה</a>'; }
+
+  // ---------- 1. the month ----------
+  function monthHtml(s) {
+    var m = s.srv && s.srv.month;
+    if (!m) return '<section class="month"><h2>החודש</h2>' + para(s.srvErr ? late(esc(s.srvErr)) : WAIT) + '</section>';
+    if (m.error) return '<section class="month"><h2>החודש</h2>' + para(late(esc(m.error))) + '</section>';
+    var t = m.target && !m.target.error ? m.target : null, out = '', today = wall(m.at).iso, next = add(today, 0).slice(0, 7) !== m.ym;
+    var until = !m.through ? '' : !next && gap(m.through, today) === 1 && today === s.today ? 'עד אתמול' : 'עד ' + ltr(dm(m.through));
+    out += '<h2>' + esc(m.name) + ' ' + until + ', כל ההכנסות</h2>';
+    if (m.cur === null) out += para(m.n === 0 && !m.late ? esc(m.name) + ' מתחיל היום. המספר הראשון יופיע מחר.' : late(esc(m.late || 'לא נקרא כרגע: ' + m.missing.join(', '))));
+    else {
+      var pass = Math.round(m.n / m.days * 100);
+      out += para(ils(m.cur), 'big');
+      if (m.partial) out += para(late('חלקי, בלי ' + esc(m.missing.join(' ובלי '))) + '. לכן אין השוואה ליעד.');
+      else if (t) {
+        var pc = Math.round(m.cur / t.amount * 100);
+        out += '<div class="bar" role="img" aria-label="' + pc + ' אחוז מהיעד, עברו ' + pass + ' אחוז מהחודש"><i style="width:' + Math.min(100, pc) + '%"></i><u style="right:' + pass + '%"></u></div>' +
+          para((m.cur >= t.amount ? 'הגענו ליעד: ' : '') + pc + '% מהיעד. עברו ' + pass + '% מהחודש');
+      } else out += para(m.target && m.target.error ? late(esc(m.target.error)) : 'לא נקבע יעד ל-' + ltr(m.ym.slice(0, 4)));
+      if (typeof m.prev === 'number') {
+        var df = m.prev > 0 ? Math.round((m.cur / m.prev - 1) * 100) : null;
+        out += para((m.prevAll ? 'כל ' + esc(m.prevName) + ' (' + m.prevN + ' ימים)' : esc(m.prevName) + (m.n === 1 ? ' ביום הראשון' : ' באותם ' + m.n + ' ימים')) + ': ' + ils(m.prev) +
+          (df === null ? '' : df === 0 ? ', כמעט אותו דבר' : ', עכשיו ' + Math.abs(df) + '% ' + (df > 0 ? 'יותר' : 'פחות')), 'dim');
+      }
+      if (m.stale) out += para(late('לא התעדכן מאז ' + ltr(whenAt(m.at, s.now))));
+    }
+    var td = m.today || {}, day = [], d = '';
+    if (typeof td.till === 'number') day.push('קופה ' + ils(td.till) + ' (' + count(td.tillN, 'מכירה אחת', 'מכירות') + (td.at ? ', עד ' + ltr(whenAt(td.at, m.at)) : '') + ')');
+    if (td.site) day.push('אתר ' + ils(td.site));
+    if (td.stall) day.push('אשראי בדוכן ' + ils(td.stall));
+    if (today === s.today) d += para(day.length ? 'היום: ' + day.join(', ') : 'עוד אין מכירות של היום בגיליון');
+    if (m.n > 0) d += '<table><thead><tr><th scope="col">מאיפה</th><th scope="col">' + esc(m.name) + '</th><th scope="col">' + esc(m.prevName) + '</th></tr></thead><tbody>' + m.channels.map(function (c) {
+      return '<tr><th scope="row">' + esc(c.name) + '</th>' + (c.error ? '<td colspan="2">' + late(esc(c.error)) + '</td>' : '<td>' + ils(c.cur) + '</td><td>' + ils(c.prev) + '</td>') + '</tr>'; }).join('') + '</tbody></table>';
+    if (m.tillTo) d += para(late('המכירה האחרונה שהגיעה לגיליון היא מ-' + ltr(whenAt(m.tillTo, s.now))));
+    d += para('הסכומים כוללים מע״מ. ימי הכיף והחוגים משולמים בקופה או באתר ולכן הם כבר בפנים.', 'dim');
+    if (t) d += para('היעד לכל חודש ב-' + ltr(t.year) + ': ' + ils(t.amount));
+    if (s.srv.canTarget === true) d += btn('target', t ? 'לשנות את היעד' : 'לקבוע יעד');
+    d += asOf(m.at, m.stale, s.now);
+    return '<section class="month">' + out + '<details data-row="month"' + (s.ui.open.month ? ' open' : '') + '><summary class="link">פירוט</summary><div class="more">' + d + '</div></details></section>';
+  }
+
+  // ---------- 2. what is coming, and what is on today ----------
+  /** the shop's calendars (the schedule's week answers) and the two activity dashboards → one list by day. A one-shot or a camp that is in both is one line. */
+  function dates(s, from, to) {
+    var out = [], w = s.weeks || {}, c = (s.srv && s.srv.coming) || {};
+    Object.keys(w).forEach(function (k) {
+      ((w[k].data && w[k].data.days) || []).forEach(function (d) {
+        if (d.iso < from || d.iso > to) return;
+        if (d.closed) out.push({ day: d.iso, title: 'סגור' + (d.closedWhy ? ': ' + str(d.closedWhy) : ''), src: 'cal', closed: true });
+        (d.events || []).forEach(function (e) { out.push({ day: d.iso, title: str(e.title), time: /^\d{1,2}:\d{2}/.test(str(e.time)) ? str(e.time).slice(0, 5) : '', src: 'cal' }); });
+      });
+    });
+    (c.items || []).concat(c.next ? [c.next] : []).forEach(function (i) {
+      var end = i.to || i.day;
+      if (end < from || i.day > to) return;
+      var re = i.kind === 'camp' ? /כיף|קייטנ/ : /שוט|shot/i, flag = i.noGuide ? 'אין מנחה' : i.over ? count(i.over, 'יום אחד מעל התפוסה', 'ימים מעל התפוסה') : '';
+      var twins = out.filter(function (o) { return o.src === 'cal' && o.day >= i.day && o.day <= end && re.test(o.title); });
+      if (twins.length) { twins[0].flag = flag; twins[0].n = i.n; return; }
+      out.push({ day: i.day < from ? from : i.day, to: i.to, title: i.title, flag: flag, n: i.n, src: i.kind });
+    });
+    return out.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : (a.time || '~') < (b.time || '~') ? -1 : (a.time || '~') > (b.time || '~') ? 1 : 0; });
+  }
+  function eventLine(e, full) {
+    return (full ? '<b>' + LET[dow(e.day)] + ' ' + ltr(dm(e.day)) + '</b> ' : '') + esc(e.title) + (e.time ? ' ' + ltr(e.time) : '') + (e.to && e.to !== e.day ? ' עד ' + ltr(dm(e.to)) : '') +
+      (typeof e.n === 'number' ? ', ' + count(e.n, 'כרטיס אחד', 'כרטיסים') : '') + (e.flag ? ', ' + late(esc(e.flag)) : '');
+  }
+  function comingHtml(s) {
+    var today = s.today, c = s.srv && s.srv.coming, all = dates(s, add(today, 1), add(today, AHEAD)), weeks = Object.keys(s.weeks || {}).filter(function (k) { return s.weeks[k].data; }).sort();
+    var any = c || weeks.length, notes = '', a = all[0], b = all[1], head;
+    if (!any) head = s.srvErr ? late(esc(s.srvErr)) : WAIT;
+    else if (!a) head = 'אין תאריכים ברשימות שנקראו';
+    else head = '<b>' + esc(a.title) + '</b> ' + (gap(today, a.day) < 3 ? far(today, a.day) : 'ביום ' + LET[dow(a.day)] + ' ' + ltr(dm(a.day)) + ', ' + far(today, a.day)) + (a.flag ? ', ' + late(esc(a.flag)) : '') +
+      (b ? '<br>' + dim(esc(b.title) + ' ' + ltr(dm(b.day)) + (b.flag ? ', ' + late(esc(b.flag)) : '') + (all.length > 2 ? ' ועוד ' + (all.length - 2) : '')) : '');
+    if (c && !c.stale && (c.error || c.missing.length)) { notes += para(late('לא נקרא: ' + esc(c.error || c.missing.join(', ')))); head += '<br>' + late('חלק מהרשימות לא נקראו'); }
+    if (!s.schedKey) notes += para('כדי לראות גם את יומני החנות צריך ' + schedLink() + '.');
+    else if (s.weekErr) notes += para(late('היומנים של החנות לא נקראו: ' + esc(s.weekErr)));
+    else if (!weeks.length) notes += para('היומנים של החנות נטענים…', 'dim');
+    weeks.forEach(function (k) { (s.weeks[k].data.warnings || []).slice(0, 2).forEach(function (w) { notes += para(late(esc(w))); }); });
+    if (weeks.length) notes += para('היומנים נקראו עד ' + ltr(dm(add(weeks[weeks.length - 1], 5))) + '. אירועים של שבת לא מופיעים בהם.', 'dim');
+    var body = list(all.map(function (e) { return eventLine(e, true); }));
+    if (s.schedKey && weeks.length && weeks.length < 6) body += btn('weeks', s.weeksLoading ? 'נטען…' : 'להביא את כל החודש', { off: s.weeksLoading });
+    return row('coming', 'מתקרב', head, body + notes + (c ? asOf(c.at, c.stale, s.now) : ''), s);
+  }
+  function todayHtml(s) {
+    var ev = dates(s, s.today, s.today), t = s.srv && s.srv.team, body = '', d = s.board && s.board.data ? boardDay(s.board.data, s.today) : null;
+    var clubs = t && !t.error && !t.stale ? t.rows.filter(function (r) { return r.place === 'club' && !r.missing; }) : [];
+    var from = clubs.map(function (c) { return c.from; }).filter(Boolean).sort()[0], bits = ev.map(function (e) { return eventLine(e, false); });
+    // with no calendar line, the day's own note in the week board says what is on
+    if (!ev.length && d) d.rows.forEach(function (r) { if (r.place === 'info') r.value.split('\n').forEach(function (l) { var x = l.split('←')[0].trim(); if (x) bits.push(esc(x)); }); });
+    if (clubs.length) bits.push(count(clubs.length, 'חוג אחד', 'חוגים') + (from ? ' מ-' + ltr(from) : ''));
+    var known = (s.srv && s.srv.coming) || d, head = bits.length ? bits.slice(0, 3).join(', ') + (bits.length > 3 ? ' ועוד ' + (bits.length - 3) : '') : known ? 'אין היום אירוע ברשימות' : s.srvErr ? late(esc(s.srvErr)) : WAIT;
+    if (bits.length > 1) body += list(bits);
+    if (clubs.length) body += para('שעות החוגים: ' + clubs.map(function (c) { return c.from ? ltr(c.from + (c.to ? '-' + c.to : '')) : 'בלי שעה'; }).join(', '), 'dim');
+    var camp = s.srv && s.srv.coming && (s.srv.coming.items || []).filter(function (i) { return i.kind === 'camp' && typeof i.todayReg === 'number'; })[0];
+    if (camp) body += para(esc(camp.title) + ': ' + count(camp.todayReg, 'ילד אחד רשום היום', 'ילדים רשומים היום'));
+    return row('today', 'היום', head, body + para('לפי היומנים, הסידור, הוואן-שוטים וימי הכיף. מבצעים לא רשומים במקום שהמסך יכול לקרוא.', 'dim'), s);
+  }
+
+  // ---------- 3. tasks: yesterday, and now ----------
+  function yesterdayHtml(s) {
+    var m = s.srv && s.srv.month, y = add(s.today, -1), T = s.tasks && s.tasks.data, d = T ? (T.days || []).filter(function (x) { return x.day === y; })[0] : null, money, tk = '', body = '';
+    var a = m && !m.error && m.yesterday && m.yesterday.day === y ? m.yesterday : null;
+    if (a && typeof a.sum === 'number') money = '<b>' + ils(a.sum) + '</b>' + (typeof a.weekAgo === 'number' ? ', שבוע לפני כן ' + ils(a.weekAgo) : '');
+    else money = !s.srv && !s.srvErr ? WAIT : late(a ? 'ההכנסה של אתמול עוד לא שלמה' : 'ההכנסה של אתמול לא נקראה');
+    if (!T) tk = !s.schedKey ? '' : s.tasks && s.tasks.err ? late('המשימות לא נקראו') : 'המשימות נטענות…';
+    else if (d && d.empty) tk = d.saturday ? 'שבת, החנות סגורה' : late('במשמרת לא סומן כלום באפליקציה');
+    else if (d) {
+      tk = 'פתיחה ' + d.opening.done + ' מתוך ' + d.opening.total + ', סגירה ' + d.closing.done + ' מתוך ' + d.closing.total + (d.summary ? '' : ', ' + late('בלי סיכום משמרת'));
+      var marks = (d.opening.marks || []).concat(d.closing.marks || []).map(function (k) { return esc(k.text) + ': ' + late(esc(k.state)) + (k.reason ? ', ' + esc(k.reason) : '') + (k.note ? ' (' + esc(k.note) + ')' : ''); });
+      if (marks.length) body += '<h3>מה לא נעשה</h3>' + list(marks);
+      if (d.summary) body += '<h3>סיכום המשמרת</h3>' + para([esc(first(d.summary.by)) + ' ' + ltr(d.summary.at)].concat((d.summary.incidents || []).map(esc), d.summary.note ? [esc(d.summary.note)] : []).join('. '));
+    }
+    if (T) {
+      var week = (T.days || []).filter(function (x) { return x.day < s.today && !x.saturday; });
+      if (week.length) body += para('בימי העבודה האחרונים סומנו באפליקציה ' + week.filter(function (x) { return !x.empty; }).length + ' מתוך ' + week.length + '.', 'dim');
+      body += asOf(s.tasks.at, s.tasks.err, s.now);
+    } else if (s.tasks && s.tasks.err) body += para(late(esc(s.tasks.err)));
+    return row('yesterday', 'אתמול', money + (tk ? '<br>' + dim(tk) : ''), body || para(s.schedKey ? 'אין עוד פירוט.' : 'כדי לראות מה סומן במשמרת צריך ' + schedLink() + '.', 'dim'), s);
+  }
+  function taskLine(t, s) {
+    var p = s.pending[t.id], acts = '', who = /^EMP-/.test(str(t.to)) ? first(t.toLabel) : str(t.toLabel);
+    if (p) acts = p.refused ? para(late('לא נשמר: ' + esc(p.refused))) + '<div class="acts">' + btn('drop', 'הבנתי', { id: p.tapId, quiet: true }) + '</div>' : para(esc(p.word) + '. ' + (p.wait ? late('עוד לא נשמר, נשלח שוב כשתהיה קליטה') : 'נשלח…'), 'dim');
+    else if (t.canDone || t.canNotNeeded || t.canCancel) acts = '<div class="acts">' + (t.canDone ? btn('done', 'בוצע', { id: t.id }) : '') + (t.canNotNeeded ? btn('skip', 'לא צריך', { id: t.id, quiet: true }) : '') +
+      (t.canCancel ? btn('cancel', 'לבטל', { id: t.id, quiet: true }) : '') + '</div>';
+    return '<div class="t">' + para(esc(t.text)) + para(esc(who) + (t.stateAt ? ', ' + esc(t.state) + ' ' + ltr(t.stateAt) + (t.stateBy ? ' על ידי ' + esc(first(t.stateBy)) : '') :
+      t.overdue ? ', ' + late('באיחור, ' + esc(t.dueLabel)) : t.dueLabel ? ', ' + esc(t.dueLabel) : ', בלי תאריך') + '. ניתנה ' + ltr(t.at) + ' על ידי ' + esc(first(t.by)), 'dim') + acts + '</div>';
+  }
+  function tasksHtml(s) {
+    var T = s.tasks && s.tasks.data, head, body = '', out = s.outbox.filter(function (o) { return o.action === 'taskAdd'; });
+    body += out.map(function (o) {
+      return '<div class="t">' + para(esc(o.params.text)) + para(o.refused ? late('לא נשמרה: ' + esc(o.refused)) : o.wait ? late('עוד לא נשמרה, תישלח שוב כשתהיה קליטה') : 'נשלחת…', o.refused || o.wait ? '' : 'dim') +
+        (o.refused ? '<div class="acts">' + btn('fix', 'לתקן ולשלוח', { id: o.tapId }) + btn('drop', 'למחוק', { id: o.tapId, quiet: true }) + '</div>' : '') + '</div>';
+    }).join('');
+    if (!T) head = !s.schedKey ? 'צריך ' + schedLink() : s.tasks && s.tasks.err ? late(esc(s.tasks.err)) : WAIT;
+    else {
+      var over = T.overdue || [], n = T.openCount || 0, rest = [], td = (T.days || []).filter(function (x) { return x.day === T.today; })[0];
+      head = n === 0 ? 'אין משימות פתוחות' : (over.length ? late(count(over.length, 'אחת באיחור', 'באיחור')) + ', ' : '') + '<b>' + count(n, 'משימה אחת פתוחה', 'פתוחות') + '</b>';
+      if (td && !td.saturday) head += '<br>' + dim(td.empty ? 'היום עוד לא סומן כלום' : 'היום פתיחה ' + td.opening.done + ' מתוך ' + td.opening.total + ', סגירה ' + td.closing.done + ' מתוך ' + td.closing.total);
+      if (s.tasks.err) head += '<br>' + late('לא התעדכן מאז ' + ltr(whenAt(s.tasks.at, s.now)));
+      (T.openByPerson || []).forEach(function (g) { g.items.forEach(function (t) { if (!t.overdue) rest.push(t); }); });
+      if (over.length) body += '<h3>באיחור</h3>' + over.map(function (t) { return taskLine(t, s); }).join('');
+      if (rest.length) body += '<h3>פתוחות</h3>' + rest.slice(0, 30).map(function (t) { return taskLine(t, s); }).join('') + (rest.length > 30 ? para('ועוד ' + (rest.length - 30) + ' במסך של הסידור.', 'dim') : '');
+      if (s.me) { var g = (s.me.tasks && s.me.tasks.given) || []; body += '<h3>מה שנתתי</h3>' + (g.length ? g.slice(0, 15).map(function (t) { return taskLine(t, s); }).join('') : para('עוד אין משימות שנתת.', 'dim')); }
+      else body += btn('mine', s.meLoading ? 'נטען…' : 'מה שנתתי ומה מצבו', { quiet: true, off: s.meLoading });
+      if (T.doneCount) body += '<details class="sub" data-row="done"' + (s.ui.open.done ? ' open' : '') + '><summary class="link">בוצעו בשבוע האחרון: ' + T.doneCount + '</summary>' + T.done.slice(0, 15).map(function (t) { return taskLine(t, s); }).join('') + '</details>';
+      (T.notes || []).slice(0, 2).forEach(function (x) { body += para(esc(x), 'dim'); });
+      body += asOf(s.tasks.at, s.tasks.err, s.now);
+    }
+    if (out.length) head += '<br>' + late(count(out.length, 'משימה אחת עוד לא נשמרה', 'משימות עוד לא נשמרו'));
+    return row('tasks', 'משימות', head, body, s);
+  }
+
+  // ---------- 4. the team ----------
+  var PLACE = { shop: 'בחנות', event: 'באירוע', office: 'במשרד', train: 'בהכשרה', other: 'בשורה אחרת' }, OUTSIDE = ['event', 'office', 'train', 'other'];
+  /** { place: number of different people } → "2 בחנות, 1 באירוע", the shop first and always */
+  function placesLine(n, missing) {
+    var parts = ['<b>' + (n.shop ? n.shop + ' בחנות' : 'אף אחד בחנות') + '</b>'];
+    OUTSIDE.forEach(function (p) { if (n[p]) parts.push(n[p] + ' ' + PLACE[p]); });
+    if (missing) parts.push(late(count(missing, 'חסר עובד אחד', 'חסרים עובדים')));
+    return parts.join(', ');
+  }
+  function teamHtml(s) {
+    var t = s.srv && s.srv.team, d = s.board && s.board.data ? boardDay(s.board.data, s.today) : null, sat = dow(s.today) === 6, head, body = '', n = {}, sub = [], mins = wall(s.now).min;
+    var tally = function (rows, keyOf) { var by = {}; rows.forEach(function (r) { keyOf(r).forEach(function (k) { (by[r.place] = by[r.place] || Object.create(null))[k] = true; }); }); Object.keys(by).forEach(function (p) { n[p] = Object.keys(by[p]).length; }); };
+    if (d && d.closed) head = 'החנות סגורה היום';
+    else if (d && d.rows.length) {
+      tally(d.rows, function (r) { return r.people.map(function (x) { return x.name; }); });
+      d.rows.forEach(function (r) { if (r.place === 'shop') r.people.forEach(function (x) {
+        var a = minOf(x.from), b = minOf(x.to);
+        if (a !== null && (b === null || b > mins)) sub.push(esc(x.first) + (a > mins ? ' מ-' + ltr(x.from) : b !== null ? ' עד ' + ltr(x.to) : ''));
+      }); });
+      head = placesLine(n, d.rows.filter(function (r) { return r.missing; }).length) + (sub.length ? '<br>' + dim(sub.join(', ')) : '') + (s.board.err ? '<br>' + late('לא התעדכן מאז ' + ltr(whenAt(s.board.at, s.now))) : '');
+      ['shop', 'event', 'office', 'train', 'club', 'manager', 'other', 'away'].forEach(function (p) {
+        var rs = d.rows.filter(function (r) { return r.place === p; });
+        if (!rs.length) return;
+        body += '<h3>' + (p === 'club' ? 'חוגים' : p === 'away' ? 'לא עובדים היום' : p === 'manager' ? 'שעות של מנהלים בחנות' : p === 'other' ? 'שורות אחרות בסידור' : PLACE[p]) + '</h3>' + list(rs.map(function (r) {
+          if (p === 'away') return esc(r.value);
+          var who = r.people.map(function (x) { return esc(x.first) + (x.from ? ' ' + ltr(x.from + (x.to ? '-' + x.to : '')) : ''); }).join(', ');
+          return (p === 'other' || p === 'manager' ? esc(r.label) + ': ' : r.title ? esc(r.title) + ': ' : '') + (r.missing ? late('חסר עובד') : who || esc(r.value));
+        }));
+      });
+    } else if (sat) head = 'שבת, החנות סגורה';
+    else if (t && t.error) head = late(esc(t.error));
+    else if (t) {
+      tally(t.rows.filter(function (r) { return !r.missing; }), function (r) { return [r.p]; });
+      head = placesLine(n, t.rows.filter(function (r) { return r.missing; }).length) + staleMark(t, s);
+      body += para(!s.schedKey ? 'כדי לראות שמות צריך ' + schedLink() + '.' : s.board && s.board.err ? late('השמות לא נקראו: ' + esc(s.board.err)) : 'השמות נטענים…') + asOf(t.at, t.stale, s.now);
+    } else head = s.srvErr ? late(esc(s.srvErr)) : WAIT;
+    if (s.schedKey && d && d.rows.length) {
+      if (!s.clock) body += btn('clock', s.clockLoading ? 'נטען…' : 'מי נכנס בשעון', { quiet: true, off: s.clockLoading });
+      else if (s.clock.err) body += para(late(esc(s.clock.err)));
+      else body += '<h3>נמצאים עכשיו בשעון</h3>' + (s.clock.names.length ? list(s.clock.names.map(function (x) { return esc(first(x.name)) + (x.at ? ' מ-' + ltr(x.at) : ''); })) : '') + para('מי שלא לחץ על כניסה לא מופיע כאן, גם אם הגיע.', 'dim');
+      body += asOf(s.board.at, s.board.err, s.now);
+    }
+    return row('team', 'צוות', head, body, s);
+  }
+
+  // ---------- 5. what waits for an answer, the owner's part, the doors ----------
+  function waitHtml(s) {
+    var w = s.srv && s.srv.wait, head, body = '';
+    if (!w) head = s.srvErr ? late(esc(s.srvErr)) : WAIT;
+    else if (w.error) head = dim(esc(w.error));
+    else {
+      var call = (w.callCamp || 0) + (w.callOs || 0), none = w.callCamp === null && w.callOs === null, b = [];
+      if (call) b.push('<b>לחזור היום ל' + (call === 1 ? 'משפחה אחת' : '-' + call + ' משפחות') + '</b>');
+      if (w.alerts) b.push(count(w.alerts, 'הודעה אחת של החוגים לא נשלחה', 'הודעות של החוגים לא נשלחו'));
+      if (w.unplaced) b.push(count(w.unplaced, 'הרשמה אחת לימי כיף לא שובצה', 'הרשמות לימי כיף לא שובצו'));
+      head = b.length ? b.join(', ') : none ? 'רשימת החזרות של הבוקר עוד לא הגיעה' : 'אין מה שמחכה ברשימות';
+      if (b.length && none) body += para('רשימת החזרות של הבוקר לא הגיעה היום.', 'dim');
+      if (s.now - w.at > 3 * 3600000) head += '<br>' + late('נכון ל-' + ltr(whenAt(w.at, s.now)) + ' בלבד');
+      body += para('מהרשימות של ימי הכיף, הוואן-שוטים והחוגים. מיילים לא מחוברים למסך הזה.', 'dim') + asOf(w.at, w.stale, s.now);
+    }
+    return row('wait', 'תקשורת', head, body, s);
+  }
+  function ownerHtml(s) {
+    var o = s.srv && s.srv.view === 'owner' ? s.srv.owner : null, body = '', head = [];
+    if (!o || (!o.error && !o.deliv && !o.groups)) return '';
+    if (o.error) return row('owner', 'לבעלים', dim(esc(o.error)), '', s);
+    if (o.deliv) {
+      head.push('<b>' + count(o.deliv.open, 'משלוח אחד בדרך', 'משלוחים בדרך') + '</b>' + (o.deliv.late ? ', ' + late(count(o.deliv.late, 'אחד באיחור', 'באיחור')) : ''));
+      body += '<h3>הזמנות בדרך</h3>' + (o.deliv.items.length ? list(o.deliv.items.map(function (i) { return esc(i.title) + (i.meta ? ', ' + (i.late ? late(esc(i.meta)) : esc(i.meta)) : ''); })) : para('אין משלוח שמאחר או שצפוי השבוע.', 'dim'));
+    }
+    if (o.groups) {
+      var a = o.groups.active, l = o.groups.last;
+      if (a) head.push(dim(a.groups + ' קבוצות פעילות, ' + a.players + ' שחקנים'));
+      body += '<h3>קבוצות</h3>' + para((a ? a.groups + ' קבוצות פעילות ובהן ' + a.players + ' שחקנים. ' : '') + 'בשבוע ' + ltr(dm(l.from) + '-' + dm(l.to)) + ' סומנה נוכחות ב-' + l.groups + ' קבוצות, ' + l.present + ' שחקנים.');
+    }
+    body += para('שכר, עלות מול הכנסה וקניית קלפים עוד לא מחוברים: אין להם מקור שהמסך יכול לקרוא.', 'dim') + asOf(o.at, o.stale, s.now);
+    return row('owner', 'לבעלים', head.join('<br>'), body, s);
+  }
+  function doorsHtml(s) {
+    var d = (s.srv && s.srv.doors) || {}, st = d.stock, D = [
+      [SCHEDULE, 'הסידור והאישורים', ''],
+      ['./order.html', 'הזמנות לספקים', st && st.urgent ? count(st.urgent, 'פריט אחד אזל או עומד להיגמר', 'פריטים אזלו או עומדים להיגמר') : ''],
+      ['./tasks.html', 'משימות ספקים', d.late ? count(d.late, 'משלוח אחד באיחור', 'משלוחים באיחור') : ''],
+      ['./board.html', 'לוח הבקרה המלא', d.owe ? count(d.owe, 'משפחה אחת חייבת', 'משפחות חייבות') : ''],
+      ['./count-report.html', 'דוח הספירה', ''],
+    ];
+    return '<nav class="doors" aria-label="למסכים האחרים">' + D.map(function (x) { return '<a href="' + x[0] + '"><span>' + x[1] + '</span>' + (x[2] ? dim(x[2]) : '') + '</a>'; }).join('') +
+      (d.at ? para('המספרים כאן נכונים ל-' + ltr(whenAt(d.at, s.now)), 'asof') : '') + '</nav>';
+  }
+
+  /** the whole screen. s: { now, today, srv, srvErr, tasks, board, weeks, weekErr, me, clock, schedKey, outbox, pending, ui: { open } } */
+  function render(s) {
+    return monthHtml(s) + '<div class="rows">' + comingHtml(s) + yesterdayHtml(s) + tasksHtml(s) + teamHtml(s) + todayHtml(s) + waitHtml(s) + ownerHtml(s) + '</div>' + doorsHtml(s);
+  }
+
+  /** a typed amount → a whole number of shekels, or null */
+  function amount(v) { var t = str(v).replace(/[₪,\s]/g, ''); return /^\d{4,7}$/.test(t) && +t >= 1000 ? +t : null; }
+  /** a short hash that says whose stored view and presses these are (never the key itself; the schedule app does the same) */
+  function tag(k) { var s = str(k), h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return s ? 'o' + h.toString(16) : ''; }
+
+  return { VERSION: VERSION, render: render, merge: merge, boardDay: boardDay, placeOf: placeOf, dates: dates, wall: wall, add: add, sunday: sunday, amount: amount, tag: tag, dow: dow, esc: esc, dm: dm, whenAt: whenAt, LET: LET };
+});
