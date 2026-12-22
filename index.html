@@ -65,6 +65,7 @@
   header .who b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   header .who span { font-size: 13px; color: var(--muted); }
   header .who span::after { content: ' ⌄'; }
+  #app-link { white-space: nowrap; padding: 12px 4px; margin: -8px 0; }
 
   .pill {
     font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 999px;
@@ -212,6 +213,7 @@
         <b id="h-event">—</b>
         <span id="h-staff">—</span>
       </button>
+      <a class="quiet hide" id="app-link" href="/freak-app/">ל-FREAK צוות</a>
       <button class="pill ok" id="h-pill" title="מצב סנכרון">מסונכרן</button>
     </header>
 
@@ -744,6 +746,7 @@ $('g-go').onclick = () => {
 function enterMain() {
   $('h-event').textContent = session.event;
   $('h-staff').textContent = session.staff;
+  $('app-link').classList.toggle('hide', !(window.FreakPass && FreakPass.tag()));   // signed in: the way back to the staff app
   $('gate').classList.add('hide');
   $('main').classList.remove('hide');
   // corrections live on the report page; it opens on today's sales of this event, signed by this seller

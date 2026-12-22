@@ -39,11 +39,11 @@
   }
   /** A name a page holds is the signed-in one: the same text, or that text and a surname. */
   function same(held) { var n = name(); return !!n && typeof held === 'string' && (held === n || held.indexOf(n + ' ') === 0); }
-  /** The mark for what `held` typed. '' when the list holds several people of that first name: the page cannot tell which of them is signed in. */
+  /** The mark for what `held` typed. '' with no list, or when it holds several people of that first name: the page cannot tell which of them is signed in. */
   function tagFor(held, list) {
     var n = name(), who = {};
-    if (!same(held)) return '';
-    (Array.isArray(list) ? list : []).concat(held === n ? [] : [held]).forEach(function (x) { if (same(x)) who[x] = 1; });
+    if (!same(held) || !Array.isArray(list) || !list.length) return '';
+    list.concat(held === n ? [] : [held]).forEach(function (x) { if (same(x)) who[x] = 1; });
     return Object.keys(who).length > 1 ? '' : tag();
   }
   /** The signed-in person as a list of names writes them: the exact name, the only "name surname", '' when several fit, else the first name. */

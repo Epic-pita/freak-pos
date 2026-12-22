@@ -125,8 +125,35 @@ test('count: a first opening with no list kept, two people of that first name: a
   await w.page.reload({ waitUntil: 'load' }); await w.until(() => w.page.evaluate(() => items.size > 0)); await sleep(300);
   assert.deepEqual([await w.page.isVisible('#nameGate'), await w.page.textContent('#userTag')], [false, 'דנה לוי']); await w.end();
 }));
+test('no list on the phone: the pass signs nothing', async () => {
+  const w = await open('count.html', { ls: me('רן') }); assert.deepEqual(await w.page.evaluate(() => [FreakPass.tagFor('רן'), FreakPass.tagFor('רן', []), !!FreakPass.tagFor('רן', ['רן'])]), ['', '', true]); await w.end();
+});
+test('count: a refresh of the list while a name is typed at the gate leaves the text and the gate', () => withList(TWO, async () => {
+  const w = await open('count.html', { ls: me('דנה') }); await w.until(() => w.page.isVisible('#nameChips .chip')); await w.page.fill('#nameInput', 'נוע');
+  await w.page.evaluate(() => fetchCatalog(false)); assert.deepEqual([await w.page.inputValue('#nameInput'), await w.page.isVisible('#nameGate')], ['נוע', true]); await w.end();
+}));
+test('signed in: both pages lead back to the staff app, and not from the middle of a count; not signed in: no such link in the bars', async () => {
+  const w = await open('index.html', { ls: { ...me('רן'), ...SESSION } }); assert.deepEqual([await w.page.isVisible('#app-link'), await w.page.getAttribute('#app-link', 'href')], [true, '/freak-app/']);
+  if (process.env.SHOTS) await w.page.screenshot({ path: path.join(process.env.SHOTS, 'till-bar.png') }); await w.end();
+  const c = await open('count.html', { ls: me('רן') }); await c.until(() => c.page.isVisible('#appLink')); assert.equal(await c.page.getAttribute('#appLink', 'href'), '/freak-app/');
+  await c.until(() => c.page.evaluate(() => items.size > 0)); await c.page.evaluate(() => openItem([...items.values()][0])); await c.page.click('#appLink'); assert.match(c.page.url(), /count\.html$/); await c.end();
+  const n = await open('count.html', { ls: { fc2_user: 'רן' } }); assert.equal(await n.page.isVisible('#appLink'), false); await n.end();
+  const t = await open('index.html', { ls: SESSION }); assert.equal(await t.page.isVisible('#app-link'), false); await t.end();
+});
+test('count: opened with no connection and nothing saved: says so, and loads by itself when the connection is back', async () => {
+  const w = await open('count.html', { ls: me('רן') }); await w.until(() => w.page.evaluate(() => items.size > 0));
+  await w.page.evaluate(() => { items.clear(); Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => window.__on }); window.__on = false; }); w.down = true; await w.page.evaluate(() => fetchCatalog(true));
+  assert.match(await w.page.textContent('#catInfo'), /עוד לא נטען בטלפון הזה/); assert.doesNotMatch(await w.page.textContent('#toast'), /העותק שבטלפון/);
+  w.down = false; await w.page.evaluate(() => { window.__on = true; window.dispatchEvent(new Event('online')); }); await w.until(() => w.page.evaluate(() => items.size > 0)); assert.match(await w.page.textContent('#catInfo'), /^קטלוג: 1/); await w.end();
+});
+test('count at 390 px: a name of two words is on one line, whole, and the bar fits', async () => {
+  const w = await open('count.html', { ls: me('דנה') }); await w.until(async () => (await w.page.textContent('#userTag')) === 'דנה כהן');
+  const m = await w.page.evaluate(() => { const u = document.getElementById('userTag'), b = document.getElementById('topline'); document.getElementById('tasksBadge').textContent = '12'; document.getElementById('progress').textContent = '120 / 340'; return { h: u.getBoundingClientRect().height, cut: u.scrollWidth - u.clientWidth, over: b.scrollWidth - b.clientWidth, bar: b.getBoundingClientRect().height }; });
+  if (process.env.SHOTS) await w.page.screenshot({ path: path.join(process.env.SHOTS, 'count-bar.png') });
+  assert.ok(m.h < 24 && m.cut <= 0 && m.over <= 0 && m.bar < 62, JSON.stringify(m)); await w.end();
+});
 test('report: a correction opens on the signed-in name and is signed; another name is not', async () => {
-  const w = await open('report.html', { ls: me('רן') }); assert.equal(await w.page.inputValue('#who'), 'רן');
+  const w = await open('report.html', { ls: me('רן') }); assert.equal(await w.page.inputValue('#who'), 'רן'); await w.page.evaluate(() => { staffNames = ['דנה כהן', 'רן']; });
   for (const by of ['רן', 'דנה כהן']) await w.page.evaluate((b) => apiPostRetry({ action: 'fix_tick', event: 'E', item_key: '1', by: b }), by);
   assert.deepEqual(w.posts.map((b) => [b.p, b.signed === true]), [['pass-of-A', true], ['pass-of-A', false]]); await w.end();
 });

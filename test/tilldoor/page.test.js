@@ -105,7 +105,7 @@ test('the name is not in the list: it is added and chosen', async () => {
 });
 test('not signed in: the page as before, with one link to the staff app (gate HTML with and without the script, and the same requests)', async () => {
   const withD = await open({ ls: catalogCached(STAFF) }); await wait(withD.page, () => /פריטים/.test(document.getElementById('g-status').textContent));
-  assert.equal(await withD.page.isVisible('#g-door-app'), true);
+  assert.equal(await withD.page.textContent('#g-door-app'), 'כניסה דרך FREAK צוות בלי לבחור שם');
   const a = await withD.page.$eval('#app', (e) => { e.querySelectorAll('[id^=g-door]').forEach((x) => x.remove()); const s = e.querySelector('#g-staff'); s.removeAttribute('style'); e.querySelector('label[for=g-staff]').removeAttribute('style'); return e.innerHTML; }), seenA = withD.seen.slice(); await withD.close();
   const without = await open({ door: false, ls: catalogCached(STAFF) }); await wait(without.page, () => /פריטים/.test(document.getElementById('g-status').textContent));
   const b = await without.page.$eval('#app', (e) => e.innerHTML); assert.equal(a, b, 'the same gate'); assert.deepEqual(seenA.filter((x) => !/till-door/.test(x)), without.seen); await without.close();

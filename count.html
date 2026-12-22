@@ -27,9 +27,12 @@
   #topline{display:flex; align-items:center; gap:10px; padding:9px 12px}
   #dot{width:10px; height:10px; border-radius:50%; background:var(--red); flex:none}
   #dot.on{background:var(--green-hi)}
-  #userTag{font-size:14px; color:var(--dim)}
+  #who{display:flex; flex-direction:column; min-width:0; line-height:1.3}
+  #userTag{font-size:14px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  #appLink{font-size:12px; color:var(--dim); white-space:nowrap; padding-bottom:9px; margin-bottom:-9px}
   #ver{font-size:11px; color:var(--dim); opacity:.7}
-  #progress{margin-inline-start:auto; font-family:var(--mono); font-size:14px; color:var(--ink)}
+  #done{margin-inline-start:auto; display:flex; flex-direction:column; align-items:center; line-height:1.3; white-space:nowrap; flex:none}
+  #progress{font-family:var(--mono); font-size:14px; color:var(--ink)}
   #queueBadge{background:var(--amber); color:#000; font-size:12px; font-weight:700;
               border-radius:9px; padding:2px 8px; display:none}
   .iconbtn{background:var(--surface2); padding:8px 12px; font-size:14px}
@@ -138,6 +141,13 @@
   /* v3.0 — the team's tasks on the phone */
   #tasksBadge{background:var(--teal); color:#fff; font-size:11px; font-weight:700; border-radius:9px; padding:1px 6px; margin-inline-start:4px}
   #tasksBadge:empty{display:none}
+  @media (max-width:480px){   /* a phone: the room goes to the name */
+    #topline{gap:6px}
+    #topline .iconbtn{padding:8px; flex:none}
+    #progress{font-size:12px}
+    #tasksBtn{position:relative}
+    #tasksBadge{position:absolute; top:-5px; inset-inline-start:-4px; margin:0; padding:0 5px}
+  }
   #tasksMeta{font-size:13px; color:var(--dim); margin-top:6px; line-height:1.5}
   #tasksMeta.stale{color:#ffd479}
   #taskBlocks .chip{padding:6px 12px; font-size:13px}
@@ -174,10 +184,9 @@
 <div id="topbar">
   <div id="topline">
     <div id="dot"></div>
-    <span id="userTag" onclick="openNameGate()" title="להחליף שם"></span>
-    <span id="ver"></span>
+    <span id="who"><span id="userTag" onclick="openNameGate()" title="להחליף שם"></span><a id="appLink" class="hide" href="/freak-app/" onclick="return leaveForApp()">ל-FREAK צוות</a></span>
     <span id="queueBadge">0</span>
-    <span id="progress">—</span>
+    <span id="done"><span id="progress">—</span><span id="ver"></span></span>
     <button class="iconbtn" onclick="openSearch()" title="חיפוש">🔎</button>
     <button class="iconbtn" id="tasksBtn" onclick="openTasks()" title="משימות לצוות">📋<span id="tasksBadge"></span></button>
     <!-- v3.5: to the owner's supplier tasks — shown only on a phone that holds that page's personal key (same site, same storage) -->
@@ -707,7 +716,21 @@ async function apiRead(q, ms){
   if(!p) return js;
   return (await fetchT(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({...q, p})}, ms)).json();
 }
+let catalogLoading = false;
 async function fetchCatalog(showToast){
+  catalogLoading = true;
+  try{ return await loadCatalog(showToast); } finally{ catalogLoading = false; }
+}
+/** the catalog did not load: say what this phone has now, a saved copy or nothing */
+function catalogMissing(showToast){
+  const off = !navigator.onLine;
+  const text = items.size ? 'הקטלוג לא נטען '+(off ? '(אין אינטרנט)' : '(גוגל איטי)')+'. ממשיכים עם העותק שבטלפון.'
+    : off ? 'אין אינטרנט והקטלוג עוד לא נטען בטלפון הזה. הוא ייטען לבד כשהחיבור יחזור.' : 'הקטלוג עוד לא נטען בטלפון הזה: גוגל לא ענה. לוחצים ⟳ לנסות שוב.';
+  if(!items.size) $('catInfo').textContent = text;
+  if(showToast) toast(text, 'warn', 4000);
+}
+window.addEventListener('online', ()=>{ if(db && !items.size && !catalogLoading){ fetchCatalog(true); loadTasks(false); } });
+async function loadCatalog(showToast){
   const fuses = [45000, 75000];
   for(let i=0;i<fuses.length;i++){
     try{
@@ -721,7 +744,7 @@ async function fetchCatalog(showToast){
       if(showToast) toast('קטלוג עודכן — '+items.size+' פריטים');
       return true;
     }catch(e){
-      if(i===fuses.length-1 && showToast) toast('הקטלוג לא נטען (גוגל איטי). ממשיכים עם העותק שבטלפון.', 'warn', 4000);
+      if(i===fuses.length-1 || !navigator.onLine){ catalogMissing(showToast); break; }
     }
   }
   return false;
@@ -1780,6 +1803,7 @@ function setName(name){
  *  stays; it is written as the list writes it (the weekly count tells counters apart by it) and never added to the list. */
 function nameFromApp(){
   try{
+    if($('nameGate').style.display==='flex' && $('nameInput').value.trim()) return;   // someone is typing a name: nothing is changed under the finger
     const list = lookups['צוות'], tag = window.FreakPass ? FreakPass.tag() : '', n = tag ? FreakPass.inList(list) : '';
     const was = localStorage.getItem(LS.userApp) || '';
     const early = was===tag+'?';   // the first name was taken before any list had come
@@ -1806,6 +1830,8 @@ function renderNameChips(){
     box.appendChild(c);
   }
 }
+/** the link to the staff app: never away from an item that is being counted */
+function leaveForApp(){ if(onScanScreen()) return true; toast('קודם שומרים או חוזרים לסריקה', 'warn', 2500); return false; }
 function openNameGate(){ renderNameChips(); $('nameInput').value=''; $('nameGate').style.display='flex'; }
 async function boot(){
   $('ver').textContent = BUILD;
@@ -1814,7 +1840,7 @@ async function boot(){
   if(!OFF_LIVE){ for(const j of await qAll()) if(j.api==='test') await qDel(j.uuid); }   // v3.0: the queue is shared by origin — a test page's job never drains to the live backend
   if(navigator.onLine) $('dot').classList.add('on');
   try{ lookups = JSON.parse(localStorage.getItem(LS.lookups)) || {}; }catch(e){}   // the names, for nameFromApp
-  nameFromApp(); getPass();
+  nameFromApp(); getPass(); $('appLink').classList.toggle('hide', !(window.FreakPass && FreakPass.tag()));
   if(!user){ $('nameGate').style.display='flex'; } else $('userTag').textContent=user;
 
   try{
