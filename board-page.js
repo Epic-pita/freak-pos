@@ -2,7 +2,7 @@
  * code this browser already holds (saved once by home.html), draws it with the frame (board.js) and refreshes it.
  * It holds no data and keeps none: nothing of the board is stored on the device. It never asks without a code and
  * never erases the saved code (the home screen owns it). ?api=test reads the TEST copy.
- * bp0.2: the first names of who is on shift (Chris, card L1-SHIFT-NAMES-1). When the board's answer carries the running
+ * bp0.2: the first names of who is on shift (the operator, card L1-SHIFT-NAMES-1). When the board's answer carries the running
  * numbers behind the shift counts (it does so for his own key only), the page asks the schedule's web app for today's
  * first names with the personal key this browser already keeps for the schedule app (same site; read, never written or
  * removed: the schedule app owns it), and board-names.js joins them in memory. The names and that key go nowhere else:

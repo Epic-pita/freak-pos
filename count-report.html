@@ -286,7 +286,7 @@ async function load(opts) {
 $('reload').onclick = () => { autoRetries = 0; load({ fresh: true }); };
 $('reload').title = 'לרענן עכשיו — הדף מתעדכן לבד כל 5 דקות כשהוא על המסך';
 
-/* r4 — the page keeps itself current (Chris, 12/10: "אפשר לעשות אותו LIVE?"). The backend answer is cached 5 minutes, so a
+/* r4 — the page keeps itself current (the operator, 12/10: "אפשר לעשות אותו LIVE?"). The backend answer is cached 5 minutes, so a
    reload every 5 minutes while the page is on screen shows every count within ten minutes of its save; a tab that comes back
    to the foreground after a while reloads at once. A hidden tab never polls. The card quantities and the sheet's levels still
    change once a night (the catalog job); the counts, variances and the progress are what moves during the day. */

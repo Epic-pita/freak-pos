@@ -1,4 +1,4 @@
-/* FREAK board — the first names of who is on shift, joined in Chris's own browser (n0.1, 17/11/2026).
+/* FREAK board — the first names of who is on shift, joined in the operator's own browser (n0.1, 17/11/2026).
  * His answer on card L1-SHIFT-NAMES-1: first names on the "today" card of his own board only, never stored, in no file,
  * log or public page. The board's server sends no name: for his key, the shift row carries
  * p = { at: the schedule tab's stamp, t: title parts, m: meta parts }, where a part is a piece of the text or

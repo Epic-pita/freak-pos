@@ -548,7 +548,7 @@ function renderNosup(){
   // bridge: both paths write the same ספק אחר cell and the same תשובות ledger, the first answer wins, and the task leaves this
   // tab at the next hourly build. It does not promise that every question is a card, and says nothing about this page closing.
   $('sub').innerHTML = '<div class="why">פריטים שאנחנו מוכרים, ואין חשבונית או קטלוג שמראים מאיפה קונים אותם. הספק שתבחר נכתב בלשונית "ספק אמיתי" (עמודה "ספק אחר"); הספק במערכת עצמה משתנה רק בתהליך המסודר, עם ריצת ניסיון ואישור שלך.</div>' +
-    '<div class="why">השאלות האלה מגיעות עכשיו כרטיסים גם לדף "שאלות ומשימות לכריס". אפשר לענות באחד משני המקומות: התשובה נכתבת לאותו תא בקטלוג, והשאלה יורדת מכאן בעדכון הבא (עד שעה).</div>';
+    '<div class="why">השאלות האלה מגיעות עכשיו כרטיסים גם לדף השאלות והמשימות של המנהל. אפשר לענות באחד משני המקומות: התשובה נכתבת לאותו תא בקטלוג, והשאלה יורדת מכאן בעדכון הבא (עד שעה).</div>';
   const rows = visible('nosup').sort((a,b) => a.rank - b.rank || (b.d.vel||0) - (a.d.vel||0)), n = shown.nosup || PAGE;
   $('list').innerHTML = rows.slice(0, n).map(r => {
     const d = r.d, ro = (data.overlay.real || {})[r.code] || {};

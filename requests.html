@@ -92,7 +92,7 @@
 <!-- gate: the personal code -->
 <div id="gate" class="wrap hide">
   <h2>כניסה</h2>
-  <p>מקלידים את הקוד האישי שקיבלת מכריס, פעם אחת. הטלפון זוכר אותו.</p>
+  <p>מקלידים את הקוד האישי שקיבלת מהמנהל, פעם אחת. הטלפון זוכר אותו.</p>
   <label for="keyIn">קוד אישי</label>
   <input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr">
   <button id="keySave" class="primary bigbtn" type="button">כניסה</button>
@@ -162,7 +162,7 @@
 const BUILD = 'r1.1';
 // Backends: the Apps Script deployments of the special-orders sheet. ?api=test = TEST (invented data only),
 // ?api=local = the bench on this PC. Never a URL from the address bar.
-const LIVE_API = '';   // set at the LIVE release (after Chris's yes)
+const LIVE_API = '';   // set at the LIVE release (after the operator's yes)
 const TEST_API = 'https://script.google.com/macros/s/AKfycbwdutmsWS9ig4pXuYd-_R5Ig03JhifRlEDT3dzFQtFqFvoVbKR2wOZ5Hs1W9WBxSxTl/exec';   // TEST deployment (19/10; invented data only)
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const MODE = (()=>{ const a = new URLSearchParams(location.search).get('api'); return a==='test' ? 'test' : a==='local' && LOCAL ? 'local' : 'live'; })();

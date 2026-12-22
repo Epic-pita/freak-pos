@@ -182,7 +182,7 @@ const MODE = (()=>{ const a = QS.get('api'); return a==='local' && LOCAL ? 'loca
 // t1.1 (18/11/2026): PASSMODE = no saved key in this browser AND the app FREAK צוות is signed in here (its session id sits in localStorage). The page then asks the app's
 // service for a short pass (5 min, audience freak-suppliers) and sends it as `p` instead of a key. The page never trusts that alone: real answers go out only while the
 // backend's own list reply says role 'answerer' (roleBad() below), and the backend refuses everything outside the reply's allow-list.
-// Chris's own key (a saved fs_key always wins) stays exactly as before: the LIVE page is preview, real answers only on TEST with &real=1.
+// the operator's own key (a saved fs_key always wins) stays exactly as before: the LIVE page is preview, real answers only on TEST with &real=1.
 // The session id and the pass are never written, removed, logged, put in a URL or kept in the queue.
 const SID_RE = /^[A-Za-z0-9_-]{40,64}$/;
 const APP_SID = 'freak_app_session', APP_MS = 30000;
@@ -205,7 +205,7 @@ const KIND_HE = { nosup: 'בלי ספק', noprice: 'בלי מחיר', out: 'אז
 const COMMON_SUPS = ['Kaissa', 'ICO', 'Glassstaff', 'הקובייה', 'ACD', 'School market', 'VFI', 'PSI', 'Asmodee', 'סינאפסה', 'Breaking Games'];
 const OS_URL = './order-suppliers.json';
 // the role the backend reports for this key (in the list reply): 'answerer' = a limited key, with the exact list of answers it may give ('kind/answer').
-// A key without a role (Chris's) may do everything the page offers. The page only HIDES what the key may not do; the backend is what refuses it.
+// A key without a role (the operator's) may do everything the page offers. The page only HIDES what the key may not do; the backend is what refuses it.
 const T_NOTACTIVE = 'המשתמש שלך ב-FREAK צוות לא פעיל. אם זו טעות יש לפנות למנהל.';
 const T_SIGNIN = 'כדי לענות על שאלות הספקים נכנסים ל-FREAK צוות עם חשבון הגוגל ואז חוזרים לכאן.';
 const T_NOTALLOWED = 'שאלות הספקים פתוחות למנהלים בלבד.';
@@ -337,7 +337,7 @@ function takeKeyFromHash(){
 async function checkKey(k){ KEY = k; try{ return await post({ action:'ping' }, 30000); }catch(e){ return { ok:false, error:'NET' }; } }
 function showGate(msg, signIn){
   $('app').classList.add('hide'); $('gate').classList.remove('hide'); $('gateMsg').textContent = msg || '';
-  // no key and no app session: the sign-in sentence and the link come first (a manager has no personal key); the key text and box stay below for Chris
+  // no key and no app session: the sign-in sentence and the link come first (a manager has no personal key); the key text and box stay below for the operator
   const g = $('gateSign'); g.textContent = ''; g.classList.toggle('hide', !signIn); $('gateLine').classList.toggle('hide', !!signIn);
   if (signIn){ g.appendChild(document.createTextNode(T_SIGNIN + ' ')); const a = document.createElement('a'); a.href = APP_PAGE; a.textContent = 'ל-FREAK צוות'; g.appendChild(a); }
 }

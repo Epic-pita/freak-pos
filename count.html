@@ -714,7 +714,7 @@ function updateProgress(){
   const today = todayStr();
   let target=0, done=0;
   // the target is what a person can count: items the inventory sheet tracks (not גנרי) whose card shows a quantity.
-  // Cards nobody tracks (ghosts, service cards) are not on the shelf — v2.5, Chris 12/10: 905 cards was no target.
+  // Cards nobody tracks (ghosts, service cards) are not on the shelf — v2.5, the operator 12/10: 905 cards was no target.
   // v2.6 (I-161): a card can sit at or below zero while the shelf has the item — the sheet's level counts too
   for(const it of items.values()) if(it.status && it.status!=='גנרי' && ((it.caspitQty||0) > 0 || (it.computed||0) > 0)) target++;
   for(const code in latest) if(dayOf(latest[code].at)===today) done++;
@@ -1165,7 +1165,7 @@ async function openItem(it, scannedCode){
   if(/הערות/.test((siteTaskOf(it.code)||{}).todo||'')) document.querySelector('#screen-item details').open = true;   // v3.5.8: the answer is written in the notes, which sit in the folded part
   $('caspitQty').textContent = it.caspitQty==null ? '—' : it.caspitQty;
   $('caspitAt').textContent = it.caspitAt ? 'נכון ל-'+it.caspitAt : 'אין תמונת כרטיס מ-3 הימים האחרונים';
-  // v2.7 (D-125, Chris 13/10): the counter is not shown the sheet's number — the shelf decides, the card is fixed from the count
+  // v2.7 (D-125, the operator 13/10): the counter is not shown the sheet's number — the shelf decides, the card is fixed from the count
   $('compBox').style.display = 'none';
   $('compQty').textContent = it.computed==null ? '—' : it.computed;
   $('eqBtn').textContent = '= כספית ('+(it.caspitQty==null?'—':it.caspitQty)+')';
@@ -1259,7 +1259,7 @@ function activeLocs(){ return locRowsData.filter(x=>!x._del && x.l && x.q!=='' &
 const MAX_COUNT = 5000;   // the backend refuses more (Code.gs)
 function countedSum(){ return activeLocs().reduce((a,x)=>a+Number(x.q||0),0); }
 function recalcLoc(){ const act=activeLocs(); $('countedTotal').textContent = act.length ? countedSum() : '—'; updateGap(); }
-// v3.5.5 (B-CNT-8, Chris 17/11: a reason for every difference, and a second counter for a big one). The card shown is last night's, so this
+// v3.5.5 (B-CNT-8, the operator 17/11: a reason for every difference, and a second counter for a big one). The card shown is last night's, so this
 // is a prompt, never a verdict: the reason is optional and nothing is blocked. It travels in the count's own note as `סיבה: <word>`.
 const GAP_REASONS = ['לא נקלט מספק','פגום','נמכר ולא נרשם','הועבר למקום אחר','ספירה קודמת שגויה','אחר'];
 const GAP_BIG = 5;
@@ -1456,7 +1456,7 @@ async function loadTasks(manual){
     tasksLoading=false; $('tasksReload').textContent='⟳';
   }
 }
-// v3.5.2 (Chris 05/11: "כל דבר שנעשה פשוט ירד מהרשימה"): a row this phone answered stays hidden until the list shows it was taken.
+// v3.5.2 (the operator 05/11: "כל דבר שנעשה פשוט ירד מהרשימה"): a row this phone answered stays hidden until the list shows it was taken.
 // A row that left the list: the answer was consumed (or the row went) → forget it. A row still listed after the sheet's rebuild
 // that followed the answer was NOT consumed (refused, or a fresh task under the same key): show it again, with whatever the
 // sheet now says on it. A tick or a flag is written into the sheet at once, so the next rebuild reads it; a COUNT travels
@@ -1499,10 +1499,10 @@ function showTasksOfFailedCount(countUuid){
   if(n){ saveTaskAnswers(); renderTasks(); }
   return n;
 }
-// v3.3 (Chris: "רק להציג את מה שלא נגענו בו"): a row somebody wrote on (a name, a note, the brain's refusal) is touched — out of the
+// v3.3 (the operator: "רק להציג את מה שלא נגענו בו"): a row somebody wrote on (a name, a note, the brain's refusal) is touched — out of the
 // working list, under the 'נגעו בהם' chip; a row answered from this phone is hidden at once (until the list confirms)
 const isTouched = r => !!(r[T.who] || r[T.note]);
-// v3.5.3 (Chris 05/11: "אלון ספר ועוד רואים"): the answer lives on the phone that gave it, so a count taken on ANOTHER phone must hide the card too.
+// v3.5.3 (the operator 05/11: "עובד ספר ועוד רואים"): the answer lives on the phone that gave it, so a count taken on ANOTHER phone must hide the card too.
 // The shared fact is the ledger's latest count per item (`latest`, from the catalog read): a count newer than the last rebuild whose
 // :45 publish the list has not yet seen answers the item's count rows for everyone, until the first rebuild after that publish.
 // A count that is old (taken before the last rebuild's publish) and still listed was not taken (a card gap): the card stays.

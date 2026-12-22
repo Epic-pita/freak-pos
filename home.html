@@ -86,12 +86,12 @@ const TZ = 'Asia/Jerusalem';
 // one key per mode, so a wrong TEST key never removes the LIVE one
 const LS = { key: MODE === 'live' ? 'l1_key' : 'l1_key_' + MODE, snap: 'l1_snap_' + MODE };
 const POLL_MS = 5 * 60000, OLD_MS = 2 * 3600000;
-// h1.3 (Chris 29/11/2026: the screen updates by itself and is current): the server keeps one stored picture, built once
+// h1.3 (the operator 29/11/2026: the screen updates by itself and is current): the server keeps one stored picture, built once
 // an hour. The page shows it at once and, when it is older than FRESH_MS, asks again with fresh:true: the server then
 // builds a new one in that request (it can take about a minute) and the page swaps it in. The same on every refresh,
 // every return to the tab and every POLL_MS while the page is open.
 const FRESH_MS = 3 * 60000, FRESH_WAIT_MS = 150000;
-// h1.2 (Chris 23/11/2026: the Google sign-in in FREAK צוות is the key): no code saved here -> the app's session asks the app's
+// h1.2 (the operator 23/11/2026: the Google sign-in in FREAK צוות is the key): no code saved here -> the app's session asks the app's
 // service for a 5-minute pass (the board's audience), sent with 'home' in the body of a POST and then forgotten
 const APP_API = MODE==='test' ? 'https://script.google.com/macros/s/AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw/exec' : 'https://script.google.com/macros/s/AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA/exec';
 const APP_PAGE = MODE==='test' ? 'https://epic-pita.github.io/freak-app/t1/' : 'https://epic-pita.github.io/freak-app/';

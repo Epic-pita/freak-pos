@@ -452,8 +452,8 @@ const BUILD = 'or1.27';   // or1.27 (21/12/2026, after the fresh check): the arr
 // (a link changed after the rates push draws nothing, never another item's line); the rates live in memory only (never on the phone,
 // whose storage holds the catalogs and the unsent quantities: the first jo_load of a visit brings them from the backend's cache); each
 // " ·" separator is kept with the part before it when the line wraps.
-// or1.3 (B-CAT-10, Chris 31/10 "יש לי דף אחד לכל הספקים"): one page for every supplier on this device. order-suppliers.json (beside this
-// file; ids and Hebrew names only, never a key) lists the order pages in Chris's order; a device opens an entry when it holds the admin key
+// or1.3 (B-CAT-10, the operator 31/10 "יש לי דף אחד לכל הספקים"): one page for every supplier on this device. order-suppliers.json (beside this
+// file; ids and Hebrew names only, never a key) lists the order pages in the operator's order; a device opens an entry when it holds the admin key
 // (fs_key, every order.html supplier) or that supplier's own buyer key (jo_key_<id>); Glassstaff's joint page only with its own, jo_key. With 2+ such
 // entries the top bar shows a "ספק" switch; order.html without ?s= opens the only one, or a picker (the last used first, jo_last_sup), or
 // the "חסר ספק" screen as before. A switch or a pick goes to order.html?s=<id> carrying only api= — never a key in an address. The admin
@@ -473,7 +473,7 @@ const MODE = (()=>{ const a = QS.get('api'); return a==='test' ? 'test' : a==='l
 const API = MODE==='test' ? TEST_API : MODE==='local' ? LOCAL_API : LIVE_API;
 const ENV = MODE==='live' ? '' : 'test';
 const TZ = 'Asia/Jerusalem';
-// every key of this page is suffixed with the supplier (one phone may hold several orders); fs_key (Chris's admin key, same origin) is shared
+// every key of this page is suffixed with the supplier (one phone may hold several orders); fs_key (the operator's admin key, same origin) is shared
 const LS = { key:'jo_key_'+SUP, person:'jo_person_'+SUP, device:'jo_device', view:'jo_view_'+SUP, queue:'jo_queue_'+SUP+'_'+MODE, cat:'jo_cat_'+SUP+'_'+MODE, meta:'jo_meta_'+SUP+'_'+MODE, filters:'jo_filters_'+SUP };
 const POLL_MS = 20000, DEBOUNCE_MS = 700, PAGE = 40, DAY = 24*3600000, MAX_QTY = 5000, LIST_FROM = 1000, BIG_N = 12;
 const RETRY_MS = [1000, 2000, 5000, 15000], RETRY_LATER_MS = 30000;
@@ -539,7 +539,7 @@ const G_TOP = 2;
 const DESK = window.matchMedia('(min-width:1000px)');   // or1.1: the desktop layout (a filter sidebar that is always open, dense rows)
 let showShort = false;           // the summary's "under the supplier's minimum" list is folded until tapped
 let showBmiss = false;           // or1.8 (L17): the brain's proposals this supplier does not carry — folded until tapped
-// or1.9 (L17, Chris 17/11 14:36): "the brain is wrong about this item". A mark is NEVER a quantity: it rides the same
+// or1.9 (L17, the operator 17/11 14:36): "the brain is wrong about this item". A mark is NEVER a quantity: it rides the same
 // append-only ledger under an item id no catalogue row can carry, it is kept in its OWN map, and nothing that builds
 // an order line ever sees it (root rule 3 — a mark must not be able to remove what somebody typed).
 const NOMARK = 'nomark:';        // the item id of a mark row: nomark:<our item code>
@@ -578,7 +578,7 @@ const unitsOf = id => UNITS.get(String(id)) || 1;
 let CAPS = {};                   // or1.13: what the backend says it does, from jo_load `caps`. {} = not heard, so no
                                  // capability is assumed. `mark_strip` gates the free mark note (see the absorber).
 let MIN = null;                  // or1.5 (B-CAT-25): { has, value, currency, worth, src, as_of } from jo_load `min`, in memory only; null = not asked yet
-const MIN_TAB_HE = 'מינימום';    // the name of the tab Chris types it on (the backend's JO_MIN)
+const MIN_TAB_HE = 'מינימום';    // the name of the tab the operator types it on (the backend's JO_MIN)
 let RATES = null;                // or1.4: { stamp, as_of, byId: Map(item_id → the in-stock line), codeOf: Map(item_id → its our code) } from jo_load `rates`, in memory only; null = none (nothing drawn)
 // or1.23 (SUP-37): settings.nw = { c, r, rd, f, fd, sc } from catalog-v4 newway/pages/block.mts, checked in nwOf(); null = the page draws
 // exactly as or1.22. Everything it adds is painted AFTER the or1.22 functions drew (paintNw, paintNwTot, nwTopHtml in renderTop), so cardHtml,
@@ -702,7 +702,7 @@ function rawLS(k){ try{ return localStorage.getItem(k) || ''; }catch(e){ return 
 
 /* ================= KEY ================= */
 function takeKeyFromHash(){
-  // #k=<buyer key>; Chris's own link may add &ak=<his supplier key>, kept as fs_key (the same key suppliers.html keeps) so this browser is admin
+  // #k=<buyer key>; the operator's own link may add &ak=<his supplier key>, kept as fs_key (the same key suppliers.html keeps) so this browser is admin
   const m = /[#&]k=([\w\-]{20,100})/.exec(location.hash), a = /[#&]ak=([\w\-]{8,100})/.exec(location.hash);
   if (m){ try{ localStorage.setItem(LS.key, m[1]); }catch(e){} }
   if (a){ try{ localStorage.setItem('fs_key', a[1]); }catch(e){} }
@@ -713,7 +713,7 @@ async function ping(){
 }
 /** or1.3: this page has a key to send — its buyer key, or the admin key alone (the backend makes `ak` admin on every supplier; k stays '') */
 const keyed = () => !!(KEY || AK || PASSMODE);
-/** Chris's admin key as suppliers.html keeps it (fs_key; a JSON-quoted copy is read too), '' when absent or not a key's shape */
+/** the operator's admin key as suppliers.html keeps it (fs_key; a JSON-quoted copy is read too), '' when absent or not a key's shape */
 function adminKey(){ const a = rawLS('fs_key').replace(/^"|"$/g, ''); return /^[\w\-]{8,100}$/.test(a) ? a : ''; }
 
 /* ================= SUPPLIERS ON THIS DEVICE (or1.3: the "ספק" switch and the picker) ================= */
@@ -1281,7 +1281,7 @@ function renderReceiptStep(){
   const rows = recvRows(), ord = rows.filter(r => r.id), extra = rows.filter(r => !r.id && r.got.qty > 0), q = r => r.got && r.got.qty !== undefined ? r.got.qty : null;
   if (rcv.step === 'saved'){
     const x = RC.list.find(z => z.id === rcv.id), g = rcv.got[rcv.id], come = g ? g.lines.filter(l => l.arrived > 0) : [];
-    $('view').innerHTML = '<div class="banner info"><b>הקבלה נשמרה.</b> ההזמנה החדשה פתוחה וריקה. הקבלה נמצאת תחת "קבלות קודמות".</div>' + (rcv.un ? '<div class="banner amber">' + rcv.un + ' שורות לא נרשמו במערכת ההזמנות. הקבלה שמורה, אבל כדאי לומר לכריס.</div>' : '') +
+    $('view').innerHTML = '<div class="banner info"><b>הקבלה נשמרה.</b> ההזמנה החדשה פתוחה וריקה. הקבלה נמצאת תחת "קבלות קודמות".</div>' + (rcv.un ? '<div class="banner amber">' + rcv.un + ' שורות לא נרשמו במערכת ההזמנות. הקבלה שמורה, אבל כדאי לומר למנהל.</div>' : '') +
       '<div class="minbox"><div class="mrow"><span><strong>עכשיו מקלידים בכספית</strong></span><b>' + come.length + '</b></div><div class="mnote">מקלידים כקבלת סחורה, לא כתיקון מלאי. הכמויות כאן ביחידות, לא בקרטונים.</div></div>' +
       (g ? come.map(l => '<div class="srow"><div class="h"><div class="t" dir="auto">' + esc(l.title) + '</div><div class="q">' + num(l.arrived * (l.factor || 1)) + ' יח׳</div></div><div class="s">' + (l.code ? 'קוד ' + esc(l.code) : 'אין קוד בכספית: צריך לפתוח כרטיס') + '</div></div>').join('') : '<div class="srow">טוען…</div>') +
       '<div class="acts"><button class="exp" data-rc="till" data-rid="' + esc(rcv.id) + '">העתק רשימה לכספית</button><button class="ok" data-rc="neworder">להזמנה החדשה</button></div>' + (x ? undoBtn(x, 0) : '');
@@ -1822,7 +1822,7 @@ function renderBanners(){
   $('banners').innerHTML = b.join('');
 }
 $('banners').addEventListener('click', ev => { const b = ev.target.closest('[data-goq]'); if (b) goSup(SUPS.find(e => e.id === b.dataset.goq)); });
-/* ===== or1.9 (L17, Chris 17/11 14:36): "המוח טועה — אין צורך להזמין" ===== */
+/* ===== or1.9 (L17, the operator 17/11 14:36): "המוח טועה — אין צורך להזמין" ===== */
 let BYCODE = null, BYCODE_FOR = null;
 /** our item code → this page's item id (a mark is written on OUR code, the page draws our items by their page id) */
 function idOfCode(code){
@@ -1876,7 +1876,7 @@ const markOf = r => (who === 'admin' && r && r.our_code ? MNOW.get(String(r.our_
 const reasonHe = id => (MARK_REASONS.find(x => x.id === id) || {}).he || '';
 /**
  * May this page mark at all: the manager only, once the page has data to write with (the server refuses a buyer key
- * as well). Deliberately NOT tied to the order being open. or1.9 was, and Chris found it the same evening: he closed
+ * as well). Deliberately NOT tied to the order being open. or1.9 was, and the operator found it the same evening: he closed
  * the ICO order at 20:28, opened the page the card pointed him at, saw the brain's 44 proposals still drawn on it and
  * no button under any of them ("אני לא רואה שום כפתור כזה", 23:37; "תקן שיעבוד גם בהזמנה סגורה", 18/11 02:06).
  * A mark is his word to the brain about an item, not a line of an order, so a closed order has nothing to say about
@@ -2216,7 +2216,7 @@ function brainWhenHe(){
   return (d ? 'לפי המוח מ-' + d + (t ? ' ' + t : '') : 'לפי המוח') + ' · מתעדכן עם הקטלוג בדחיפה היומית של 07:30';
 }
 /**
- * Which side is cheaper, in words, so he does not do the arithmetic himself on every card (Chris, 17/11 01:56: compare prices with
+ * Which side is cheaper, in words, so he does not do the arithmetic himself on every card (the operator, 17/11 01:56: compare prices with
  * other suppliers). Only where the two numbers are the same kind of number: this page's dealer price in shekels against the other
  * supplier's landed shekels. On a page priced in another currency, or on a row this supplier does not price, nothing is said.
  */
@@ -2249,7 +2249,7 @@ function brainHtml(r){
     + (b.qu ? ' (המוח ביקש ' + num(b.qu) + ')' : '') + '</span>';
   if (b.bs) h += '<span class="bsrc">המוח רושם את הפריט על ' + esc(b.bs) + '; הוא מופיע כאן לפי ההמלצה בקטלוג</span>';
   if (b.fl) h += '<span class="bfl">' + bidiNums(b.fl) + '</span>';
-  // or1.16 (B-CAT-2): every price says which price it is. The wording of the screen Chris approved (STAGE2_SPEC, part 1); the full
+  // or1.16 (B-CAT-2): every price says which price it is. The wording of the screen the operator approved (STAGE2_SPEC, part 1); the full
   // cost is said in words to be a factor, from which shipment and at which rate, never a number off an invoice.
   if (b.ld && b.ld.st === 'm') h += '<span class="bsrc">מה ששילמנו בחשבונית ' + esc(shekel2(b.ld.pu)) + ' ליחידה</span>'
     + '<span class="bsrc"><b>עלות מלאה</b> ' + esc(shekel2(b.ld.fu)) + ' ליחידה</span>'
@@ -2266,7 +2266,7 @@ function brainHtml(r){
 }
 /**
  * or1.19 (L17): the same product at the other suppliers, on a card (never a list row), admin only (OP is empty for anyone else).
- * Chris, 17/11 01:56: "אני רוצה שזה ייוצג בדף הזמנה אבל גם שנשווה מחירים עם ספקים אחרים". The page never chooses a supplier and moves nothing.
+ * the operator, 17/11 01:56: "אני רוצה שזה ייוצג בדף הזמנה אבל גם שנשווה מחירים עם ספקים אחרים". The page never chooses a supplier and moves nothing.
  * One folded line; a tap opens one line per supplier. A "cheaper" word appears only between two figures that are the same kind of number:
  * both in shekels per our unit, both a list price (or a forward estimate, then said so). Anything else is shown and never compared.
  */
@@ -2702,7 +2702,7 @@ const ddmmyyyy = d => d.toLocaleDateString('en-GB', { timeZone:TZ, day:'2-digit'
  *  settings.price.total_he, else dealer_he ('מחיר לפני מע״מ' → 'סה״כ לפני מע״מ'); or1.18: the copied text never follows the card label */
 function supplierText(){
   // only the lines the supplier can deliver (in the catalog and available) make the total; a sold-out line or one that left the catalog is listed
-  // apart, under its own heading, outside the total (Chris sends this text as the order itself)
+  // apart, under its own heading, outside the total (the operator sends this text as the order itself)
   const S0 = summary(true), can = x => !x.r.orphan && x.r.available, go = S0.items.filter(can), off = S0.items.filter(x => !can(x));
   const skuHe = s => isNoCode(s) ? noCodeHe() : S.code_he + ' ' + s;   // or1.3: the code's name from settings.code_he (default 'מק״ט', = or1.2)
   const line = x => (x.r.orphan ? '(לא בקטלוג)' : x.r.title) + ' · ' + skuHe(x.r.sku) + ' · כמות ' + x.total + ' · ' + (x.lineSum != null ? money(x.lineSum) : 'אין מחיר');   // never the item id: on a site that id can be another product's code
@@ -2829,7 +2829,7 @@ document.addEventListener('click', ev => {
   if (t.dataset.go){ if (ev.target.closest('.stepper, .mgrbox')) return; return goCard(t.dataset.go); }   // a tap in a line's stepper or in the manager box edits there, it never jumps to the card
 });
 /**
- * or1.9 (Chris, 17/11 14:36): "a tap on an open item closes it". Only on the card's OWN dead area — never on a
+ * or1.9 (the operator, 17/11 14:36): "a tap on an open item closes it". Only on the card's OWN dead area — never on a
  * control, a picture, a link or the reason sheet, or a tap meant for the stepper would fold the card instead of
  * counting. A card that is not open is untouched, so nothing changes for anyone who is not using this.
  */

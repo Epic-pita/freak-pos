@@ -289,7 +289,7 @@ const SUB_ORDER = ['set','single_d20','d20_33','d20_50','d100','mystery','sticke
 const MAT_HE = { metal:'מתכת', hollow_metal:'מתכת חלולה', liquid_core:'ליקוויד קור', resin:'רזין', sharp_resin:'רזין חד-קצוות', glass:'זכוכית', floating_eye:'עין צפה', mineral:'מינרל/ג׳אודה', other:'אחר' };
 const MAT_ORDER = ['metal','hollow_metal','liquid_core','resin','sharp_resin','glass','floating_eye','mineral','other'];
 const OPT_HE = { size:'מידה', color:'צבע', pack:'אריזה' };
-// pace at our register after the LAST receipt (Chris 30/10: ≤ a week fast, ≤ two months medium, later or still in stock after two months slow)
+// pace at our register after the LAST receipt (the operator 30/10: ≤ a week fast, ≤ two months medium, later or still in stock after two months slow)
 const PACE_HE = { fast:'🟢 מהיר', medium:'🟡 בינוני', slow:'🔴 איטי', early:'⚪ מוקדם לדעת', unclear:'⚪ לא ברור', unreceived:'⚪ שולם, לא נקלט בקופה', none:'חדש אצלנו' };
 const PACE_ORDER = { fast:0, medium:1, early:2, slow:3, unclear:4, unreceived:5, none:6, '':7 };
 const SORTS = [['ordered','הוזמן קודם'], ['price_asc','מחיר עולה'], ['price_desc','מחיר יורד'], ['new','חדש קודם'], ['pace','קצב מכירה'], ['name','א-ב']];
@@ -356,7 +356,7 @@ function rawLS(k){ try{ return localStorage.getItem(k) || ''; }catch(e){ return 
 
 /* ================= KEY ================= */
 function takeKeyFromHash(){
-  // #k=<joint key>; Chris's own link may add &ak=<his supplier key>, kept as fs_key (the same key suppliers.html keeps) so this browser is admin
+  // #k=<joint key>; the operator's own link may add &ak=<his supplier key>, kept as fs_key (the same key suppliers.html keeps) so this browser is admin
   const m = /[#&]k=([\w\-]{20,100})/.exec(location.hash), a = /[#&]ak=([\w\-]{8,100})/.exec(location.hash);
   if (m){ try{ localStorage.setItem(LS.key, m[1]); }catch(e){} }
   if (a){ try{ localStorage.setItem('fs_key', a[1]); }catch(e){} }
@@ -811,7 +811,7 @@ function chipsHtml(r, host){
   if (total > 0) h += '<span class="qchip tot">סה״כ <b>'+num(total)+'</b></span>';
   if (canMgr && mgrOpen && mgrOpen.split('\u0001')[1] === String(r.id)) h += mgrBoxHtml(r, mgrOpen.split('\u0001')[0]);
   h += mgrNoteHtml(r);
-  // jo1.3 (Chris 30/10): no amber "חסר N למינימום" on every card and line; the minimum stays in the card's grey meta line and in the summary's one list
+  // jo1.3 (the operator 30/10): no amber "חסר N למינימום" on every card and line; the minimum stays in the card's grey meta line and in the summary's one list
   return h;
 }
 /** jo1.5: the manager may change other people's lines: this phone holds the admin key, the order is open, the ledger is known */
@@ -978,7 +978,7 @@ function renderSummary(){
     '<div class="s">'+esc(x.r.sku)+(x.r.moq ? ' · מינימום '+num(x.r.moq) : '')+(x.r.orphan || x.r.available ? '' : ' · אזל אצל הספק')+'</div>'+paceHtml(x.r)+'<div class="chips">'+chipsHtml(x.r, 'srow')+'</div>'+(x.r.orphan ? '' : stepperHtml(x.r))+'</div>').join('');   // jo1.3: the pace and my stepper per item
   h += '<h2>לפי אדם</h2>' + S.perPerson.map(p => '<div class="srow"><div class="h"><div class="t">'+esc(p.name)+(p.shop ? ' <span class="s">'+esc(p.shop)+'</span>' : '')+'</div><div class="q">'+p.lines+' שורות · '+num(p.units)+' יח׳</div><div class="e">'+esc(eur(p.eur))+'</div></div></div>').join('');
   h += '<h2>לפי חנות</h2>' + S.perShop.map(s => '<div class="srow"><div class="h"><div class="t">'+esc(s.shop)+'</div><div class="q">'+s.lines+' שורות · '+num(s.units)+' יח׳</div><div class="e">'+esc(eur(s.eur))+'</div></div></div>').join('');
-  // jo1.4 (Chris: fewer minimum reminders): one folded line with the count; the list opens on a tap
+  // jo1.4 (the operator: fewer minimum reminders): one folded line with the count; the list opens on a tap
   h += '<h2 class="tog" data-tog="short">' + (S.short.length ? 'מתחת למינימום הספק: <b>'+S.short.length+'</b> פריטים ' + (showShort ? '▴' : '▾') : 'כל הפריטים עוברים את מינימום הספק') + '</h2>' +
     (S.short.length && showShort ? S.short.map(x => '<div class="srow" data-go="'+esc(x.r.id)+'"><div class="h"><div class="t" dir="auto">'+esc(x.r.title)+'</div><div class="q short">חסר '+num(x.r.moq - x.total)+'</div><div class="e">'+num(x.total)+' / '+num(x.r.moq)+'</div></div></div>').join('') : '');
   $('view').innerHTML = h;
