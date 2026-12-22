@@ -159,16 +159,16 @@
         .concat([['<b>השנה</b>'].concat(cols.map(function (f) { return '<b>' + bare(sum(l, f)) + '</b>'; }))])) + '</div></details>';
   }
   function historyHtml(s) {
-    var h = s.srv && s.srv.history, g = gone(h, s, 'השנים הקודמות עוד לא מחוברות');
+    var h = s.srv && (s.srv.history || { off: true }), g = gone(h, s, 'השנים הקודמות עוד לא מחוברות');
     if (g !== null) return row('history', 'שנים', g, '', s, 'השוואה לשנה שעברה');
     var v = years(h.months), b = v.both, tot = function (x) { return x.total; }, cur = function (f) { return sum(b, function (p) { return f(p.cur); }); }, prev = function (f) { return sum(b, function (p) { return f(p.prev); }); };
     if (!b.length) return row('history', 'שנים', dim('אין עדיין חודש שנסגר בשתי השנים'), v.prev.length ? yearTable(v.y - 1, v.prev, s) : '', s, 'השוואה לשנה שעברה');
-    var a = cur(tot), p = prev(tot), span = b.length === 1 ? MON[b[0].m - 1] : MON[b[0].m - 1] + ' עד ' + MON[b[b.length - 1].m - 1];
+    var a = cur(tot), p = prev(tot), span = b.length === 1 ? MON[b[0].m - 1] : MON[b[0].m - 1] + ' עד ' + MON[b[b.length - 1].m - 1] + (b.length < b[b.length - 1].m - b[0].m + 1 ? ', בלי חודשים שחסרים' : '');
     var head = '<b>' + v.y + ', ' + span + ': ' + ils(a) + '</b><br>באותם חודשים ב-' + ltr(String(v.y - 1)) + ': ' + ils(p) + ', שינוי ' + change(a, p) + staleMark(h, s);
     var line = function (name, f) { return [name, ils(prev(f)), ils(cur(f)), change(cur(f), prev(f))]; };
     var body = table([span, ltr(String(v.y - 1)), ltr(String(v.y)), 'שינוי'], [line('הקופה', function (x) { return x.till; }), line('האתר', function (x) { return x.site; }), line('המסופון', terminal), line('<b>הכול</b>', tot)]);
     body += '<div class="gap"></div>' + table(['חודש', ltr(String(v.y - 1)), ltr(String(v.y)), 'שינוי'], v.pairs.filter(function (q) { return q.cur || q.prev; }).map(function (q) {
-      return [MON[q.m - 1], q.prev ? ils(q.prev.total) : dim('אין'), q.cur ? ils(q.cur.total) : dim('עוד לא נסגר'), q.cur && q.prev ? change(q.cur.total, q.prev.total) : '—']; }));
+      return [MON[q.m - 1], q.prev ? ils(q.prev.total) : dim('אין'), q.cur ? ils(q.cur.total) : dim(v.cur.some(function (x) { return +x.ym.slice(5) > q.m; }) ? 'חסר' : 'עוד לא נסגר'), q.cur && q.prev ? change(q.cur.total, q.prev.total) : '—']; }));
     body += yearTable(v.y - 1, v.prev, s) + yearTable(v.y, v.cur, s);
     var old = h.months.filter(function (x) { return x.old > 0; });
     if (old.length) body += para('בחודשים ' + old.map(function (x) { return MON[+x.ym.slice(5) - 1] + ' ' + ltr(x.ym.slice(0, 4)); }).join(', ') + ' נוספו ' + ils(sum(old, function (x) { return x.old; })) +
@@ -176,7 +176,8 @@
     var last = v.cur[v.cur.length - 1], end = MON[+last.ym.slice(5) - 1] + ' ' + ltr(last.ym.slice(0, 4));
     body += para('הסכומים נכונים עד סוף ' + end + '. החודש שעוד לא נסגר מופיע למעלה, בנפרד.', 'dim') +
       para('האתר הוא כל מה ששולם דרך וויקס אחרי החזרים: הזמנות מהחנות, כרטיסים לאירועים ותשלומי משפחות בקישור. באפליקציה של וויקס הסכום יכול להיות גבוה יותר, כי היא מראה גם את החודש הזה ולא מורידה החזרים.', 'dim');
-    body += para('המסופון נרשם לפי היום שבו המכשיר שידר לחברת האשראי. מכירה מסוף חודש יכולה להופיע בחודש שאחריו. מאוקטובר ' + ltr('2026') + ' הוא נרשם לפי יום המכירה באפליקציית האירועים.', 'dim');
+    body += para('המסופון מוצג לפני החזרים. עד ספטמבר ' + ltr('2026') + ' הוא כולל כל מה שהמכשיר שידר לחברת האשראי באותו חודש, גם אם עברו בו מכירות של מוכר אחר. מאוקטובר ' + ltr('2026') +
+      ' הוא כולל רק את המכירות שלנו באפליקציית האירועים. לכן השינוי במסופון הוא בערך.', 'dim');
     return row('history', 'שנים', head, body + (h.stale ? asOf(h.at, h.stale, s.now) : ''), s, 'השוואה לשנה שעברה');
   }
 
