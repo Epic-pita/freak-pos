@@ -1,4 +1,4 @@
-/* FREAK management: what the one management screen says (mg0.1, 21/12/2026).
+/* FREAK management: what the one management screen says (mg0.2, 22/12/2026).
  * Pure: the answers in, HTML text out. No network, no storage, no console; no person's name and no figure of the shop lives in this public file.
  * Every text that came from outside goes through esc(). A tap is a data-act attribute, never an inline script.
  * Works in a browser (window.FreakManage) and in node (the tests). */
@@ -7,8 +7,8 @@
   else root.FreakManage = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var VERSION = 'mg0.1', LET = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
-  var BOXES = ['month', 'coming', 'team', 'wait', 'doors', 'owner'], AHEAD = 35;
+  var VERSION = 'mg0.2', LET = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+  var BOXES = ['month', 'coming', 'team', 'wait', 'doors', 'owner', 'fails', 'arrive'], AHEAD = 35;
   var SCHEDULE = 'https://epic-pita.github.io/freak-schedule/';
 
   // ---------- words and days ----------
@@ -124,6 +124,33 @@
   function staleMark(b, s) { return b && b.stale ? '<br>' + late('לא התעדכן מאז ' + ltr(whenAt(b.at, s.now))) : ''; }
   var WAIT = '<span class="wait">נטען…</span>';
   function schedLink() { return '<a href="' + SCHEDULE + '">להיכנס לסידור פעם אחת בטלפון הזה</a>'; }
+
+  // ---------- 0. what failed: nothing at all when all is well ----------
+  /** one automatic job that is down → what, since when, and what to do. Restarting is the systems person's; in the shop only the PC can be checked. */
+  function failLine(f, now) {
+    var since = f.at ? ' מאז ' + ltr(whenAt(f.at, now)) : '', tell = ' צריך להגיד למי שאחראי על המערכות.';
+    if (f.id === 'PC') return '<b>המחשב בחנות</b> לא מדווח' + since + '. לבדוק שהוא דלוק ומחובר לאינטרנט.';
+    if (f.id === 'BOARD') return '<b>הלוח</b> לא התעדכן' + since + ' ולכן גם הרשימה הזאת לא מעודכנת.' + tell;
+    if (f.id === 'CHECK') return '<b>הבדיקה של העבודות האוטומטיות</b> לא עבדה בשעה האחרונה. היא תנסה שוב לבד, לא צריך לעשות כלום.';
+    if (f.unread) return '<b>' + esc(f.name) + '</b>: לא ידוע אם זה עובד' + (f.at ? ', הפעם האחרונה שידועה היא ' + ltr(whenAt(f.at, now)) : '') + '. הבדיקה תנסה שוב לבד, לא צריך לעשות כלום.';
+    return '<b>' + esc(f.name) + '</b>: אין ריצה תקינה' + since + (f.ran ? ' והניסיון האחרון נכשל.' : '.') +
+      (!f.daily && f.at && now - f.at < 86400000 ? ' זה ינסה שוב לבד בשעה הקרובה, לא צריך לעשות כלום.' : tell);
+  }
+  /** goods marked as arrived with nothing typed in Caspit; an item is asked about twice (the button, then yes) and never again */
+  function arriveLine(d, s) {
+    return '<div class="t">' + para('<b>' + esc(d.supplier) + '</b>: המשלוח סומן שהגיע' + (d.day ? ' ב-' + ltr(dm(d.day)) : '') + ' ולא הוקלד בכספית. להקליד אותו והשורה תיעלם לבד.') + d.items.map(function (i) {
+      var id = d.order + '|' + i.code, on = s.ui.king === id;
+      return '<div class="item">' + para(esc(i.name) + ' ' + dim(ltr(i.code) + ', ' + count(i.n, 'יחידה אחת', 'יחידות'))) + '<div class="acts">' + (on && s.kingBusy ? dim('נשמר…') :
+        on ? btn('kingYes', 'כן, הגיע לממלכה', { id: id }) + btn('kingNo', 'לא', { id: id, quiet: true }) + dim('לא נשאל על הפריט הזה שוב.') : btn('king', 'הגיע לממלכה', { id: id, quiet: true, off: s.kingBusy })) + '</div></div>';
+    }).join('') + (d.more ? para('ועוד ' + count(d.more, 'פריט אחד', 'פריטים') + ' בלוח הבקרה של המלאי.', 'dim') : '') + '</div>';
+  }
+  function failsHtml(s) {
+    var f = s.srv && s.srv.fails, a = s.srv && s.srv.arrive, L = (f && f.list) || [], D = (a && a.list) || [], out = '';
+    out += list(L.map(function (x) { return failLine(x, s.now); })) + D.map(function (d) { return arriveLine(d, s); }).join('');
+    if (a && (a.error || a.stale)) out += para(late(esc(a.error || a.stale)));
+    if (f && f.error) out += para('רשימת הכישלונות: ' + esc(f.error), 'dim');
+    return out ? '<section class="row fails" id="r-fails"><div class="more"><h2>' + (L.length || D.length ? late('יש מה לטפל') : 'כישלונות') + '</h2>' + out + (L.length ? asOf(f.at, f.stale, s.now) : '') + '</div></section>' : '';
+  }
 
   // ---------- 1. the month ----------
   function monthHtml(s) {
@@ -390,7 +417,7 @@
 
   /** the whole screen. s: { now, today, srv, srvErr, tasks, board, weeks, weekErr, me, clock, schedKey, outbox, pending, kept, rows, ui: { open } } */
   function render(s) {
-    return monthHtml(s) + '<div class="rows">' + comingHtml(s) + yesterdayHtml(s) + tasksHtml(s) + teamHtml(s) + todayHtml(s) + waitHtml(s) + ownerHtml(s) + '</div>' + doorsHtml(s);
+    return monthHtml(s) + '<div class="rows">' + failsHtml(s) + comingHtml(s) + yesterdayHtml(s) + tasksHtml(s) + teamHtml(s) + todayHtml(s) + waitHtml(s) + ownerHtml(s) + '</div>' + doorsHtml(s);
   }
 
   /** a typed amount → a whole number of shekels, or null */

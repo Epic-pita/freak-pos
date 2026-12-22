@@ -1,4 +1,4 @@
-/* FREAK management: the page around manage-logic.js (mp0.1, 21/12/2026). It asks, keeps and sends; every word of the screen is made in the logic file.
+/* FREAK management: the page around manage-logic.js (mp0.2, 22/12/2026). It asks, keeps and sends; every word of the screen is made in the logic file.
  * Ways in, as the control board's page: the personal code this browser already holds, or the session of FREAK צוות (a fresh five-minute pass for every
  * request, in the body of a POST, then forgotten). Tasks, names and calendars come from the schedule's web app with the schedule key this browser
  * already keeps (same site; read here, never written, logged or put in an address).
@@ -232,6 +232,16 @@
     arm();
   }
 
+  /** an item of ours that arrived at the Kingdom. The server writes it once, so a press sent again is the same answer. */
+  function kingdom(id) {
+    var at = id.lastIndexOf('|'), end = function (text) { S.kingBusy = false; say(text); draw(); };
+    S.kingBusy = true; draw();
+    server({ action: 'fails.kingdom', order: id.slice(0, at), code: id.slice(at + 1) }).then(function (j) {
+      if (!j || !j.ok) return end('לא נשמר. ללחוץ שוב.');
+      S.ui.king = ''; if (S.srv) S.srv = L.merge(S.srv, plus(S.srv, { arrive: j.arrive })); saveView(); end('✓ נשמר');
+    }).catch(function () { end(down('השרת') + '. אפשר ללחוץ שוב, זה לא יירשם פעמיים.'); });
+  }
+
   // ---------- the two forms ----------
   function opt(sel, v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
   function people(to) {
@@ -290,6 +300,8 @@
     if (a === 'cancel') askCancel(id, b.closest('.t').querySelector('p').textContent);
     else if (word) press('taskSet', { taskId: id, state: word }, true);
     else if (a === 'undo') { var u = S.outbox.filter(function (x) { return x.tapId === id; })[0]; if (u && !u.sent && u.hold > Date.now()) { drop(id); put(UNDONE, JSON.stringify(undone().concat(id).slice(-30))); draw(); } }
+    else if (a === 'king' || a === 'kingNo') { S.ui.king = a === 'king' ? id : ''; draw(); }
+    else if (a === 'kingYes') { if (!S.kingBusy) kingdom(id); }
     else if (a === 'target') targetOpen();
     else if (a === 'mine') loadMe();
     else if (a === 'clock') loadClock();

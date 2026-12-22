@@ -61,6 +61,11 @@ details[open]>.link::after,.row[open]>summary::after{transform:rotate(-135deg)}
 table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:8px 0;border-top:1px solid var(--thin);font-weight:400}
 thead th{color:var(--dim);font-size:13.5px;border-top:none}
+/* what failed: always open, not drawn at all when all is well */
+.fails>.more{padding:12px 0 14px}
+.fails h2{font-size:16px}
+.fails .item{margin-top:10px}
+.fails .acts{margin-top:2px}
 .doors{border-top:1px solid var(--line)}
 .doors a{display:flex;flex-wrap:wrap;column-gap:10px;align-items:center;min-height:48px;padding:6px 0;text-decoration:none;border-bottom:1px solid var(--thin);font-weight:600}
 .doors .dim{font-weight:400}
