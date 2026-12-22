@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#16262e">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>FREAK בעלים</title>
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./manage.css">
+<link rel="stylesheet" href="./owner.css">
+</head>
+<body>
+<header id="top"><div>
+  <h1>בעלים</h1>
+  <span id="when"></span>
+  <button id="refresh" type="button">לרענן</button>
+  <button type="button" class="help-open" data-help="" aria-label="עזרה: איך עובד המסך">?</button>
+</div></header>
+<main>
+  <div id="msg" role="status" hidden></div>
+  <div id="screen"></div>
+</main>
+
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">איך עובד מסך הבעלים</h2><button type="button" data-help-close>לסגור</button></div>
+  <p class="help-links"><a href="./owner-quickstart.html">הדף המהיר</a><a href="./owner-guide.html">המדריך המלא</a></p>
+  <section id="help-start" tabindex="-1"><h3>כניסה ועדכון</h3><ol>
+    <li>נכנסים פעם אחת ל-FREAK צוות עם חשבון הגוגל ואז פותחים את המסך.</li>
+    <li>המסך פתוח רק לבעלים. מי שאין לו הרשאה רואה הודעה ולא רואה אף מספר.</li>
+    <li>המסך מתעדכן לבד כל חמש דקות. "לרענן" מביא הכול עכשיו.</li>
+    <li>בשורה העליונה כתוב מתי המסך התעדכן. בלי קליטה נשאר על המסך המצב האחרון עם השעה שלו.</li>
+    <li>המספרים לא נשמרים בטלפון. מסך שנפתח בלי קליטה לא מראה אף מספר.</li>
+  </ol></section>
+  <section id="help-month" tabindex="-1"><h3>החודש עד עכשיו</h3><ol>
+    <li>הסכום הגדול הוא כל ההכנסות של החודש עד אתמול, כולל מע״מ.</li>
+    <li>הפס מראה כמה מהיעד כבר נכנס. הקו הלבן שעליו מראה כמה מהחודש עבר.</li>
+    <li>השורה האפורה משווה לאותם ימים בחודש הקודם.</li>
+    <li>"פירוט" פותח את המכירות של היום וטבלה לפי מקור ההכנסה: הקופה, האתר ואשראי בדוכנים.</li>
+    <li>"חלקי" בצבע אדום אומר שמקור אחד לא נקרא. במצב כזה אין השוואה ליעד.</li>
+    <li>את היעד משנים במסך הניהול.</li>
+  </ol></section>
+  <section id="help-closed" tabindex="-1"><h3>נסגר</h3><ol>
+    <li>השורה מראה את כל ההכנסות של החודש האחרון שנסגר ואת ההפרש מהחודש שלפניו.</li>
+    <li>לוחצים על השורה ונפתחת טבלה לפי מקור ההכנסה, עם החודש הקודם לידה.</li>
+    <li>המספרים מועתקים מסגירת החודש כמו שהם. לכן הם זהים לדוח החודשי.</li>
+    <li>"עוד לא נסגר" אומר שהחודש הקודם עדיין לא נסגר. מוצג החודש האחרון שכן נסגר, בשמו. מה-12 בחודש ההודעה בצבע אדום.</li>
+  </ol></section>
+  <section id="help-pay" tabindex="-1"><h3>שכר</h3><ol>
+    <li>השורה מראה סכום אחד. זה מה שהחנות משלמת על השכר של החודש שנסגר, לפי התלושים ועם החלק של המעסיק.</li>
+    <li>ליד הסכום כתוב איזה חלק מההכנסות הוא.</li>
+    <li>לוחצים על השורה ורואים את החודש הקודם.</li>
+    <li>"התלושים עוד לא נכנסו" מופיע עד שסגירת החודש קוראת את התלושים, בערך ב-10 בחודש.</li>
+    <li>שכר של עובד אחד לא מופיע כאן. גם שכר לפי תפקיד לא מופיע.</li>
+    <li>השורה הזאת לא מופיעה במסך הניהול.</li>
+  </ol></section>
+  <section id="help-cards" tabindex="-1"><h3>קלפים</h3><ol>
+    <li>השורה מראה בכמה כסף נקנו קלפים מלקוחות בחודש שנסגר ובכמה טפסים.</li>
+    <li>מתחת כתוב בכמה נמכרו קלפים בודדים בקופה.</li>
+    <li>לוחצים על השורה ורואים את אותם מספרים בחודש הקודם.</li>
+    <li>קלף שנקנה נמכר בדרך כלל בחודשים שאחרי. לכן הקנייה והמכירה של אותו חודש הן לא אותם קלפים.</li>
+  </ol></section>
+  <section id="help-cats" tabindex="-1"><h3>מוצרים</h3><ol>
+    <li>השורה מראה את שתי קבוצות המוצרים שעלו הכי הרבה מול החודש הקודם ואת השתיים שירדו הכי הרבה.</li>
+    <li>לוחצים על השורה ורואים את כל הקבוצות, מהגדולה לקטנה, עם השינוי באחוזים.</li>
+    <li>ירידה מסומנת בצבע אדום.</li>
+    <li>אלה קבוצות המוצרים של הדוח החודשי, לפי המכירות בקופה.</li>
+  </ol></section>
+  <section id="help-groups" tabindex="-1"><h3>קבוצות</h3><ol>
+    <li>השורה מראה כמה קבוצות פעילות עכשיו וכמה שחקנים יש בהן.</li>
+    <li>מתחת כתוב המספר בסגירת החודש האחרון.</li>
+    <li>לוחצים על השורה ורואים גם את החודש הקודם ובכמה קבוצות סומנה נוכחות בשבוע האחרון.</li>
+    <li>עלות והכנסה לכל קבוצה עוד לא מוצגות.</li>
+  </ol></section>
+  <section id="help-way" tabindex="-1"><h3>בדרך</h3><ol>
+    <li>השורה סופרת כמה משלוחים מספקים בדרך וכמה מהם באיחור.</li>
+    <li>לוחצים על השורה ורואים את שלושת הקרובים: הספק, יום ההזמנה ומתי המשלוח צפוי.</li>
+    <li>איחור מחושב לפי יום ההזמנה וזמן האספקה של הספק. הזמנה בלי תאריך לא נחשבת מאחרת.</li>
+    <li>המספרים נקראים פעם בשעה. השעה כתובה בתחתית השורה.</li>
+  </ol></section>
+  <section id="help-missing" tabindex="-1"><h3>חסר</h3><ol>
+    <li>השורה מונה מה עוד אין לו מקור שהמסך יכול לקרוא.</li>
+    <li>לוחצים עליה ורואים כל דבר עם הסיבה.</li>
+    <li>דבר יוצא מהרשימה כשהמקור שלו מתחבר למסך.</li>
+  </ol></section>
+  <section id="help-doors" tabindex="-1"><h3>למסכים האחרים</h3><ol>
+    <li>"מסך הניהול" פותח את המסך של המנהלים. שם קובעים את היעד ונותנים משימות.</li>
+    <li>"לוח הבקרה המלא" פותח את הלוח עם כל המערכות של החנות.</li>
+  </ol></section>
+  <p class="help-dim">המסך רק מראה. הוא לא משנה שום דבר ולא שולח הודעות. ה-? הקטן בכל שורה פותח את ההסבר שלה.</p>
+</div></dialog>
+<noscript>המסך צריך JavaScript.</noscript>
+<script src="./owner-logic.js"></script>
+<script src="./owner-page.js"></script>
+</body>
+</html>

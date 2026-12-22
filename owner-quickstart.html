@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1a20">
+<meta name="robots" content="noindex">
+<title>FREAK · מסך הבעלים בדקה</title>
+<link rel="icon" href="./icon-192.png">
+<!-- One phone screen: how to use the owner's screen (owner.html). The long version is owner-guide.html. No script, no data. Printable. -->
+<style>
+  :root{ --bg:#0f1a20; --surface:#16262e; --line:#2a4450; --teal:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#a9bcc5 }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.5; overflow-wrap:anywhere}
+  main{max-width:640px; margin:0 auto; padding:18px 16px 50px}
+  h1{color:var(--teal); font-size:24px; margin:0 0 4px}
+  .sub{color:var(--dim); font-size:15px; margin-bottom:14px}
+  ol{padding-inline-start:26px; margin:0}
+  li{margin:10px 0}
+  .ghost{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-top:16px}
+  .ghost h2{font-size:18px; color:var(--amber-hi); margin:0 0 6px}
+  .ghost ul{padding-inline-start:22px; margin:0}
+  .foot{color:var(--dim); font-size:15px; margin-top:16px}
+  a{color:var(--teal)}
+  @media print{ body{background:#fff; color:#000} .ghost{background:#f3f3f3; border-color:#ccc} h1,a{color:#1a4f66} .ghost h2{color:#7a4f00} .sub,.foot{color:#333} }
+</style>
+</head>
+<body>
+<main>
+  <h1>מסך הבעלים בדקה</h1>
+  <div class="sub">לבעלים · המסך: <a href="./owner.html">owner.html</a> · המדריך המלא: <a href="./owner-guide.html">owner-guide.html</a></div>
+  <ol>
+    <li>נכנסים פעם אחת ל-<a href="https://epic-pita.github.io/freak-app/">FREAK צוות</a> עם חשבון הגוגל. אחר כך פותחים את מסך הבעלים.</li>
+    <li>למעלה רואים את ההכנסות של החודש עד אתמול, מול היעד ומול החודש הקודם. "פירוט" פותח טבלה לפי מקור ההכנסה.</li>
+    <li>"נסגר" מראה את כל ההכנסות של החודש האחרון שנסגר ואת ההפרש מהחודש שלפניו.</li>
+    <li>"שכר" מראה סכום אחד לכל הצוות ואיזה חלק מההכנסות הוא.</li>
+    <li>"קלפים" מראה בכמה נקנו קלפים מלקוחות ובכמה נמכרו בודדים. "מוצרים" מראה מה עלה ומה ירד.</li>
+    <li>"קבוצות" ו"בדרך" מראות את המצב עכשיו: כמה קבוצות ושחקנים יש וכמה משלוחים בדרך.</li>
+    <li>לוחצים על שורה כדי לפתוח אותה. בפנים יש את החודש הקודם ואת ההסבר של המספר.</li>
+    <li>המסך מתעדכן לבד כל חמש דקות. "לרענן" מביא הכול עכשיו. ה-? למעלה פותח את העזרה.</li>
+  </ol>
+  <div class="ghost">
+    <h2>טוב לדעת</h2>
+    <ul>
+      <li>המספרים של חודש שנסגר מועתקים מסגירת החודש כמו שהם. לכן הם זהים לדוח החודשי.</li>
+      <li>"עוד לא נסגר" אומר שהחודש הקודם עדיין לא נסגר. מוצג החודש האחרון שכן נסגר, בשמו.</li>
+      <li>"התלושים עוד לא נכנסו" מופיע עד בערך ה-10 בחודש. עד אז אין סכום שכר לחודש שנסגר.</li>
+      <li>צבע אדום מסמן מקור שלא נקרא, חודש שלא נסגר בזמן, משלוח שמאחר או ירידה במכירות.</li>
+      <li>המספרים לא נשמרים בטלפון. בלי קליטה נשאר רק מה שכבר על המסך, עם השעה שלו.</li>
+    </ul>
+  </div>
+  <div class="foot">המסך רק מראה ולא משנה שום דבר. את היעד קובעים במסך הניהול. גם משימות נותנים שם. עלות המוצרים, רווח, הוצאות חוץ משכר ומיילים עוד לא מחוברים אליו.</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,232 @@
+/* FREAK owner's screen: what the screen says (ow0.1, 22/12/2026).
+ * Pure: the server's answer in, HTML text out. No network, no storage, no console; no person's name and no figure of the shop lives in this public file.
+ * Every text that came from outside goes through esc(). The screen only shows: it has no button that changes anything.
+ * Works in a browser (window.FreakOwner) and in node (the tests). */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.FreakOwner = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var VERSION = 'ow0.1', LET = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'], PARTS = ['month', 'closed', 'pay', 'way'];
+
+  // ---------- words and days ----------
+  function str(v) { return v === null || v === undefined ? '' : String(v); }
+  function esc(s) { return str(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  function ltr(s) { return '<bdi dir="ltr">' + esc(s) + '</bdi>'; }
+  function num(v) { return typeof v === 'number' && isFinite(v); }
+  function ils(n) {
+    if (!num(n)) return '—';
+    return ltr((n < 0 ? '-' : '') + '₪' + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+  }
+  function whole(n) { return num(n) ? ltr(String(Math.round(n))) : '—'; }
+  function count(n, one, many) { return n === 1 ? one : n + ' ' + many; }
+  function utc(iso) { return Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)); }
+  function dow(iso) { return new Date(utc(iso)).getUTCDay(); }
+  function gap(a, b) { return Math.round((utc(b) - utc(a)) / 86400000); }
+  function dm(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); }
+  /** a moment in Israel → { iso, hm } */
+  function wall(ms) {
+    var p = {};
+    new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+      .formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+    return { iso: p.year + '-' + p.month + '-' + p.day, hm: (p.hour === '24' ? '00' : p.hour) + ':' + p.minute };
+  }
+  function whenAt(ms, now) { if (!ms) return ''; var a = wall(ms), n = wall(now); return a.iso === n.iso ? a.hm : dm(a.iso) + ' ' + a.hm; }
+  /** "14% יותר מאוגוסט": this month's sum against the previous month's, in words. Nothing when one of the two is missing. */
+  function against(cur, prev, prevName) {
+    if (!num(cur) || !num(prev) || prev <= 0) return '';
+    var d = Math.round((cur / prev - 1) * 100);
+    return d === 0 ? 'כמעט כמו ב' + esc(prevName) : Math.abs(d) + '% ' + (d > 0 ? 'יותר' : 'פחות') + ' מ' + esc(prevName);
+  }
+  function pct(share) { return num(share) ? Math.round(share * 100) + '%' : ''; }
+
+  // ---------- the answers ----------
+  /** a new answer over the one on the screen: a part that failed keeps its last good content, with the reason. Kept in the open page only, never on the phone. */
+  function merge(old, ans) {
+    var out = {}, k;
+    for (k in ans) if (Object.prototype.hasOwnProperty.call(ans, k)) out[k] = ans[k];
+    if (!old) return out;
+    PARTS.forEach(function (p) {
+      var n = ans[p], o = old[p];
+      if (!n || !o || o.error || o.off) return;
+      if (n.error) { out[p] = JSON.parse(JSON.stringify(o)); out[p].stale = n.error; if (!out[p].at) out[p].at = old.at; }
+      else if (p === 'month' && n.n > 0 && n.cur === null && num(o.cur) && o.ym === n.ym) { out[p] = JSON.parse(JSON.stringify(o)); out[p].stale = n.missing.join(', '); }
+    });
+    return out;
+  }
+
+  // ---------- small pieces ----------
+  function late(s) { return '<span class="late">' + s + '</span>'; }
+  function dim(s) { return s ? '<span class="dim">' + s + '</span>' : ''; }
+  function para(s, cls) { return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + s + '</p>'; }
+  function list(items) { return items.length ? '<ul>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : ''; }
+  function asOf(at, stale, now) {
+    if (stale) return para(late('לא התעדכן: ' + esc(stale)) + (at ? '. מוצג המצב של ' + ltr(whenAt(at, now)) : ''), 'asof');
+    return at ? para('נכון ל-' + ltr(whenAt(at, now)), 'asof') : '';
+  }
+  /** the small "?" of one part: it opens the screen's help at #help-<id> */
+  function helpQ(id, k) { return '<p class="help-at"><button type="button" class="help-q" data-help="' + id + '" aria-label="עזרה: ' + k + '">?</button></p>'; }
+  function row(id, k, head, body, s, name) {
+    return '<details class="row" id="r-' + id + '" data-row="' + id + '"' + (s.ui.open[id] ? ' open' : '') + '><summary><span class="k">' + k + '</span><span class="v">' + head +
+      '</span></summary><div class="more">' + body + helpQ(id, name || k) + '</div></details>';
+  }
+  function table(head, rows) {
+    return '<table><thead><tr>' + head.map(function (h) { return '<th scope="col">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) {
+      return '<tr><th scope="row">' + r[0] + '</th>' + r.slice(1).map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+  }
+  var WAIT = '<span class="wait">נטען…</span>';
+  /** a part that is not there to show: still loading, not connected, or not read. null = the part has content. */
+  function gone(p, s, off) {
+    if (!p) return s.srvErr ? late(esc(s.srvErr)) : WAIT;
+    if (p.off) return dim(off);
+    if (p.error) return late(esc(p.error));
+    return null;
+  }
+  function staleMark(p, s) { return p.stale ? '<br>' + late('לא התעדכן מאז ' + ltr(whenAt(p.at || s.srv.at, s.now))) : ''; }
+
+  // ---------- 1. the month so far ----------
+  function monthHtml(s) {
+    var m = s.srv && s.srv.month, open = '<section class="month">';
+    if (!m) return open + '<h2>החודש</h2>' + para(s.srvErr ? late(esc(s.srvErr)) : WAIT) + '</section>';
+    if (m.error) return open + '<h2>החודש</h2>' + para(late(esc(m.error))) + '</section>';
+    var t = m.target && !m.target.error ? m.target : null, out = '', today = wall(m.at).iso, next = today.slice(0, 7) !== m.ym;
+    var until = !m.through ? '' : !next && gap(m.through, today) === 1 && today === s.today ? 'עד אתמול' : 'עד ' + ltr(dm(m.through));
+    out += '<h2>' + esc(m.name) + ' ' + until + ', כל ההכנסות</h2>';
+    if (m.cur === null) out += para(m.n === 0 && !m.late ? esc(m.name) + ' מתחיל היום. המספר הראשון יופיע מחר.' : late(esc(m.late || 'לא נקרא כרגע: ' + m.missing.join(', '))));
+    else {
+      var pass = Math.round(m.n / m.days * 100);
+      out += para(ils(m.cur), 'big');
+      if (m.partial) out += para(late('חלקי, בלי ' + esc(m.missing.join(' ובלי '))) + '. לכן אין השוואה ליעד.');
+      else if (t) {
+        var pc = Math.round(m.cur / t.amount * 100);
+        out += '<div class="bar" role="img" aria-label="' + pc + ' אחוז מהיעד, עברו ' + pass + ' אחוז מהחודש"><i style="width:' + Math.min(100, pc) + '%"></i><u style="right:' + pass + '%"></u></div>' +
+          para((m.cur >= t.amount ? 'הגענו ליעד: ' : '') + pc + '% מהיעד. עברו ' + pass + '% מהחודש');
+      } else out += para(m.target && m.target.error ? late(esc(m.target.error)) : 'לא נקבע יעד ל-' + ltr(m.ym.slice(0, 4)));
+      if (num(m.prev)) {
+        var df = m.prev > 0 ? Math.round((m.cur / m.prev - 1) * 100) : null;
+        out += para((m.prevAll ? 'כל ' + esc(m.prevName) + ' (' + m.prevN + ' ימים)' : esc(m.prevName) + (m.n === 1 ? ' ביום הראשון' : ' באותם ' + m.n + ' ימים')) + ': ' + ils(m.prev) +
+          (df === null ? '' : df === 0 ? ', כמעט אותו דבר' : ', עכשיו ' + Math.abs(df) + '% ' + (df > 0 ? 'יותר' : 'פחות')), 'dim');
+      }
+      if (m.tillTo) out += para(late('הקופה הגיעה לגיליון רק עד ' + ltr(whenAt(m.tillTo, s.now)) + '. נספרו רק ימים שלמים.'));
+      if (m.stale) out += para(late('לא התעדכן מאז ' + ltr(whenAt(m.at, s.now))));
+    }
+    var td = m.today || {}, day = [], d = '';
+    if (num(td.till)) day.push('קופה ' + ils(td.till) + ' (' + count(td.tillN, 'מכירה אחת', 'מכירות') + (td.at ? ', עד ' + ltr(whenAt(td.at, m.at)) : '') + ')');
+    if (td.site) day.push('אתר ' + ils(td.site));
+    if (td.stall) day.push('אשראי בדוכן ' + ils(td.stall));
+    if (today === s.today) d += para(day.length ? 'היום: ' + day.join(', ') : 'עוד אין מכירות של היום בגיליון');
+    if (m.n > 0) d += table(['מאיפה', esc(m.name), esc(m.prevName)], m.channels.map(function (c) {
+      return c.error ? [esc(c.name), late(esc(c.error)), ''] : [esc(c.name), ils(c.cur), ils(c.prev)]; }));
+    d += para('הסכומים כוללים מע״מ. ימי הכיף והחוגים משולמים בקופה או באתר ולכן הם כבר בפנים. הסכום של האתר הוא לפני החזרים חלקיים.', 'dim');
+    if (t) d += para('היעד לכל חודש ב-' + ltr(t.year) + ': ' + ils(t.amount) + '. משנים אותו במסך הניהול.');
+    d += asOf(m.at, m.stale, s.now) + helpQ('month', 'החודש עד עכשיו');
+    return open + out + '<details data-row="month"' + (s.ui.open.month ? ' open' : '') + '><summary class="link">פירוט</summary><div class="more">' + d + '</div></details></section>';
+  }
+
+  // ---------- 2. the last closed month (copied from what the month close wrote) ----------
+  var NUM_OFF = 'המספרים של החודש שנסגר עוד לא מחוברים';
+  function closedOf(s) { var c = s.srv && s.srv.closed; return c && !c.off && !c.error ? c : null; }
+  function behind(c) { return c.behind ? (c.late ? late : dim)(esc(c.expected) + ' עוד לא נסגר. מוצג ' + esc(c.name)) : ''; }
+  function closedHtml(s) {
+    var c = s.srv && s.srv.closed, g = gone(c, s, NUM_OFF);
+    if (g !== null) return row('closed', 'נסגר', g, c && c.off ? para('הם יופיעו כאן אחרי שסגירת החודש תכתוב אותם לגיליון שהמסך קורא.', 'dim') : '', s, 'החודש שנסגר');
+    var i = c.income, a = against(i.cur, i.prev, c.prevName), b = behind(c);
+    var head = (num(i.cur) ? '<b>' + esc(c.name) + ': ' + ils(i.cur) + '</b>' + (a ? ', ' + a : '') : esc(c.name) + ': ' + late('הסכום לא נקרא')) + (b ? '<br>' + b : '') + staleMark(c, s);
+    var body = table(['מאיפה', esc(c.name), esc(c.prevName)], i.channels.map(function (x) { return [esc(x.name), ils(x.cur), ils(x.prev)]; }).concat([['<b>הכול</b>', '<b>' + ils(i.cur) + '</b>', ils(i.prev)]]));
+    if (num(c.open) && c.open > 0) body += para(count(c.open, 'בסגירה נשאר דבר אחד פתוח', 'דברים נשארו פתוחים בסגירה') + '. הפירוט בדוח החודשי.');
+    body += para('המספרים הועתקו מסגירת החודש של ' + esc(c.name) + (c.builtAt ? ', שנכתבה ב-' + ltr(whenAt(c.builtAt, s.now)) : '') + '. המסך לא מחשב אותם שוב.', 'dim') + (c.stale ? asOf(c.at, c.stale, s.now) : '');
+    return row('closed', 'נסגר', head, body, s, 'החודש שנסגר');
+  }
+
+  // ---------- 3. pay: one total ----------
+  function payLine(name, cost, share) { return esc(name) + ': ' + ils(cost) + (pct(share) ? ', ' + pct(share) + ' מההכנסות' : ''); }
+  function payHtml(s) {
+    var p = s.srv && s.srv.pay, g = gone(p, s, 'עלות השכר עוד לא מחוברת');
+    if (g !== null) return row('pay', 'שכר', g, p && p.off ? para('היא תופיע כאן אחרי שסגירת החודש תכתוב את הסכום לגיליון שרק המסך הזה קורא.', 'dim') : '', s, 'עלות השכר');
+    var head = (p.slips ? '<b>' + payLine(p.name, p.cost, p.share) + '</b>' : 'התלושים של ' + esc(p.name) + ' עוד לא נכנסו') + staleMark(p, s), body = '';
+    if (!p.slips) body += para('התלושים מגיעים בערך ב-10 בחודש. הסכום יופיע אחרי שסגירת החודש תקרא אותם.');
+    if (num(p.prev)) body += para(payLine(p.prevName, p.prev, p.sharePrev));
+    body += para('זה הסכום שהחנות משלמת על השכר לפי התלושים, עם החלק של המעסיק. מי שמקבל תשלום בחשבונית לא בפנים.', 'dim') +
+      para('מוצג רק סכום אחד לכל הצוות. שכר של עובד אחד לא מופיע במסך הזה.', 'dim') + (p.stale ? asOf(p.at, p.stale, s.now) : '');
+    return row('pay', 'שכר', head, body, s, 'עלות השכר');
+  }
+
+  // ---------- 4. cards bought and sold ----------
+  function cardsHtml(s) {
+    var c = closedOf(s);
+    if (!c) return '';
+    var k = c.cards, head = (num(k.bought) ? 'נקנו ב-' + ils(k.bought) + (num(k.forms) ? ' (' + count(k.forms, 'טופס אחד', 'טפסים') + ')' : '') : late('הקנייה לא נקראה')) +
+      '<br>' + (num(k.sold) ? 'בודדים נמכרו ב-' + ils(k.sold) : late('המכירה של הבודדים לא נקראה'));
+    var body = table(['מה', esc(c.name), esc(c.prevName)], [['קנייה מלקוחות', ils(k.bought), ils(k.boughtPrev)], ['טפסי קנייה', whole(k.forms), whole(k.formsPrev)], ['בודדים שנמכרו', ils(k.sold), ils(k.soldPrev)]]) +
+      para('קלף שנקנה נמכר בדרך כלל בחודשים שאחרי. לכן הקנייה והמכירה של אותו חודש הן לא אותם קלפים.', 'dim');
+    return row('cards', 'קלפים', head, body, s);
+  }
+
+  // ---------- 5. what went up and what went down ----------
+  function catsHtml(s) {
+    var c = closedOf(s);
+    if (!c) return '';
+    if (c.catsError || !c.cats.length) return row('cats', 'מוצרים', late(esc(c.catsError || 'קבוצות המוצרים לא נקראו')), '', s, 'מה עלה ומה ירד');
+    var by = c.cats.filter(function (x) { return num(x.prev); }).sort(function (a, b) { return (b.cur - b.prev) - (a.cur - a.prev); });
+    var up = by.filter(function (x) { return x.cur > x.prev; }).slice(0, 2), down = by.filter(function (x) { return x.cur < x.prev; }).reverse().slice(0, 2);
+    var names = function (l) { return l.map(function (x) { return esc(x.name); }).join(', '); };
+    var head = !by.length ? dim('אין השוואה ל' + esc(c.prevName)) : (up.length ? 'עלו: ' + names(up) : 'אף קבוצה לא עלתה') + '<br>' + (down.length ? 'ירדו: ' + names(down) : 'אף קבוצה לא ירדה');
+    var change = function (x) { if (!(x.prev > 0)) return '—'; var d = Math.round((x.cur / x.prev - 1) * 100); return d < 0 ? late(ltr(d + '%')) : ltr((d > 0 ? '+' : '') + d + '%'); };
+    var body = table(['קבוצה', esc(c.name), esc(c.prevName), 'שינוי'], c.cats.slice().sort(function (a, b) { return b.cur - a.cur; }).map(function (x) { return [esc(x.name), ils(x.cur), ils(x.prev), change(x)]; })) +
+      para('אלה קבוצות המוצרים של הדוח החודשי, לפי המכירות בקופה של ' + esc(c.name) + ' מול ' + esc(c.prevName) + '.', 'dim');
+    return row('cats', 'מוצרים', head, body, s, 'מה עלה ומה ירד');
+  }
+
+  // ---------- 6. the groups ----------
+  function groupsLine(g, p) { return count(g, 'קבוצה אחת', 'קבוצות') + ', ' + count(p, 'שחקן אחד', 'שחקנים'); }
+  function groupsHtml(s) {
+    var c = closedOf(s), w = s.srv && s.srv.way, now = w && !w.error && w.groups ? w.groups : null, head = [], body = '';
+    if (!c && !now) return '';
+    if (now && now.active) { head.push('<b>עכשיו: ' + groupsLine(now.active.groups, now.active.players) + '</b>'); body += para('פעילים עכשיו: ' + groupsLine(now.active.groups, now.active.players) + '.'); }
+    if (now && now.last) body += para('בשבוע ' + ltr(dm(now.last.from) + '-' + dm(now.last.to)) + ' סומנה נוכחות ב-' + count(now.last.groups, 'קבוצה אחת', 'קבוצות') + ', ' + count(now.last.present, 'שחקן אחד', 'שחקנים') + '.');
+    if (c && num(c.groups.groups) && num(c.groups.players)) {
+      var g = c.groups, was = num(g.groupsPrev) && num(g.playersPrev) ? 'ב' + esc(c.prevName) + ': ' + groupsLine(g.groupsPrev, g.playersPrev) : '';
+      head.push((now && now.active ? dim : String)('בסגירת ' + esc(c.name) + ': ' + groupsLine(g.groups, g.players)));
+      body += para('בסגירת ' + esc(c.name) + ': ' + groupsLine(g.groups, g.players) + '.' + (was ? ' ' + was + '.' : ''));
+    } else if (c) body += para(late('מספר הקבוצות בסגירת ' + esc(c.name) + ' לא נקרא'));
+    if (!head.length) head.push(late('מספר הקבוצות לא נקרא'));
+    body += para('עלות והכנסה לכל קבוצה עוד לא מוצגות. קודם צריך להחליט מה נספר בכל צד.', 'dim') + (w && w.at ? asOf(w.at, w.stale, s.now) : '');
+    return row('groups', 'קבוצות', head.join('<br>'), body, s);
+  }
+
+  // ---------- 7. orders on the way ----------
+  function wayHtml(s) {
+    var w = s.srv && s.srv.way, g = gone(w, s, '');
+    if (g !== null) return row('way', 'בדרך', w && w.error ? dim(esc(w.error)) : g, '', s, 'הזמנות בדרך');
+    var d = w.deliv;
+    if (!d) return row('way', 'בדרך', dim('ההזמנות לא נקראו בבנייה האחרונה של הלוח'), asOf(w.at, w.stale, s.now), s, 'הזמנות בדרך');
+    var head = '<b>' + (d.open ? count(d.open, 'משלוח אחד בדרך', 'משלוחים בדרך') : 'אין משלוח בדרך') + '</b>' + (d.late ? ', ' + late(count(d.late, 'אחד באיחור', 'באיחור')) : '') + staleMark(w, s);
+    var body = (d.items && d.items.length ? list(d.items.map(function (i) { return esc(i.title) + (i.meta ? ', ' + (i.late ? late(esc(i.meta)) : esc(i.meta)) : ''); })) : para('אין משלוח שמאחר או שצפוי השבוע.', 'dim')) +
+      (d.open > 3 ? para('מוצגים שלושת הקרובים. הרשימה המלאה במשימות הספקים.', 'dim') : '') + asOf(w.at, w.stale, s.now);
+    return row('way', 'בדרך', head, body, s, 'הזמנות בדרך');
+  }
+
+  // ---------- 8. what is not connected yet ----------
+  var MISSING = [
+    'עלות המוצרים מול ההכנסה והרווח של החנות. אף מערכת לא שומרת כמה עלתה הסחורה.',
+    'עלות והכנסה לכל קבוצה. קודם צריך להחליט מה נספר בכל צד.',
+    'הוצאות חוץ משכר. הן לא רשומות באף מערכת של החנות.',
+    'התראות מהמייל. צריך אישור של גוגל מבעל התיבה.',
+    'אישור סגירת החודש מהמסך הזה. הוא עוד לא נבנה.',
+  ];
+  function missingHtml(s) {
+    return row('missing', 'חסר', dim(MISSING.length + ' דברים עוד לא מחוברים למסך'), list(MISSING), s, 'מה עוד לא מחובר');
+  }
+
+  function doorsHtml() {
+    var D = [['./manage.html', 'מסך הניהול', 'היעד והמשימות שם'], ['./board.html', 'לוח הבקרה המלא', '']];
+    return '<nav class="doors" aria-label="למסכים האחרים">' + D.map(function (x) { return '<a href="' + x[0] + '"><span>' + x[1] + '</span>' + (x[2] ? dim(x[2]) : '') + '</a>'; }).join('') + '</nav>';
+  }
+
+  /** the whole screen. s: { now, today, srv, srvErr, ui: { open } } */
+  function render(s) {
+    return monthHtml(s) + '<div class="rows">' + closedHtml(s) + payHtml(s) + cardsHtml(s) + catsHtml(s) + groupsHtml(s) + wayHtml(s) + missingHtml(s) + '</div>' + doorsHtml();
+  }
+
+  return { VERSION: VERSION, render: render, merge: merge, wall: wall, dow: dow, dm: dm, whenAt: whenAt, esc: esc, LET: LET, MISSING: MISSING };
+});
