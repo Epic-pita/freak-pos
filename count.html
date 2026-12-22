@@ -546,7 +546,7 @@ const API_TAG = OFF_LIVE ? 'test' : 'live';   // v3.0: a job is sent only to the
 const cancelledJobs = new Set();                // v3.0: an undone task answer is never sent, even if the loop already held it
 async function enqueue(payload, forcedUuid){
   payload.uuid = forcedUuid || uuid(); payload.user = user; payload.ts = Date.now(); payload.att = 0; payload.api = API_TAG;
-  payload.app = window.FreakPass ? FreakPass.tagFor(user) : '';   // v3.7.0: made under this sign-in
+  payload.app = window.FreakPass ? FreakPass.tagFor(user, lookups['צוות']) : '';   // v3.7.0: made under this sign-in
   await qAdd(payload); updateQueueBadge(); sync();
   return payload.uuid;
 }
@@ -595,7 +595,7 @@ async function sync(){
       if(job.action==='uploadPhoto' && job.countUuid && heldCounts.has(job.countUuid)) continue;
       const body = {...job, token: TOKEN}; delete body.ts; delete body.att; delete body.notBefore; delete body.api; delete body.soft; delete body.app;
       const pass = await getPass();   // asked for now, never kept with the job: a count that waited a week is sent like a new one
-      if(pass){ body.p = pass; if(job.app && job.app===FreakPass.tag()) body.signed = true; }
+      if(pass){ body.p = pass; if(job.app && job.app===FreakPass.tagFor(job.user, lookups['צוות'])) body.signed = true; }
       body.sentAt = new Date().toISOString();   // v3.5.6: what this phone's clock shows now — the backend corrects a wrong clock by it
       let js;
       try{
@@ -1772,6 +1772,7 @@ function setName(name){
   const known=(lookups['צוות']||[]);
   if(!known.some(n=>n.toLowerCase()===v.toLowerCase())) addLookupValue('צוות', v);   // a new name joins the list for everyone
   user=v; localStorage.setItem(LS.user, v);
+  const tag = window.FreakPass ? FreakPass.tag() : ''; if(tag) localStorage.setItem(LS.userApp, tag);   // chosen under this sign-in: not asked again
   $('nameGate').style.display='none'; $('userTag').textContent=v;
   startCamSafe();
 }
@@ -1779,12 +1780,16 @@ function setName(name){
  *  stays; it is written as the list writes it (the weekly count tells counters apart by it) and never added to the list. */
 function nameFromApp(){
   try{
-    const tag = window.FreakPass ? FreakPass.tag() : '', n = tag ? FreakPass.inList(lookups['צוות']) : '';
+    const list = lookups['צוות'], tag = window.FreakPass ? FreakPass.tag() : '', n = tag ? FreakPass.inList(list) : '';
     const was = localStorage.getItem(LS.userApp) || '';
-    if(tag && !n && was!==tag && !FreakPass.same(user)){ user=''; return; }   // several people with that first name: the person picks
+    const early = was===tag+'?';   // the first name was taken before any list had come
+    if(tag && !n && was!==tag && (early || !FreakPass.same(user))){   // several people with that first name: the person picks
+      if(!user || !$('userTag').textContent || onScanScreen()){ user=''; openNameGate(); }   // never over an item that is being counted: asked at the next refresh
+      return;
+    }
     if(!n || !NAME_OK.test(n)) return;
     if(was===tag && user!==FreakPass.name()) return;      // chosen by hand, or already as the list writes it
-    localStorage.setItem(LS.userApp, tag);
+    localStorage.setItem(LS.userApp, Array.isArray(list) && list.length ? tag : tag+'?');
     if(user===n && $('userTag').textContent===n) return;
     user = n; localStorage.setItem(LS.user, n); $('userTag').textContent = n;
     if($('nameGate').style.display==='flex'){ $('nameGate').style.display='none'; startCamSafe(); }

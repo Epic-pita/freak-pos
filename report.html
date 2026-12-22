@@ -376,7 +376,7 @@ async function apiGetRetry(query, onAttempt) {
 /** A write. The server's own refusal (j.ok === false) comes back as an Error carrying the reply. */
 async function apiPost(body) {
   // text/plain on purpose: application/json would trigger a CORS preflight Apps Script cannot answer.
-  const p = body.p || await getPass(), sign = p ? { p, ...(FreakPass.tagFor(body.by) ? { signed: true } : {}) } : {};
+  const p = body.p || await getPass(), sign = p ? { p, ...(FreakPass.tagFor(body.by, staffNames) ? { signed: true } : {}) } : {};
   let res;
   try { res = await fetchT(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: TOKEN, ...body, ...sign }) }, 75000); }
   catch (e) { throw new Error(e && e.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK'); }

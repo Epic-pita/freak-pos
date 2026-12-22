@@ -101,6 +101,30 @@ test('count: not signed in, the page of today with a link to the app; service do
   const c = await open('count.html', { ls: me('רן'), closed: true }); await job(c, 'u3'); await c.until(() => c.posts.length); await c.until(() => c.page.evaluate(() => items.size > 0)); await c.end();
   const k = await open('count.html', { ls: { fc2_user: 'רן' }, closed: true }); await job(k, 'u4'); await sleep(1200); assert.equal(await waiting(k), 1); await k.end();
 });
+// Two people of one first name on one phone (the check of 22/12/2026).
+const TWO = ['דנה כהן', 'דנה לוי', 'רן'], listOf = (names) => ({ fc2_lookups: JSON.stringify({ 'צוות': names }) });
+const withList = async (names, run) => { const c = COUNTCAT.lookups['צוות'], s = CATALOG.staff; COUNTCAT.lookups['צוות'] = names; CATALOG.staff = names; try { await run(); } finally { COUNTCAT.lookups['צוות'] = c; CATALOG.staff = s; } };
+test('count: the first name fits two people, or cannot be read, and another name is picked: a refresh of the list never empties it', () => withList(TWO, async () => {
+  for (const ls of [me('דנה'), { freak_app_session: JSON.stringify(A) }]) {
+    const w = await open('count.html', { ls: { ...ls, fc2_user: 'רן', ...listOf(TWO) } }); await w.until(() => w.page.isVisible('#nameGate'));
+    await w.page.evaluate(() => setName('רן')); await w.page.evaluate(() => fetchCatalog(false)); assert.equal(await w.page.isVisible('#nameGate'), false);
+    await job(w, 'u1'); await w.until(() => w.posts.length); assert.deepEqual([w.posts[0].user, await w.page.textContent('#userTag')], ['רן', 'רן']); await w.end();
+  }
+}));
+test('till, count and report: two people of the signed-in first name in the list: nothing is signed, and all of it is sent', () => withList(TWO, async () => {
+  const w = await open('index.html', { ls: { ...me('דנה'), pos_session_v1: JSON.stringify({ staff: 'דנה לוי', event: EV }) } }); await w.until(() => w.page.evaluate(() => flat.length > 0)); await sell(w.page); await w.until(() => w.posts.length);
+  assert.deepEqual([w.posts[0].p, w.posts[0].sales[0].staff, 'signed' in w.posts[0].sales[0]], ['pass-of-A', 'דנה לוי', false]); await w.end();
+  const c = await open('count.html', { ls: { ...me('דנה'), fc2_user: 'דנה לוי', ...listOf(TWO) } }); await job(c, 'u1'); await c.until(() => c.posts.length);
+  assert.deepEqual([c.posts[0].p, c.posts[0].user, 'signed' in c.posts[0]], ['pass-of-A', 'דנה לוי', false]); await c.end();
+  const r = await open('report.html', { ls: me('דנה') }); await r.page.evaluate((l) => { staffNames = l; return apiPostRetry({ action: 'fix_tick', event: 'E', item_key: '1', by: 'דנה לוי' }); }, TWO);
+  assert.deepEqual([r.posts[0].p, 'signed' in r.posts[0]], ['pass-of-A', false]); await r.end();
+}));
+test('count: a first opening with no list kept, two people of that first name: asked once, when the list arrives', () => withList(TWO, async () => {
+  const w = await open('count.html', { ls: me('דנה') }); await w.until(() => w.page.isVisible('#nameGate')); await w.until(() => w.page.isVisible('#nameChips .chip'));
+  await w.page.click('#nameChips .chip:has-text("דנה לוי")'); await w.page.evaluate(() => fetchCatalog(false)); assert.equal(await w.page.isVisible('#nameGate'), false);
+  await w.page.reload({ waitUntil: 'load' }); await w.until(() => w.page.evaluate(() => items.size > 0)); await sleep(300);
+  assert.deepEqual([await w.page.isVisible('#nameGate'), await w.page.textContent('#userTag')], [false, 'דנה לוי']); await w.end();
+}));
 test('report: a correction opens on the signed-in name and is signed; another name is not', async () => {
   const w = await open('report.html', { ls: me('רן') }); assert.equal(await w.page.inputValue('#who'), 'רן');
   for (const by of ['רן', 'דנה כהן']) await w.page.evaluate((b) => apiPostRetry({ action: 'fix_tick', event: 'E', item_key: '1', by: b }), by);

@@ -493,7 +493,7 @@ async function apiPost(sales) {
   // Generous: Apps Script cold-starts in 1-5s and the sheet write isn't free.
   const p = await getPass(), tag = p ? FreakPass.tag() : '';
   // `signed` only for a sale made under the sign-in that is on the phone now; the stored sale keeps its mark (`app`)
-  const out = sales.map(({ app, ...s }) => tag && app === tag ? { ...s, signed: true } : s);
+  const out = sales.map(({ app, ...s }) => tag && app === tag && FreakPass.tagFor(s.staff, catalog?.staff) ? { ...s, signed: true } : s);
   const reply = await postBody({ token: TOKEN, ...(p ? { p } : {}), sales: out }, 25000);
   if (reply && reply.error === 'BAD_TOKEN' && appPass) appPass.drop();
   return reply;
@@ -1305,7 +1305,7 @@ $('p-done').onclick = () => {
   const sale = {
     sale_id: uuid(),
     event: session.event, staff: session.staff,
-    app: window.FreakPass ? FreakPass.tagFor(session.staff) : '',   // made under this sign-in (app-pass.js)
+    app: window.FreakPass ? FreakPass.tagFor(session.staff, catalog?.staff) : '',   // made under this sign-in (app-pass.js)
     sold_at_local: new Date().toISOString(),
     pay_cash: r2(parseFloat($('p-cash').value) || 0),
     pay_card: r2(parseFloat($('p-card').value) || 0),
