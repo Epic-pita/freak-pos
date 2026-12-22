@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1a20">
+<meta name="robots" content="noindex">
+<title>FREAK · מדריך מסך הניהול</title>
+<link rel="icon" href="./icon-192.png">
+<!--
+  Staff guide for the management screen (manage.html), SCR-26. The pictures are the real page at phone size against its fake servers
+  (invented people, EMP codes, invented figures), with numbered red marks: guide/m*.jpg. No web fonts, nothing outside this folder.
+-->
+<style>
+  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#a9bcc5 }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
+  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  header h1{margin:0; font-size:20px; color:var(--teal)}
+  header p{margin:4px 0 0; color:var(--dim); font-size:15px}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:16px}
+  nav a{color:var(--teal); text-decoration:none; display:inline-flex; margin:3px 0 3px 14px; min-height:44px; align-items:center}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
+  h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
+  h2 .n{background:#33687e; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
+  figure{margin:10px 0 14px; text-align:center}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:14px; background:#000}
+  figure.wide img{width:100%}
+  figcaption{font-size:14px; color:var(--dim); margin-top:6px}
+  ol,ul{padding-inline-start:22px; margin:8px 0}
+  li{margin:6px 0}
+  b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
+  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  a{color:var(--teal)}
+  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
+</style>
+</head>
+<body>
+<header>
+  <h1>מדריך למנהלים · מסך הניהול</h1>
+  <p>המסך: <a href="./manage.html">manage.html</a> · דף מהיר: <a href="./manage-quickstart.html">manage-quickstart.html</a></p>
+  <p>בתמונות מופיע קוד במקום שם של עובד ושלוש נקודות במקום סכום.</p>
+</header>
+<main>
+<nav>
+  <a href="#s1">1 כניסה</a><a href="#s2">2 השורה העליונה</a><a href="#s3">3 החודש</a><a href="#s4">4 היעד</a><a href="#s5">5 מתקרב</a><a href="#s6">6 אתמול</a><a href="#s7">7 משימות</a><a href="#s8">8 לתת משימה</a><a href="#s9">9 צוות</a><a href="#s10">10 היום ותקשורת</a><a href="#s11">11 לבעלים ולמסכים האחרים</a><a href="#s12">12 בלי קליטה</a><a href="#s13">13 במחשב</a><a href="#s14">14 העזרה במסך</a>
+</nav>
+
+<section id="s1">
+  <h2><span class="n">1</span>כניסה</h2>
+  <p>המסך פתוח רק למנהלים ולבעלים. אין לו סיסמה משלו: הוא סומך על הכניסה ל-FREAK צוות.</p>
+  <ol>
+    <li>פותחים את <a href="https://epic-pita.github.io/freak-app/">FREAK צוות</a> ונכנסים עם חשבון הגוגל. עושים את זה פעם אחת בכל טלפון.</li>
+    <li>פותחים את מסך הניהול מהכפתור שלו ב-FREAK צוות, או מהכתובת <a href="./manage.html">manage.html</a>.</li>
+    <li>נכנסים פעם אחת לסידור באותו טלפון. בלי זה המסך מראה רק מספרים: החודש, ההכנסה של אתמול, כמה עובדים ומה מתקרב. משימות, שמות ויומני החנות לא מופיעים.</li>
+  </ol>
+  <figure><img src="./guide/m12-signin.jpg" alt="המסך בלי כניסה: משפט וקישור ל-FREAK צוות"><figcaption>בלי כניסה ל-FREAK צוות</figcaption></figure>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li><b class="mark">1</b>כתוב "למסך הניהול נכנסים פעם אחת דרך FREAK צוות". לוחצים על הקישור "ל-FREAK צוות", נכנסים וחוזרים.</li>
+    <li>כתוב "מסך הניהול פתוח רק למנהלים": החשבון שלכם לא מסומן כמנהל. פונים למי שמנהל את המערכות.</li>
+    <li>כתוב "הקוד השמור בדפדפן הזה לא התקבל": נכנסים דרך FREAK צוות.</li>
+  </ul>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>השורה העליונה</h2>
+  <figure><img src="./guide/m01-first.jpg" alt="המסך הראשון בטלפון"><figcaption>מה שרואים כשפותחים את המסך</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>היום והשעה שבה המסך התעדכן. המסך מתעדכן לבד כל חמש דקות.</li>
+    <li><b class="mark">2</b>"לרענן" מביא הכול עכשיו.</li>
+    <li><b class="mark">3</b>? פותח את העזרה בתוך המסך.</li>
+    <li><b class="mark">4</b><b class="mark">5</b>החודש ו"פירוט". <b class="mark">6</b>השורות. <b class="mark">7</b>"לתת משימה". כל אחד מהם מוסבר בהמשך.</li>
+  </ul>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>השורה העליונה אדומה וכתוב בה "השרת לא ענה", "אין קליטה" או "הכניסה דרך FREAK צוות לא ענתה". אחרי זה כתוב "מוצג המצב מ-" ושעה. המסך מראה את המצב האחרון ששמר. לוחצים "לרענן" אחרי דקה.</li>
+    <li>כתוב "המסך לא הצליח להצטייר": מרעננים את הדף בדפדפן.</li>
+  </ul>
+  <h3>"יש מה לטפל"</h3>
+  <p>החלק הזה מופיע מתחת לחודש רק כשמשהו תקוע: עבודה אוטומטית שנעצרה או משלוח שהגיע ולא הוקלד. כשהכול עובד הוא לא מופיע.</p>
+  <figure><img src="./guide/m17-fails.jpg" width="390" height="760" alt="החלק יש מה לטפל"><figcaption>"יש מה לטפל"</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>מה נעצר, מאז מתי ומה לעשות. "המחשב בחנות לא מדווח" אומר לבדוק שהוא דלוק ומחובר לאינטרנט. כתוב "צריך להגיד למי שאחראי על המערכות"? כותבים לו. כתוב "לא צריך לעשות כלום"? המערכת תנסה שוב לבד.</li>
+    <li><b class="mark">2</b>משלוח שסומן שהגיע ולא הוקלד בכספית. מקלידים אותו בכספית והשורה נעלמת לבד.</li>
+    <li><b class="mark">3</b>פריט מהמשלוח שהגיע לממלכה ולא לחנות: לוחצים "הגיע לממלכה" ואז "כן, הגיע לממלכה". לא תישאלו עליו שוב. "לא" סוגר את השאלה בלי לשמור.</li>
+    <li>כתוב "לא נשמר. ללחוץ שוב": לוחצים שוב. הפריט לא יירשם פעמיים.</li>
+  </ul>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>החודש</h2>
+  <p>בשביל לדעת בשנייה איפה החודש עומד מול היעד ומול החודש הקודם.</p>
+  <ul>
+    <li><b class="mark">4</b>הסכום הגדול הוא כל ההכנסות של החודש עד אתמול, כולל מע״מ: הקופה, האתר והאשראי בדוכן.</li>
+    <li>הפס הכחול מראה כמה מהיעד כבר נכנס. הקו הלבן שעליו מראה כמה מהחודש עבר. פס שעובר את הקו אומר שהחודש מקדים את היעד.</li>
+    <li>השורה האפורה משווה לאותם ימים בחודש הקודם.</li>
+  </ul>
+  <figure><img src="./guide/m02-month.jpg" alt="פירוט החודש"><figcaption>"פירוט" פתוח</figcaption></figure>
+  <ol>
+    <li>לוחצים "פירוט".</li>
+    <li><b class="mark">1</b>הטבלה מראה כל מקור הכנסה מול החודש הקודם. מעליה כתוב מה נמכר היום עד עכשיו.</li>
+    <li><b class="mark">2</b>"לקבוע יעד" או "לשנות את היעד" מופיע רק לבעלים. <b class="mark">3</b>? פותח את ההסבר של החלק הזה.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>"חלקי, בלי האתר" או מקור אחר: מקור אחד לא נקרא. הסכום בלעדיו ולכן אין השוואה ליעד. בדרך כלל זה מסתדר בריענון הבא.</li>
+    <li>"הקופה הגיעה לגיליון רק עד" ושעה: הקופה לא שלחה את היום עד הסוף. נספרו רק ימים שלמים.</li>
+    <li>"לא התעדכן מאז" ושעה: רואים את המספר האחרון שנקרא. לוחצים "לרענן".</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>היעד של הבעלים</h2>
+  <p>היעד הוא הסכום המינימלי לכל חודש בשנה, מכל ההכנסות יחד. המנהלים רואים אותו ולא יכולים לשנות.</p>
+  <figure><img src="./guide/m03-target.jpg" alt="חלון היעד החודשי"><figcaption>החלון "היעד החודשי"</figcaption></figure>
+  <ol>
+    <li>"פירוט" ואז "לקבוע יעד".</li>
+    <li><b class="mark">1</b>בוחרים שנה: השנה הזו או הבאה.</li>
+    <li><b class="mark">2</b>כותבים סכום שלם בשקלים.</li>
+    <li><b class="mark">3</b>"לשמור". למטה מופיע "✓ היעד ל-2027 נשמר", עם השנה שבחרתם. הפס של החודש מתעדכן.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>"סכום שלם בשקלים, לפחות 1,000": מתקנים את הסכום, בלי אגורות.</li>
+    <li>"אין תשובה מהשרת. אפשר ללחוץ שוב": לוחצים שוב. היעד לא יישמר פעמיים.</li>
+  </ul>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>מתקרב</h2>
+  <p>מה יש בחנות בחמשת השבועות הבאים לפי היומנים של החנות, רשימת הוואן-שוטים ורשימת ימי הכיף.</p>
+  <figure><img src="./guide/m04-coming.jpg" alt="השורה מתקרב פתוחה"><figcaption>"מתקרב" פתוח</figcaption></figure>
+  <ol>
+    <li>כשהשורה סגורה היא מראה את התאריך הקרוב ואת זה שאחריו.</li>
+    <li><b class="mark">1</b>לוחצים עליה ונפתחת רשימה, יום אחרי יום.</li>
+    <li>"אין מנחה" או "ימים מעל התפוסה" בצבע אדום: צריך לטפל באירוע הזה.</li>
+    <li><b class="mark">2</b>"להביא את כל החודש" קורא עוד שבועות מהיומנים של החנות.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>"כדי לראות גם את יומני החנות צריך להיכנס לסידור": נכנסים לסידור פעם אחת בטלפון הזה.</li>
+    <li>"היומנים של החנות לא נקראו" או "חלק מהרשימות לא נקראו": לוחצים "לרענן" אחרי דקה.</li>
+    <li>אירועים של שבת לא מופיעים ביומנים.</li>
+  </ul>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>אתמול</h2>
+  <p>איך עבר אתמול: כמה כסף נכנס ומה סומן במשמרות.</p>
+  <figure><img src="./guide/m05-yesterday.jpg" alt="השורה אתמול פתוחה"><figcaption>"אתמול" פתוח</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>ההכנסה של אתמול. לידה ההכנסה של אותו יום שבוע קודם. מתחת כתוב כמה ממשימות הפתיחה והסגירה סומנו באפליקציה. בתמונה כתוב "במשמרת לא סומן כלום באפליקציה".</li>
+    <li><b class="mark">2</b>בפנים כתוב בכמה מימי העבודה האחרונים סימנו משהו באפליקציה. ביום שסימנו בו מופיעים גם "מה לא נעשה" ו"סיכום המשמרת".</li>
+  </ul>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>"ההכנסה של אתמול עוד לא שלמה": הקופה לא שלחה את כל היום. המספר יתעדכן כשתשלח.</li>
+    <li>"במשמרת לא סומן כלום באפליקציה": אף אחד לא סימן את משימות הפתיחה והסגירה. מדברים עם מי שעבד.</li>
+  </ul>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>משימות</h2>
+  <p>המשימות הפתוחות של הצוות, מהסידור. סוגרים אותן מכאן בלחיצה.</p>
+  <figure><img src="./guide/m06-tasks.jpg" alt="המשימות הפתוחות"><figcaption>"משימות" פתוח</figcaption></figure>
+  <ol>
+    <li>לוחצים על "משימות". המשימות שבאיחור למעלה, אחריהן הפתוחות.</li>
+    <li><b class="mark">1</b>"בוצע" סוגר משימה שנעשתה. <b class="mark">2</b>"לא צריך" סוגר משימה שכבר לא צריך לעשות.</li>
+    <li><b class="mark">3</b>"לבטל" סוגר משימה לכולם. המסך שואל קודם.</li>
+    <li><b class="mark">4</b>"מה שנתתי ומה מצבו" מראה את המשימות שאתם נתתם ומה קרה עם כל אחת.</li>
+  </ol>
+  <figure><img src="./guide/m07-undo.jpg" alt="ביטול בתוך 5 שניות"><figcaption>אחרי "בוצע" יש 5 שניות להתחרט</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"ביטול" בתוך 5 שניות משאיר את המשימה פתוחה. שום דבר לא נשלח.</li>
+    <li>אחרי 5 שניות הלחיצה נשלחת. כתוב "נשמר" והמשימה נשארת במקום עד שסוגרים את השורה. כך אף שורה לא זזה מתחת לאצבע.</li>
+    <li>יצאתם מהמסך לפני שעברו 5 שניות? הלחיצה נשלחת מיד.</li>
+  </ul>
+  <figure><img src="./guide/m08-cancel.jpg" alt="השאלה לפני ביטול"><figcaption>"לבטל את המשימה?"</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"לבטל את המשימה" סוגר אותה לכולם ורושם שביטלתם. <b class="mark">2</b>"להשאיר" לא משנה כלום.</li>
+  </ul>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>"עוד לא נשמר, יישלח שוב כשתהיה קליטה": הלחיצה שמורה בטלפון. לא צריך ללחוץ שוב.</li>
+    <li>"לא נשמר" עם סיבה: הסידור סירב. קוראים את הסיבה ולוחצים "הבנתי".</li>
+    <li>"נסגרה בינתיים": מישהו אחר סגר את המשימה בזמן שהשורה הייתה פתוחה.</li>
+    <li>"המשימות לא נקראו": הסידור לא ענה. לוחצים "לרענן" אחרי דקה.</li>
+  </ul>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>לתת משימה</h2>
+  <p>משימה לעובד או למשמרת, בלי הודעה בוואטסאפ. היא מופיעה לעובד בסידור.</p>
+  <figure><img src="./guide/m09-give.jpg" alt="החלון לתת משימה"><figcaption>החלון "לתת משימה"</figcaption></figure>
+  <ol>
+    <li>לוחצים "לתת משימה" בתחתית המסך. הכפתור מופיע רק בטלפון שנכנס לסידור.</li>
+    <li><b class="mark">1</b>כותבים מה לעשות, עד 120 תווים.</li>
+    <li><b class="mark">2</b>בוחרים למי: המשמרת הבאה, מי שפותח או עובד מסוים.</li>
+    <li><b class="mark">3</b>בוחרים עד מתי: היום, מחר, תאריך אחר או בלי תאריך.</li>
+    <li><b class="mark">4</b>"לשלוח". המשימה נרשמת על שמכם, לפי הכניסה לסידור בטלפון הזה.</li>
+  </ol>
+  <figure><img src="./guide/m10-waits.jpg" alt="משימה שמחכה לקליטה"><figcaption>משימה שנשלחה בלי קליטה</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"עוד לא נשמרה, תישלח שוב כשתהיה קליטה": המשימה בטלפון ותישלח לבד. לחיצה כפולה או תשובה שלא הגיעה לא פותחות אותה פעמיים.</li>
+  </ul>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>"לכתוב מה המשימה", "לבחור למי" או "לבחור תאריך": חסר משהו בחלון.</li>
+    <li>"לא נשמרה" עם סיבה: הסידור לא קיבל אותה. "לתקן ולשלוח" פותח אותה שוב בחלון. "למחוק" מוריד אותה מהטלפון.</li>
+    <li>"רשימת העובדים לא נטענה": סוגרים את החלון ופותחים שוב.</li>
+  </ul>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>צוות</h2>
+  <p>מי עובד היום ואיפה, לפי הסידור.</p>
+  <figure><img src="./guide/m11-team.jpg" alt="השורה צוות פתוחה"><figcaption>"צוות" פתוח, אחרי "מי נכנס בשעון"</figcaption></figure>
+  <ul>
+    <li>השורה סופרת כמה בחנות היום. אחר כך כתוב כמה באירוע, במשרד או בהכשרה. מתחת כתוב מי בחנות ועד מתי.</li>
+    <li>"חסר עובד" בצבע אדום הוא משמרת בסידור שאין בה עובד.</li>
+    <li><b class="mark">1</b>בפנים: מי עובד ובאיזו שעה, לפי מקום.</li>
+    <li><b class="mark">2</b>"מי נכנס בשעון" מראה מי לחץ כניסה בשעון ומתי. מי שלא לחץ לא מופיע, גם אם הגיע.</li>
+  </ul>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>"כדי לראות שמות צריך להיכנס לסידור": נכנסים לסידור פעם אחת בטלפון הזה. בינתיים רואים רק מספרים.</li>
+    <li>"השעון לא נקרא": לוחצים "לרענן" ואז שוב "מי נכנס בשעון".</li>
+  </ul>
+</section>
+
+<section id="s10">
+  <h2><span class="n">10</span>היום ותקשורת</h2>
+  <figure><img src="./guide/m16-today-wait.jpg" alt="השורות היום ותקשורת"><figcaption>"היום" ו"תקשורת"</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"היום" מראה מה יש היום לפי היומנים: אירועים, חוגים עם שעת ההתחלה וימי כיף. ביום כיף כתוב כמה ילדים רשומים. מבצעים לא מופיעים, כי הם לא רשומים במקום שהמסך קורא.</li>
+    <li><b class="mark">2</b>"תקשורת" מראה למי צריך לחזור היום לפי רשימת החזרות של הבוקר, הודעות של החוגים שלא נשלחו והרשמות לימי כיף שלא שובצו. מיילים לא מחוברים למסך הזה.</li>
+  </ul>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>"רשימת החזרות של הבוקר עוד לא הגיעה": הרשימה נבנית בבוקר. בודקים שוב אחר כך.</li>
+    <li>"נכון ל" עם שעה ו"בלבד" אחריה: הרשימות לא התעדכנו שלוש שעות. לוחצים "לרענן".</li>
+  </ul>
+</section>
+
+<section id="s11">
+  <h2><span class="n">11</span>לבעלים ולמסכים האחרים</h2>
+  <ul>
+    <li>השורה "לבעלים" מופיעה רק לבעלים. היא מראה כמה משלוחים בדרך וכמה מהם באיחור. היא מראה גם כמה קבוצות פעילות ובכמה מהן סומנה נוכחות בשבוע האחרון.</li>
+    <li>בתחתית המסך יש קישורים: "הסידור והאישורים", "מספרים", "הזמנות לספקים", "משימות ספקים", "לוח הבקרה המלא" ו"דוח הספירה". המספר האפור ליד קישור אומר כמה דברים מחכים שם.</li>
+    <li>"מספרים" מראה שעות עבודה לפי מטרה. יש לו <a href="./numbers-guide.html">מדריך משלו</a>.</li>
+  </ul>
+</section>
+
+<section id="s12">
+  <h2><span class="n">12</span>בלי קליטה</h2>
+  <figure><img src="./guide/m13-nosignal.jpg" alt="המסך בלי קליטה"><figcaption>בלי קליטה רואים את המצב האחרון</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>כתוב "אין קליטה. מוצג המצב מ-" ושעה. כשיש קליטה והשרת לא עונה כתוב "השרת לא ענה" במקום "אין קליטה". המספרים הם מהפעם האחרונה שהמסך נפתח בטלפון הזה.</li>
+    <li>לחיצות על "בוצע" ומשימות חדשות נשמרות בטלפון ונשלחות כשהקליטה חוזרת.</li>
+    <li>מי שנכנס עם חשבון אחר באותו טלפון לא רואה את מה ששמרתם.</li>
+  </ul>
+</section>
+
+<section id="s13">
+  <h2><span class="n">13</span>במחשב</h2>
+  <figure class="wide"><img src="./guide/m15-computer.jpg" alt="המסך במחשב"><figcaption>במחשב: החודש מימין, השורות משמאל</figcaption></figure>
+  <p>אותו מסך בשני טורים. הכול עובד אותו דבר.</p>
+</section>
+
+<section id="s14">
+  <h2><span class="n">14</span>העזרה בתוך המסך</h2>
+  <figure><img src="./guide/m14-help.jpg" alt="העזרה בתוך המסך"><figcaption>ה-? למעלה פתח את העזרה</figcaption></figure>
+  <ul>
+    <li>ה-? למעלה פותח את כל העזרה. ה-? הקטן בתוך שורה פותח את החלק של אותה שורה.</li>
+    <li><b class="mark">1</b>קישורים לדף המהיר ולמדריך הזה. <b class="mark">2</b>"לסגור" חוזר למסך.</li>
+  </ul>
+  <div class="warn">המסך לא מראה שכר ולא שולח הודעות. מיילים ומבצעים לא מחוברים אליו.</div>
+</section>
+</main>
+</body>
+</html>

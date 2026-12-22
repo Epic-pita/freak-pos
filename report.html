@@ -151,6 +151,7 @@
     #fix input[type=checkbox] { width: 14px; height: 14px; }
   }
 </style>
+<link rel="stylesheet" href="./help.css">
 </head>
 
 <body>
@@ -161,6 +162,7 @@
     <button class="btn ghost small" id="reload">רענן</button>
     <span class="muted" id="stamp"></span>
     <a class="quiet" href="./index.html">לקופה</a>
+    <button type="button" class="help-open" data-help="" aria-label="עזרה: איך עובד סיכום האירוע">?</button>
   </header>
 
   <main>
@@ -171,6 +173,7 @@
       <div class="card" id="scopeCard">
         <div class="chips" id="dayBar"></div>
         <p id="scope"></p>
+        <p class="help-at"><button type="button" class="help-q" data-help="days" aria-label="עזרה: אירוע ויום">?</button></p>
       </div>
 
       <div class="tiles" id="tiles"></div>
@@ -206,6 +209,7 @@
         <input id="saleSearch" class="pick noprint" type="search" placeholder="חיפוש מכירה: שם פריט, סכום או שעה" autocomplete="off" style="margin-bottom:8px">
         <table id="sales"></table>
         <button class="btn ghost small hide" id="salesMore" style="margin-top:10px"></button>
+        <p class="help-at"><button type="button" class="help-q" data-help="sales" aria-label="עזרה: פירוט מכירות ותיקונים">?</button></p>
       </div>
 
       <div class="card hide" id="retCard">
@@ -214,8 +218,8 @@
       </div>
 
       <div class="card" id="fixCard">
-        <h2>תיקון הקופה בכספיט</h2>
-        <p class="sub">כל פריט שנמכר <b>בכל האירוע</b> (הרשימה הזו לא מסוננת לפי יום), עם הכמות להוריד מהמלאי בכספיט. פריט שהוחזר למדף כבר ירד מהכמות. מסמנים וי אחרי שהפריט הוקלד; הסימון נשמר בגיליון עם שם, שעה וכמות. אם הפריט נמכר שוב אחרי הסימון, השורה חוזרת ומראה כמה נוספו.</p>
+        <h2>תיקון הקופה בכספית</h2>
+        <p class="sub">כל פריט שנמכר <b>בכל האירוע</b> (הרשימה הזו לא מסוננת לפי יום), עם הכמות להוריד מהמלאי בכספית. פריט שהוחזר למדף כבר ירד מהכמות. מסמנים וי אחרי שהפריט הוקלד; הסימון נשמר בגיליון עם שם, שעה וכמות. אם הפריט נמכר שוב אחרי הסימון, השורה חוזרת ומראה כמה נוספו.</p>
         <div class="row noprint" style="margin-bottom:10px">
           <label>מי מקליד&nbsp;<input id="who" type="text" placeholder="שם" autocomplete="off"></label>
           <button class="btn ghost small" id="copy">העתק רשימה</button>
@@ -223,6 +227,7 @@
           <span class="muted" id="fixprog"></span>
         </div>
         <table id="fix"></table>
+        <p class="help-at"><button type="button" class="help-q" data-help="fix" aria-label="עזרה: תיקון הקופה בכספית">?</button></p>
       </div>
     </section>
   </main>
@@ -296,6 +301,30 @@
 </div>
 
 <script src="./app-pass.js"></script>
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">איך עובד סיכום האירוע</h2><button type="button" data-help-close>לסגור</button></div>
+  <p class="help-links"><a href="./guide.html#s11">המדריך המלא: סוף האירוע</a><a href="./guide.html#s12">המדריך המלא: תיקון מכירה</a><a href="./quickstart.html">הדף המהיר של הקופה</a></p>
+  <section id="help-days" tabindex="-1"><h3>אירוע ויום</h3><ol>
+    <li>בוחרים אירוע ברשימה למעלה. כל אירוע שהיו בו מכירות מופיע שם.</li>
+    <li>בכנס של כמה ימים בוחרים "כל האירוע" או יום אחד. כל הדוח מתעדכן לפי הבחירה.</li>
+    <li>הריבועים מראים את ההכנסות, כמה מכירות היו, הממוצע למכירה ואיך שילמו.</li>
+    <li>"רענן" קורא שוב את המכירות.</li>
+  </ol></section>
+  <section id="help-sales" tabindex="-1"><h3>פירוט מכירות ותיקונים</h3><ol>
+    <li>אפשר לסנן לעובד אחד ולחפש מכירה לפי שם פריט, סכום או שעה.</li>
+    <li>"תיקון" ליד מכירה פותח שלוש אפשרויות: שינוי אמצעי תשלום, החזרת מוצר או ביטול של מכירה שהוקלדה בטעות.</li>
+    <li>שום דבר לא נמחק. כל תיקון נרשם עם שם ושעה.</li>
+    <li>טעיתם בהחזרה? פותחים "תיקון" על אותה מכירה ולוחצים "בטל את ההחזרה הזו".</li>
+    <li>את הזיכוי בכרטיס האשראי עושים במסופון. כאן רק רושמים שהוא נעשה.</li>
+  </ol></section>
+  <section id="help-fix" tabindex="-1"><h3>תיקון הקופה בכספית</h3><ol>
+    <li>כותבים מי מקליד.</li>
+    <li>מורידים בכספית את הכמות של כל פריט ומסמנים וי. הסימון נשמר עם שם, שעה וכמות.</li>
+    <li>פריט שנמכר שוב אחרי הסימון נפתח מחדש ומראה כמה נוספו.</li>
+    <li>"העתק רשימה" מעתיק לוואטסאפ או לאקסל. "הדפס רשימה" מדפיס.</li>
+    <li>פריט "ללא קוד" הוקלד ביד בדוכן. מוצאים אותו בכספית לפי הברקוד או השם.</li>
+  </ol></section>
+</div></dialog>
 <script>
 /* ==================================================================
    CONFIG — must match Code.gs and index.html
@@ -995,7 +1024,7 @@ function startReturn(mode) {
   $('rDate').value = s.day || todayStr(); $('rTime').value = '12:00';
   ['rCash', 'rCard', 'rOther'].forEach(id => { $(id).value = 0; }); $('rNote').value = '';
   $('rIntro').textContent = mode === 'cancel'
-    ? 'המכירה נשארת בגיליון ומסומנת כמבוטלת. היא לא תיספר בהכנסות ולא ברשימת הכספיט.'
+    ? 'המכירה נשארת בגיליון ומסומנת כמבוטלת. היא לא תיספר בהכנסות ולא ברשימת הכספית.'
     : 'בוחרים מה חזר ואיך הלקוח קיבל את הכסף. המכירה המקורית נשארת וההחזרה נרשמת לידה.';
   $('rStockWrap').classList.toggle('hide', mode === 'cancel');
   $('rWhenWrap').classList.toggle('hide', mode === 'cancel');
@@ -1131,7 +1160,7 @@ function renderFix() {
         : state === 'partial' ? `הוקלדו ${num(f.qty)} · נוספו ${num(it.qty - f.qty)} <span class="muted">(${fixStamp(f)})</span>` : '';
       const over = f && Number(f.qty) > Number(it.qty) ? ` <span class="flag">הוקלדו ${num(f.qty)}, אחרי החזרה נשארו ${num(it.qty)}</span>` : '';
       return `<tr class="${state === 'open' ? '' : state}" data-key="${esc(it.key)}">
-        <td><input type="checkbox" ${state === 'done' ? 'checked' : ''} aria-label="הוקלד בכספיט"></td>
+        <td><input type="checkbox" ${state === 'done' ? 'checked' : ''} aria-label="הוקלד בכספית"></td>
         <td>${esc(it.item_id) || '<span class="flag">ללא קוד</span>'}</td>
         <td class="name">${esc(it.name)}${it.manual ? ' <span class="flag">· הוזן ידנית בדוכן</span>' : ''}</td>
         <td class="muted">${esc(it.barcode)}</td>${dayCells}
@@ -1176,7 +1205,7 @@ async function tick(cb) {
 
 $('copy').onclick = async () => {
   const r = report;
-  const lines = [`${r.event} · תיקון כספיט (${num(r.units)} יחידות, ${r.items.length} פריטים)`, 'קוד\tכמות\tפריט\tברקוד\tסטטוס'];
+  const lines = [`${r.event} · תיקון כספית (${num(r.units)} יחידות, ${r.items.length} פריטים)`, 'קוד\tכמות\tפריט\tברקוד\tסטטוס'];
   r.items.forEach(it => {
     const f = r.fixes[it.key], state = fixState(it, f);
     lines.push(`${it.item_id || '-'}\t${it.qty}\t${it.name}\t${it.barcode || ''}\t${state === 'done' ? 'הוקלד' : state === 'partial' ? `הוקלדו ${f.qty}, נוספו ${it.qty - f.qty}` : ''}`);
@@ -1203,5 +1232,6 @@ $('print').onclick = () => window.print();
   load(want, hashGet('day'), { keep: !!report });
 })();
 </script>
+<script src="./help.js"></script>
 </body>
 </html>

@@ -38,6 +38,8 @@ const SHELL = [
   './',
   './index.html',
   './report.html',
+  './help.css',        // the "?" of report.html (and of the managers' pages): SCR-26
+  './help.js',
   './guide.html',
   './quickstart.html',
   './app-pass.js',

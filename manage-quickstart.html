@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1a20">
+<meta name="robots" content="noindex">
+<title>FREAK · מסך הניהול בדקה</title>
+<link rel="icon" href="./icon-192.png">
+<!-- One phone screen: how to use the management screen (manage.html). The long version is manage-guide.html. No script, no data. Printable. -->
+<style>
+  :root{ --bg:#0f1a20; --surface:#16262e; --line:#2a4450; --teal:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#a9bcc5 }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.5; overflow-wrap:anywhere}
+  main{max-width:640px; margin:0 auto; padding:18px 16px 50px}
+  h1{color:var(--teal); font-size:24px; margin:0 0 4px}
+  .sub{color:var(--dim); font-size:15px; margin-bottom:14px}
+  ol{padding-inline-start:26px; margin:0}
+  li{margin:10px 0}
+  .ghost{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-top:16px}
+  .ghost h2{font-size:18px; color:var(--amber-hi); margin:0 0 6px}
+  .ghost ul{padding-inline-start:22px; margin:0}
+  .foot{color:var(--dim); font-size:15px; margin-top:16px}
+  a{color:var(--teal)}
+  @media print{ body{background:#fff; color:#000} .ghost{background:#f3f3f3; border-color:#ccc} h1,a{color:#1a4f66} .ghost h2{color:#7a4f00} .sub,.foot{color:#333} }
+</style>
+</head>
+<body>
+<main>
+  <h1>מסך הניהול בדקה</h1>
+  <div class="sub">למנהלים · המסך: <a href="./manage.html">manage.html</a> · המדריך המלא: <a href="./manage-guide.html">manage-guide.html</a></div>
+  <ol>
+    <li>נכנסים פעם אחת ל-<a href="https://epic-pita.github.io/freak-app/">FREAK צוות</a> עם חשבון הגוגל. אחר כך פותחים את מסך הניהול.</li>
+    <li>נכנסים פעם אחת לסידור באותו טלפון. בלי זה לא רואים משימות, שמות ויומנים.</li>
+    <li>למעלה רואים את ההכנסות של החודש מול היעד. "פירוט" פותח טבלה לפי מקור ההכנסה.</li>
+    <li>לוחצים על שורה כדי לפתוח אותה: מתקרב, אתמול, משימות, צוות, היום ותקשורת.</li>
+    <li>משימה שנגמרה סוגרים ב"בוצע" או ב"לא צריך". טעיתם? יש 5 שניות ללחוץ "ביטול".</li>
+    <li>"לתת משימה" בתחתית המסך. כותבים מה לעשות, בוחרים למי ועד מתי ולוחצים "לשלוח".</li>
+    <li>המסך מתעדכן לבד כל חמש דקות. "לרענן" מביא הכול עכשיו.</li>
+  </ol>
+  <div class="ghost">
+    <h2>טוב לדעת</h2>
+    <ul>
+      <li>בלי קליטה המסך מראה את המצב האחרון שנשמר בטלפון, עם השעה שלו. לחיצות נשמרות בטלפון ונשלחות כשהקליטה חוזרת.</li>
+      <li>אדום אומר שצריך לטפל: משימה באיחור, משמרת בלי עובד, אירוע בלי מנחה.</li>
+      <li>"יש מה לטפל" מופיע מתחת לחודש כשעבודה אוטומטית נעצרה או כשמשלוח שהגיע לא הוקלד בכספית. בכל שורה כתוב מה לעשות.</li>
+    </ul>
+  </div>
+  <div class="foot">ה-? במסך פותח את העזרה. המסך לא מראה שכר ולא שולח הודעות.</div>
+</main>
+</body>
+</html>
