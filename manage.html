@@ -12,12 +12,24 @@
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="manifest" href="./manage.webmanifest">
 <link rel="stylesheet" href="./manage.css">
+<link rel="stylesheet" href="./help.css">
+<style>
+/* SCR-26: the header keeps its one line on a phone. Below 600 px its "?" moves to the head of the month (manage-help.js), unless the
+   header has room because "לרענן" is hidden (signed out, no month drawn). */
+.month-q{float:left;margin:8px 0 0 0}
+/* the place of a "?" that manage-help.js is about to put back after a redraw: the screen measures itself before that */
+.month:not(:has(.month-q))::before{content:"";float:left;width:44px;height:44px;margin:8px 0 0 0}
+.month>details>.more:not(:has(.help-at))::after,.row>.more:not(:has(.help-at))::after,.doors:not(:has(.help-at))::after{content:"";display:block;height:44px;margin:10px 0 2px}
+@media (max-width:599px){ #top .help-open{display:none} #top #refresh[hidden]~.help-open{display:inline-flex} }
+@media (min-width:600px){ .month-q,.month:not(:has(.month-q))::before{display:none} }
+</style>
 </head>
 <body>
 <header id="top"><div>
   <h1>ניהול</h1>
   <span id="when"></span>
   <button id="refresh" type="button">לרענן</button>
+  <button type="button" class="help-open" data-help="" aria-label="עזרה: איך עובד המסך">?</button>
 </div></header>
 <main>
   <div id="msg" role="status" hidden></div>
@@ -41,6 +53,7 @@
   <p class="dim" id="gBy"></p>
   <p class="err" id="gErr" role="alert"></p>
   <div class="acts"><button type="submit" id="gSend">לשלוח</button><button type="button" class="quiet" data-close>לסגור</button></div>
+  <p class="help-at"><button type="button" class="help-q" data-help="give" aria-label="עזרה: לתת משימה">?</button></p>
 </form></dialog>
 
 <dialog id="targetBox" aria-labelledby="tH"><form id="targetForm" novalidate>
@@ -52,6 +65,7 @@
   <input id="tAmount" type="text" inputmode="numeric" autocomplete="off" dir="ltr">
   <p class="err" id="tErr" role="alert"></p>
   <div class="acts"><button type="submit" id="tSave">לשמור</button><button type="button" class="quiet" data-close>לסגור</button></div>
+  <p class="help-at"><button type="button" class="help-q" data-help="month" aria-label="עזרה: החודש והיעד">?</button></p>
 </form></dialog>
 <dialog id="askBox" aria-labelledby="aH"><form id="askForm" novalidate>
   <h2 id="aH">לבטל את המשימה?</h2>
@@ -59,8 +73,89 @@
   <p class="dim" id="aNote"></p>
   <div class="acts"><button type="submit" id="aYes"></button><button type="button" class="quiet" data-close>להשאיר</button></div>
 </form></dialog>
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">איך עובד מסך הניהול</h2><button type="button" data-help-close>לסגור</button></div>
+  <p class="help-links"><a href="./manage-quickstart.html">הדף המהיר</a><a href="./manage-guide.html">המדריך המלא</a></p>
+  <section id="help-start" tabindex="-1"><h3>כניסה ועדכון</h3><ol>
+    <li>נכנסים פעם אחת ל-FREAK צוות עם חשבון הגוגל ואז פותחים את המסך. הוא פתוח רק למנהלים.</li>
+    <li>משימות, שמות ויומנים מופיעים רק בטלפון שנכנס פעם אחת לסידור.</li>
+    <li>המסך מתעדכן לבד כל חמש דקות. "לרענן" מביא הכול עכשיו.</li>
+    <li>בשורה העליונה כתוב מתי המסך התעדכן. כשהשרת לא עונה היא אדומה. אז רואים את המצב האחרון שנשמר בטלפון עם השעה שלו.</li>
+  </ol></section>
+  <section id="help-month" tabindex="-1"><h3>החודש</h3><ol>
+    <li>הסכום הגדול הוא כל ההכנסות של החודש עד אתמול, כולל מע״מ.</li>
+    <li>הפס מראה כמה מהיעד כבר נכנס. הקו הלבן שעליו מראה כמה מהחודש עבר.</li>
+    <li>השורה האפורה משווה לאותם ימים בחודש הקודם.</li>
+    <li>"פירוט" פותח את המכירות של היום וטבלה לפי מקור ההכנסה.</li>
+    <li>את היעד קובעים הבעלים, ב"לקבוע יעד" או ב"לשנות את היעד". מנהלים רואים אותו ולא משנים.</li>
+  </ol></section>
+  <section id="help-fails" tabindex="-1"><h3>יש מה לטפל</h3><ol>
+    <li>החלק הזה מופיע מתחת לחודש רק כשמשהו תקוע. אם הוא לא מופיע, אין כאן מה לעשות.</li>
+    <li>"המחשב בחנות לא מדווח": בודקים שהוא דלוק ומחובר לאינטרנט.</li>
+    <li>עבודה אוטומטית שנעצרה: בסוף השורה כתוב אם צריך להגיד למי שאחראי על המערכות או שלא צריך לעשות כלום.</li>
+    <li>משלוח שסומן שהגיע ולא הוקלד בכספית: מקלידים אותו בכספית והשורה נעלמת לבד.</li>
+    <li>פריט שהגיע לממלכה: לוחצים "הגיע לממלכה" ואז "כן, הגיע לממלכה". לא תישאלו עליו שוב.</li>
+  </ol></section>
+  <section id="help-coming" tabindex="-1"><h3>מתקרב</h3><ol>
+    <li>השורה מראה את התאריך הקרוב ואת זה שאחריו.</li>
+    <li>לוחצים על השורה ונפתחת רשימה של חמשת השבועות הבאים, יום אחרי יום.</li>
+    <li>"אין מנחה" או "ימים מעל התפוסה" בצבע אדום אומרים שצריך לטפל.</li>
+    <li>"להביא את כל החודש" קורא עוד שבועות מהיומנים של החנות.</li>
+  </ol></section>
+  <section id="help-yesterday" tabindex="-1"><h3>אתמול</h3><ol>
+    <li>ההכנסה של אתמול. לידה ההכנסה של אותו יום שבוע קודם.</li>
+    <li>מתחת כתוב כמה ממשימות הפתיחה והסגירה סומנו באפליקציה.</li>
+    <li>לוחצים על השורה ורואים מה לא נעשה ואת סיכום המשמרת.</li>
+  </ol></section>
+  <section id="help-tasks" tabindex="-1"><h3>משימות</h3><ol>
+    <li>השורה סופרת את המשימות הפתוחות ואת אלה שבאיחור.</li>
+    <li>לוחצים על השורה. המשימות שבאיחור מופיעות ראשונות.</li>
+    <li>"בוצע" או "לא צריך" סוגרים משימה. במשך 5 שניות אפשר ללחוץ "ביטול" והמשימה נשארת פתוחה. אם יצאתם מהמסך לפני כן, הלחיצה נשלחת מיד.</li>
+    <li>"לבטל" שואל קודם. "לבטל את המשימה" סוגר אותה לכולם ורושם שביטלתם. "להשאיר" לא משנה כלום.</li>
+    <li>"מה שנתתי ומה מצבו" מראה את המשימות שנתתם ומה קרה עם כל אחת.</li>
+    <li>בלי קליטה הלחיצה נשמרת בטלפון ונשלחת כשהקליטה חוזרת. עד אז כתוב "עוד לא נשמר".</li>
+    <li>הסידור סירב? כתוב "לא נשמר" עם הסיבה. "הבנתי" מוריד את ההודעה.</li>
+  </ol></section>
+  <section id="help-give" tabindex="-1"><h3>לתת משימה</h3><ol>
+    <li>לוחצים "לתת משימה" בתחתית המסך. הכפתור מופיע רק בטלפון שנכנס לסידור.</li>
+    <li>כותבים מה לעשות, עד 120 תווים.</li>
+    <li>בוחרים למי: המשמרת הבאה, מי שפותח או עובד מסוים.</li>
+    <li>בוחרים עד מתי: היום, מחר, תאריך אחר או בלי תאריך.</li>
+    <li>לוחצים "לשלוח". המשימה נרשמת על שמכם.</li>
+    <li>משימה שהסידור לא קיבל נשארת ברשימה עם הסיבה. "לתקן ולשלוח" פותח אותה שוב. "למחוק" מוריד אותה מהטלפון.</li>
+  </ol></section>
+  <section id="help-team" tabindex="-1"><h3>צוות</h3><ol>
+    <li>השורה סופרת כמה עובדים בחנות היום. אחר כך כתוב כמה באירוע, במשרד או בהכשרה.</li>
+    <li>"חסר עובד" בצבע אדום הוא משמרת בסידור שאין בה עובד.</li>
+    <li>לוחצים על השורה ורואים מי עובד ובאיזו שעה, לפי מקום.</li>
+    <li>"מי נכנס בשעון" מראה מי לחץ כניסה בשעון. מי שלא לחץ לא מופיע, גם אם הגיע.</li>
+  </ol></section>
+  <section id="help-today" tabindex="-1"><h3>היום</h3><ol>
+    <li>השורה מראה מה יש היום לפי היומנים: אירועים, חוגים עם שעת ההתחלה וימי כיף.</li>
+    <li>ביום כיף כתוב כמה ילדים רשומים היום.</li>
+    <li>מבצעים לא מופיעים כאן, כי הם לא רשומים במקום שהמסך קורא.</li>
+  </ol></section>
+  <section id="help-wait" tabindex="-1"><h3>תקשורת</h3><ol>
+    <li>"לחזור היום ל-" ומספר המשפחות שצריך להתקשר אליהן היום, לפי רשימת החזרות של הבוקר.</li>
+    <li>הודעות של החוגים שלא נשלחו והרשמות לימי כיף שעוד לא שובצו.</li>
+    <li>מיילים לא מחוברים למסך הזה.</li>
+  </ol></section>
+  <section id="help-owner" tabindex="-1"><h3>לבעלים</h3><ol>
+    <li>השורה מופיעה רק לבעלים.</li>
+    <li>היא מראה כמה משלוחים בדרך וכמה מהם באיחור.</li>
+    <li>בקבוצות כתוב כמה קבוצות פעילות ובכמה מהן סומנה נוכחות בשבוע האחרון.</li>
+  </ol></section>
+  <section id="help-doors" tabindex="-1"><h3>למסכים האחרים</h3><ol>
+    <li>בתחתית יש קישורים לסידור, למספרים, להזמנות לספקים, למשימות הספקים, ללוח הבקרה ולדוח הספירה.</li>
+    <li>"מספרים" מראה שעות עבודה לפי מטרה.</li>
+    <li>המספר האפור ליד קישור אומר כמה דברים מחכים שם.</li>
+  </ol></section>
+  <p class="help-dim">המסך לא מראה שכר ולא שולח הודעות. ה-? הקטן בכל שורה פותח את ההסבר שלה.</p>
+</div></dialog>
 <noscript>המסך צריך JavaScript.</noscript>
 <script src="./manage-logic.js"></script>
 <script src="./manage-page.js"></script>
+<script src="./manage-help.js"></script>
+<script src="./help.js"></script>
 </body>
 </html>
