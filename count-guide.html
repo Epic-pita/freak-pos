@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f1a20">
+<meta name="theme-color" content="#0f172a">
 <title>FREAK — מדריך ספירת מלאי</title>
 <link rel="icon" href="./icon-192.png">
 <!--
@@ -11,17 +11,17 @@
   tools/test/make_count_guide_shots.py (numbered red markers). No web fonts, no CDN, nothing outside this folder.
 -->
 <style>
-  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#3d7a94; --green-hi:#43a047; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#8fa6b0; --mono:'Roboto Mono',Consolas,monospace }
+  :root{ --bg:#090d16; --surface:#151d30; --surface2:#1e293b; --line:#23304c; --teal:#4f46e5; --green-hi:#43a047; --amber-hi:#fcd34d; --ink:#f8fafc; --dim:#94a3b8; --mono:'Roboto Mono',Consolas,monospace }
   *{box-sizing:border-box}
   body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:17px; line-height:1.55}
   header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
-  header h1{margin:0; font-size:20px; color:var(--teal)}
+  header h1{margin:0; font-size:20px; color:#a5b4fc}
   header p{margin:4px 0 0; color:var(--dim); font-size:14px}
   main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
   nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:15px}
-  nav a{color:var(--teal); text-decoration:none; display:inline-block; margin:3px 0 3px 14px}
+  nav a{color:#a5b4fc; text-decoration:none; display:inline-block; margin:3px 0 3px 14px}
   section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
-  h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
+  h2{font-size:19px; color:#a5b4fc; margin:0 0 10px; display:flex; align-items:center; gap:10px}
   h2 .n{background:var(--teal); color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
   figure{margin:10px 0 14px; text-align:center}
   figure img{max-width:100%; width:330px; border:1px solid var(--line); border-radius:14px; background:#000}
@@ -30,11 +30,11 @@
   ol,ul{padding-inline-start:22px; margin:8px 0}
   li{margin:6px 0}
   b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
-  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
-  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
+  .tip{background:#1e1b4b; color:#c7d2fe; border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
+  .warn{background:#78350f; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
   .rule{background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0}
   code{font-family:var(--mono); font-size:14px; color:var(--amber-hi)}
-  a{color:var(--teal)}
+  a{color:#a5b4fc}
   @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} figure img{border-color:#ccc} .tip,.warn,.rule{background:#f3f3f3; color:#000} }
 </style>
 </head>
