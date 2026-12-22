@@ -96,7 +96,7 @@
     css.textContent = '#g-door[hidden]{display:none}' +
       '#g-door-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;background:#fef3c7;color:#0c0a09;border-bottom:1px solid #d6d3d1;font-size:14px}' +
       '#g-door-bar[hidden]{display:none}#g-door-bar span{flex:1 1 200px}' +
-      '#g-door-other{min-height:44px;padding:0 14px;border:1px solid #0c0a09;border-radius:8px;background:#fff;font-weight:700}#g-door-app{display:inline-block;padding:12px 0;margin-inline-end:16px}' +
+      '#g-door-other{min-height:44px;margin-inline-end:16px;padding:0 14px;border:1px solid #0c0a09;border-radius:8px;background:#fff;font-weight:700}#g-door-app{display:inline-block;padding:12px 0}' +
       '#g-door-bar button{min-height:44px;padding:0 14px;border:1px solid #0c0a09;border-radius:8px;background:#fff;font-weight:700}';
     (doc.head || doc.documentElement).appendChild(css);
 
