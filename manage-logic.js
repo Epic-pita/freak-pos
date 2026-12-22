@@ -378,6 +378,7 @@
   function doorsHtml(s) {
     var d = (s.srv && s.srv.doors) || {}, st = d.stock, D = [
       [SCHEDULE, 'הסידור והאישורים', ''],
+      ['./numbers.html', 'מספרים', 'שעות לפי מטרה'],
       ['./order.html', 'הזמנות לספקים', st && st.urgent ? count(st.urgent, 'פריט אחד אזל או עומד להיגמר', 'פריטים אזלו או עומדים להיגמר') : ''],
       ['./tasks.html', 'משימות ספקים', d.late ? count(d.late, 'משלוח אחד באיחור', 'משלוחים באיחור') : ''],
       ['./board.html', 'לוח הבקרה המלא', d.owe ? count(d.owe, 'משפחה אחת חייבת', 'משפחות חייבות') : ''],
