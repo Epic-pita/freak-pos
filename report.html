@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c0a09">
-<title>FREAK — סיכום אירוע</title>
+<title>FREAK · סיכום אירוע</title>
 <link rel="icon" href="./icon-192.png">
 
 <!--
@@ -247,6 +247,7 @@
       <button class="btn wide" id="fxGoReturn">החזרת מוצר</button>
       <div style="height:10px"></div>
       <button class="btn ghost wide" id="fxGoCancel">המכירה הוקלדה בטעות או פעמיים · ביטול</button>
+      <p class="muted hide" id="fxVoidNote">כל המכירה הוחזרה. כדי לשנות אמצעי תשלום מבטלים קודם את ההחזרה.</p>
       <div class="hist hide" id="fxHist"></div>
     </div>
 
@@ -329,7 +330,11 @@ function toast(msg, ms) {
 function fetchT(url, opts, ms) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
-  return fetch(url, { ...opts, signal: ctl.signal }).finally(() => clearTimeout(t));
+  // the body is read inside the fuse too: a reply whose body stalls ends as TIMEOUT, never as a save that waits for ever
+  return fetch(url, { ...opts, signal: ctl.signal }).then(res => !res.ok ? res : res.json().then(
+    j => ({ ok: true, status: res.status, json: async () => j }),
+    e => { if (ctl.signal.aborted) throw e; return { ok: true, status: res.status, json: async () => { throw e; } }; }))
+    .finally(() => clearTimeout(t));
 }
 
 async function apiGet(query, ms) {
@@ -383,7 +388,7 @@ async function apiPost(body) {
  */
 async function apiPostRetry(body, onAttempt) {
   const tries = 3;
-  let lastErr;
+  let lastErr, silent = false, crashes = 0;
   for (let i = 0; i < tries; i++) {
     if (onAttempt) onAttempt(i + 1, tries);
     try { return await apiPost(body); }
@@ -392,19 +397,39 @@ async function apiPostRetry(body, onAttempt) {
       // The server answered "no" — final. Except BAD_TOKEN on a write: when Google re-dispatches a
       // stalled POST it can arrive as a bare GET, which our own doGet rejects for the missing
       // token. The page's token is the one that just loaded the report, so this is transport.
-      if (err.reply && err.message !== 'BAD_TOKEN') throw err;
+      // Nor is `crash`: Google failed inside the server, maybe after the write was kept; the same id again is safe.
+      // And BUSY after a try we never heard back from: that try may have saved it, so the same id goes again.
+      if (err.reply && !err.reply.crash && err.message !== 'BAD_TOKEN' && !(silent && err.message === 'BUSY')) throw err;
+      silent = true;
+      if (err.reply && err.reply.crash) crashes++;
       if (i < tries - 1) await sleep(2000);
     }
   }
   lastErr.unsure = true;                              // we never heard back: it may or may not have been saved
+  lastErr.crashes = crashes;
   throw lastErr;
 }
 const saving = (btn, label) => (i, n) => { btn.textContent = i > 1 ? `גוגל איטי, מנסה שוב (${i} מתוך ${n})…` : label; };
 /** After a write we never got an answer to: say so, and reload so the screen shows what the sheet really holds. */
 function unsure(err) {
-  toast(`לא התקבלה תשובה (${friendly(err)}). מרענן כדי לבדוק אם זה נשמר.`, 6000);
+  const crash = err.reply && err.reply.crash;
+  toast(crash && err.crashes >= 3 ? 'גוגל נכשל בשמירה שלוש פעמים. הדף מתרענן כדי לבדוק אם זה נשמר בכל זאת.'
+    : crash ? 'גוגל נכשל בשמירה ולא ברור אם זה נשמר. הדף מתרענן כדי לבדוק.'
+    : err.message === 'BUSY' ? 'השרת עסוק ולא ברור אם זה נשמר. הדף מתרענן כדי לבדוק.'
+    : `לא התקבלה תשובה (${friendly(err)}). מרענן כדי לבדוק אם זה נשמר.`, 6000);
+  checkAfter = true;
   closeFix();
   load(report.event, view.day, { keep: true });
+}
+
+/** CHANGED, REPLACED or SALE_RETURNED: the sale moved on meanwhile and this form is old. It closes and the screen reloads, as after no answer. */
+function stale(err) {
+  if (err.message !== 'CHANGED' && !(err.reply && (err.reply.code === 'REPLACED' || err.reply.code === 'SALE_RETURNED'))) return false;
+  toast(friendly(err), 6000);
+  closeFix();
+  checkAfter = true;
+  load(report.event, view.day, { keep: true });
+  return true;
 }
 
 function friendly(err) {
@@ -415,7 +440,10 @@ function friendly(err) {
   if (m === 'BAD_TOKEN') return 'הדף לא מעודכן. סגור ופתח אותו מחדש';
   if (/^HTTP|BAD_REPLY/.test(m)) return 'השרת של גוגל החזיר תשובה לא תקינה';
   if (m === 'BUSY') return 'השרת עסוק ברישום מכירות. נסה שוב בעוד רגע';
-  if (m === 'CHANGED') return 'מישהו אחר שינה את אמצעי התשלום בינתיים. רענן את הדף ובדוק מה רשום עכשיו';
+  if (r.code === 'REPLACED') return 'בינתיים נרשמה החזרה אחרת של המכירה ולכן ההחזרה הזאת לא נרשמה. בודקים מה רשום עכשיו.';
+  if (m === 'CHANGED') return 'אמצעי התשלום או ההחזרות של המכירה השתנו בינתיים ולכן זה לא נשמר. בודקים מה רשום עכשיו.';
+  if (r.code === 'SALE_RETURNED') return 'כל המכירה הוחזרה. כדי לשנות אמצעי תשלום מבטלים קודם את ההחזרה.';
+  if (r.crash) return 'גוגל נכשל בשמירה';
   if (m === 'RETURN_INCOMPLETE') return 'ההחזרה הזאת נשמרה חלקית. סגור את החלון, רענן את הדף ורשום אותה מחדש';
   if (m === 'QTY_EXCEEDS') return `אי אפשר להחזיר יותר ממה שנמכר (נשאר להחזיר: ${r.left ?? 0})`;
   if (m === 'REFUND_MISMATCH') return `סכום ההחזר חייב להיות ${money(r.total)}`;
@@ -474,7 +502,7 @@ function fillEvents(ev) {
   const plannedOnly = tab.filter(e => !withSales.some(s => s.name === e.name));
   let html = withSales.map(e =>
     `<option value="${esc(e.name)}">${esc(e.name)} · ${fmtDay(e.first)}${e.last && e.last !== e.first ? '–' + fmtDay(e.last) : ''} · ${num(e.sales)} מכירות</option>`).join('');
-  if (plannedOnly.length) html += '<optgroup label="מתוכננים — עדיין בלי מכירות">' +
+  if (plannedOnly.length) html += '<optgroup label="מתוכננים, עדיין בלי מכירות">' +
     plannedOnly.map(e => `<option value="${esc(e.name)}">${esc(e.name)} · ${fmtDay(e.start)}</option>`).join('') + '</optgroup>';
   sel.innerHTML = '<option value="">בחר אירוע…</option>' + html;
   if (report) sel.value = report.event;
@@ -482,6 +510,12 @@ function fillEvents(ev) {
 
 /** Put a report on screen. keep = a refresh of what is already shown: the day and the filters stay. */
 function applyReport(rep, day, keep) {
+  // an open form shows the sale as it was: when the fresh report shows it otherwise, the form closes (its save would send the old screen)
+  if (fxSale) {
+    const now = (rep.salesList || []).find(x => x.id === fxSale.id);
+    const look = x => JSON.stringify([shownPay(x), x.lines.map(l => l.returned || 0)]);
+    if (!now || look(now) !== look(fxSale)) { closeFix(); toast('המסך התרענן והמכירה השתנתה בינתיים. פותחים את המכירה שוב ובודקים מה רשום.', 6000); }
+  }
   report = rep;
   localStorage.setItem('pos_report_event', rep.event);
   const days = eventDays();
@@ -503,9 +537,12 @@ function applyReport(rep, day, keep) {
   }
 }
 
+let loadAgain = null;              // a refresh asked for while one ran: it runs when that one ends (it may have read before a write)
+let checkAfter = false;            // a refresh asked for to check a write: if it fails, the screen says so
 async function load(eventName, day, opts) {
-  if (loading) return;
+  if (loading) { loadAgain = [eventName, day, opts]; return; }
   loading = true; clearTimeout(retryTimer);
+  const checking = checkAfter; checkAfter = false;
   const keep = !!(opts && opts.keep) && !!report;
   const onScreen = !!report && !$('rep').classList.contains('hide') && (!eventName || eventName === report.event);
   if (!onScreen) { $('rep').classList.add('hide'); $('status').classList.remove('hide'); $('status').textContent = 'טוען סיכום…'; }
@@ -532,6 +569,7 @@ async function load(eventName, day, opts) {
     $('stamp').title = `התשובה הגיעה תוך ${(r._roundtrip / 1000).toFixed(1)} שנ׳, מתוכן ${((r.ms || 0) / 1000).toFixed(1)} שנ׳ עבודה בשרת`;
     netMsg(''); autoRetries = 0;
   } catch (err) {
+    if (checking) toast('לא הצלחתי לבדוק כרגע. לוחצים "רענן" ובודקים מה רשום.', 6000);
     const why = friendly(err);
     if (report && !$('rep').classList.contains('hide')) {
       const again = autoRetries < 4 && !document.hidden;
@@ -543,6 +581,7 @@ async function load(eventName, day, opts) {
     }
   } finally {
     loading = false; $('reload').disabled = false;
+    if (loadAgain) { const a = loadAgain; loadAgain = null; load(a[0], a[1], a[2]); }
   }
 }
 
@@ -767,6 +806,8 @@ function tenderText(s) {
 }
 const returnsOf = s => (report.returns || []).filter(r => r.sale_id === s.id);
 const leftToReturn = s => s.lines.reduce((t, l) => t + l.qty - (l.returned || 0), 0);
+/** What this screen shows of a sale's payment; the server refuses a correction when the sale has moved on since (also there and back). */
+const shownPay = s => ({ cash: s.cash, card: s.card, other: s.other, note: s.note || '', changes: s.tender_changed ? s.tender_changed.count || 0 : 0, returns: (s.returns || []).length });
 
 $('saleSearch').oninput = () => { view.q = $('saleSearch').value.trim().toLowerCase(); showAllSales = false; renderSales(aggregate(view.day)); };
 
@@ -842,6 +883,7 @@ function renderReturns(a) {
 /* ==================================================================
    Corrections
    ================================================================== */
+let fxSaving = false;               // a save is on its way: touching a field does not wake its button
 let fxSale = null, fxMode = '', rQty = {}, rBack = true, rWhen = 'now', rTouched = false, rId = '';
 
 function fillWho() {
@@ -854,6 +896,7 @@ function fillWho() {
 }
 
 function openFix(id) {
+  if (fxSaving) return toast('תיקון קודם עדיין בדרך לשמירה. מחכים שיסתיים ואז פותחים את המכירה.', 4000);
   fxSale = (report.salesList || []).find(s => s.id === id);
   if (!fxSale) return;
   const s = fxSale;
@@ -874,6 +917,8 @@ function showFx(mode) {
   if (mode !== 'menu') return;
   const s = fxSale, left = leftToReturn(s);
   $('fxGoReturn').disabled = left <= 0; $('fxGoCancel').disabled = left <= 0;
+  $('fxGoTender').disabled = !!s.void;   // all of it came back: a new kind of payment would not move its refund with it
+  $('fxVoidNote').classList.toggle('hide', !s.void);
   const rets = returnsOf(s);
   const h = $('fxHist');
   h.classList.toggle('hide', !rets.length && !s.tender_changed);
@@ -902,7 +947,7 @@ function recalcTender() {
   else if (!noteOk) { el.className = 'remain bad'; el.textContent = 'חסר פירוט ל״אחר״'; }
   else if (same) { el.className = 'remain bad'; el.textContent = 'זה אמצעי התשלום שכבר רשום'; }
   else { el.className = 'remain ok'; el.textContent = 'מאוזן'; }
-  $('tSave').disabled = !(balanced && noteOk && !same && $('fxWho').value);
+  $('tSave').disabled = fxSaving || !(balanced && noteOk && !same && $('fxWho').value);
   if (balanced && noteOk && !same && !$('fxWho').value) { el.className = 'remain bad'; el.textContent = 'בחר מי מבצע את התיקון'; }
 }
 ['tCash', 'tCard', 'tOther', 'tNote'].forEach(id => $(id).addEventListener('input', recalcTender));
@@ -911,15 +956,17 @@ $('fxTender').querySelectorAll('.fill').forEach(b => { b.onclick = () => {
   $(b.dataset.fill).value = r2(Math.max(fxSale.total - cur, 0)); recalcTender();
 }; });
 $('tSave').onclick = async () => {
-  const btn = $('tSave'); btn.disabled = true;
+  if (fxSaving || !fxSale) return;   // the form was closed under the finger (a refresh showed the sale changed)
+  const s = fxSale, btn = $('tSave'); btn.disabled = true; fxSaving = true;
   try {
     await apiPostRetry({ action: 'tender_change', change_id: uuid(), sale_id: fxSale.id, by: $('fxWho').value,
       cash: parseFloat($('tCash').value) || 0, card: parseFloat($('tCard').value) || 0, other: parseFloat($('tOther').value) || 0, note: $('tNote').value.trim(),
-      was: { cash: fxSale.cash, card: fxSale.card, other: fxSale.other, note: fxSale.note || '' } }, saving(btn, 'שומר…'));
-    closeFix(); toast('אמצעי התשלום עודכן');
+      was: shownPay(fxSale) }, saving(btn, 'שומר…'));
+    if (fxSale === s) closeFix();   // only its own form
+    toast('אמצעי התשלום עודכן');
     load(report.event, view.day, { keep: true });
-  } catch (err) { if (err.unsure) unsure(err); else { toast('לא נשמר: ' + friendly(err), 4000); btn.disabled = false; } }
-  finally { btn.textContent = 'שמור את השינוי'; }
+  } catch (err) { fxSaving = false; if (err.unsure) unsure(err); else if (!stale(err)) { toast('לא נשמר: ' + friendly(err), 4000); btn.disabled = false; } }
+  finally { fxSaving = false; btn.textContent = 'שמור את השינוי'; }
 };
 
 /* ---- return / cancellation ---- */
@@ -934,7 +981,7 @@ function startReturn(mode) {
   ['rCash', 'rCard', 'rOther'].forEach(id => { $(id).value = 0; }); $('rNote').value = '';
   $('rIntro').textContent = mode === 'cancel'
     ? 'המכירה נשארת בגיליון ומסומנת כמבוטלת. היא לא תיספר בהכנסות ולא ברשימת הכספיט.'
-    : 'בוחרים מה חזר ואיך הלקוח קיבל את הכסף. המכירה המקורית נשארת, וההחזרה נרשמת לידה.';
+    : 'בוחרים מה חזר ואיך הלקוח קיבל את הכסף. המכירה המקורית נשארת וההחזרה נרשמת לידה.';
   $('rStockWrap').classList.toggle('hide', mode === 'cancel');
   $('rWhenWrap').classList.toggle('hide', mode === 'cancel');
   $('rRefundLabel').textContent = mode === 'cancel' ? 'באיזה אמצעי תשלום היא נרשמה (יורד מהסיכום)' : 'איך הלקוח קיבל את הכסף';
@@ -1009,30 +1056,34 @@ function recalcReturn() {
   else if (!$('fxWho').value) msg = 'בחר מי מבצע את התיקון';
   el.className = 'remain ' + (msg ? 'bad' : 'ok');
   el.textContent = msg || `${fxMode === 'cancel' ? 'ביטול' : 'החזרה'} של ${money(total)}`;
-  $('rSave').disabled = !!msg;
-  $('rSave').textContent = fxMode === 'cancel' ? 'בטל את המכירה' : 'שמור את ההחזרה';
+  $('rSave').disabled = fxSaving || !!msg;
+  if (!fxSaving) $('rSave').textContent = fxMode === 'cancel' ? 'בטל את המכירה' : 'שמור את ההחזרה';   // while saving it says so
 }
 
 $('rSave').onclick = async () => {
+  if (fxSaving || !fxSale) return;
   const s = fxSale, btn = $('rSave');
   let at = '';
   if (rWhen === 'sale') at = new Date(s.ts + (s.time === '23:59' ? 0 : 60000)).toISOString();   // a minute after the sale, never on the next day
   else if (rWhen === 'date') at = new Date($('rDate').value + 'T' + ($('rTime').value || '12:00') + ':00').toISOString();
-  btn.disabled = true;
+  btn.disabled = true; fxSaving = true;
   try {
     await apiPostRetry({ action: 'return', return_id: rId, sale_id: s.id, by: $('fxWho').value,
       reason: fxMode === 'cancel' ? 'ביטול מכירה' : 'החזרה מלקוח', returned_at: at, back_to_stock: fxMode === 'cancel' ? true : rBack,
       lines: s.lines.filter(l => (rQty[l.line_no] || 0) > 0).map(l => ({ line_no: l.line_no, qty: rQty[l.line_no] })),
-      refund: { cash: parseFloat($('rCash').value) || 0, card: parseFloat($('rCard').value) || 0, other: parseFloat($('rOther').value) || 0, note: $('rNote').value.trim() } }, saving(btn, 'שומר…'));
+      refund: { cash: parseFloat($('rCash').value) || 0, card: parseFloat($('rCard').value) || 0, other: parseFloat($('rOther').value) || 0, note: $('rNote').value.trim() },
+      was: shownPay(s) }, saving(btn, 'שומר…'));
     const wasCancel = fxMode === 'cancel';
-    closeFix(); toast(wasCancel ? 'המכירה בוטלה' : 'ההחזרה נרשמה');
+    if (fxSale === s) closeFix();
+    toast(wasCancel ? 'המכירה בוטלה' : 'ההחזרה נרשמה');
     load(report.event, view.day, { keep: true });
-  } catch (err) { if (err.unsure) unsure(err); else { toast('לא נשמר: ' + friendly(err), 4000); recalcReturn(); } }
+  } catch (err) { fxSaving = false; if (err.unsure) unsure(err); else if (!stale(err)) { toast('לא נשמר: ' + friendly(err), 4000); recalcReturn(); } }
+  finally { fxSaving = false; }
 };
 
 async function undoReturn(id, btn) {
   if (!$('fxWho').value) return toast('בחר מי מבצע את התיקון');
-  if (!confirm('לבטל את ההחזרה הזו? היא תישאר רשומה כמבוטלת, והמכירה תחזור להיספר.')) return;
+  if (!confirm('לבטל את ההחזרה הזו? היא תישאר רשומה כמבוטלת והמכירה תחזור להיספר.')) return;
   btn.disabled = true;
   try {
     await apiPostRetry({ action: 'return_cancel', return_id: id, by: $('fxWho').value }, saving(btn, 'מבטל…'));
@@ -1110,7 +1161,7 @@ async function tick(cb) {
 
 $('copy').onclick = async () => {
   const r = report;
-  const lines = [`${r.event} — תיקון כספיט (${num(r.units)} יחידות, ${r.items.length} פריטים)`, 'קוד\tכמות\tפריט\tברקוד\tסטטוס'];
+  const lines = [`${r.event} · תיקון כספיט (${num(r.units)} יחידות, ${r.items.length} פריטים)`, 'קוד\tכמות\tפריט\tברקוד\tסטטוס'];
   r.items.forEach(it => {
     const f = r.fixes[it.key], state = fixState(it, f);
     lines.push(`${it.item_id || '-'}\t${it.qty}\t${it.name}\t${it.barcode || ''}\t${state === 'done' ? 'הוקלד' : state === 'partial' ? `הוקלדו ${f.qty}, נוספו ${it.qty - f.qty}` : ''}`);
