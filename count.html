@@ -3,33 +3,38 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#0f1a20">
+<meta name="theme-color" content="#0f172a">
 <title>FREAK — ספירת מלאי</title>
 <script src="./html5-qrcode.min.js"></script>
 <script src="./barcode.js"></script>
 <style>
   :root{
-    --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450;
-    --teal:#3d7a94; --green:#2E7D32; --green-hi:#43a047; --amber:#c77f14;
-    --red:#c0392b; --ink:#e8eef1; --dim:#8fa6b0; --mono:'Roboto Mono',monospace;
+    /* the staff app's own colours (freak-schedule/index.html). --teal is the light accent of titles and links, --primary a filled button */
+    color-scheme:dark;
+    --bg:#090d16; --surface:#151d30; --surface2:#23304c; --line:#23304c; --edge:#475569; --field:#0b0f19;
+    --primary:#4f46e5; --teal:#a5b4fc; --green:#047857; --green-hi:#6ee7b7; --amber:#f59e0b;
+    --red:#ef4444; --ink:#f8fafc; --dim:#94a3b8; --mono:'Roboto Mono',monospace;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   body{margin:0; background:var(--bg); color:var(--ink);
        font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:16px}
   button{font-family:inherit; font-size:16px; border:none; border-radius:10px; cursor:pointer; color:var(--ink)}
-  input,select,textarea{font-family:inherit; font-size:16px; color:var(--ink); background:var(--surface2);
-       border:1px solid var(--line); border-radius:10px; padding:12px; width:100%}
+  input,select,textarea{font-family:inherit; font-size:16px; color:var(--ink); background:var(--field);
+       border:1px solid var(--edge); border-radius:10px; padding:12px; width:100%}
   input:focus,select:focus,textarea:focus{outline:2px solid var(--teal)}
   label{font-size:13px; color:var(--dim); display:block; margin:14px 0 5px}
   .hide{display:none !important}
 
-  #topbar{position:sticky; top:0; z-index:50; background:var(--surface); border-bottom:1px solid var(--line)}
+  #topbar{position:sticky; top:0; z-index:50; background:#0f172a; border-bottom:1px solid var(--line)}
   #topline{display:flex; align-items:center; gap:10px; padding:9px 12px}
   #dot{width:10px; height:10px; border-radius:50%; background:var(--red); flex:none}
   #dot.on{background:var(--green-hi)}
-  #userTag{font-size:14px; color:var(--dim)}
+  #who{display:flex; flex-direction:column; min-width:0; line-height:1.3}
+  #userTag{font-size:14px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  #appLink{font-size:12px; color:var(--dim); white-space:nowrap; padding-bottom:9px; margin-bottom:-9px}
   #ver{font-size:11px; color:var(--dim); opacity:.7}
-  #progress{margin-inline-start:auto; font-family:var(--mono); font-size:14px; color:var(--ink)}
+  #done{margin-inline-start:auto; display:flex; flex-direction:column; align-items:center; line-height:1.3; white-space:nowrap; flex:none}
+  #progress{font-family:var(--mono); font-size:14px; color:var(--ink)}
   #queueBadge{background:var(--amber); color:#000; font-size:12px; font-weight:700;
               border-radius:9px; padding:2px 8px; display:none}
   .iconbtn{background:var(--surface2); padding:8px 12px; font-size:14px}
@@ -53,7 +58,7 @@
   .row{display:flex; gap:8px}
   .row > *{flex:1}
   .btn-secondary{background:var(--surface2); padding:13px}
-  .btn-primary{background:var(--green); padding:15px; font-size:18px; font-weight:700; width:100%}
+  .btn-primary{background:var(--primary); padding:15px; font-size:18px; font-weight:700; width:100%}
   .btn-primary:disabled{opacity:.45}
 
   .card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px}
@@ -61,25 +66,25 @@
   .meta{display:flex; flex-wrap:wrap; gap:6px 14px; color:var(--dim); font-size:14px}
   .meta b{color:var(--ink); font-family:var(--mono)}
   #itemBadges{display:flex; gap:6px; flex-wrap:wrap; margin-top:8px}
-  .chip{background:var(--surface2); border:1px solid var(--line); border-radius:20px; padding:8px 14px; font-size:14px}
-  .chip.onc{background:var(--green); border-color:var(--green)}
+  .chip{background:var(--surface2); border:1px solid var(--edge); border-radius:20px; padding:8px 14px; font-size:14px}
+  .chip.onc{background:var(--primary); border-color:var(--primary); color:#fff}
   .chip.add{border-style:dashed; color:var(--dim)}
-  .chip.new{background:#10303a; color:#9fd8ea; border-color:#1f5a6a; padding:4px 10px; font-size:13px}
-  .chip.st{background:#3a2c10; color:#ffd479; border-color:#5a4418; padding:4px 10px; font-size:13px}
+  .chip.new{background:#312e81; color:#c7d2fe; border-color:#6366f1; padding:4px 10px; font-size:13px}
+  .chip.st{background:#78350f; color:#fde68a; border-color:#d97706; padding:4px 10px; font-size:13px}
   .sysgrid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px}
-  .sysbox{background:var(--surface2); border:1px solid var(--line); border-radius:12px; padding:10px 12px}
+  .sysbox{background:#0d1322; border:1px solid var(--line); border-radius:12px; padding:10px 12px}
   .sysbox .t{font-size:13px; color:var(--dim)}
   .sysbox .n{font-family:var(--mono); font-size:26px; font-weight:700; color:var(--teal)}
   .sysbox .s{font-size:11px; color:var(--dim)}
   .banner{border-radius:10px; padding:10px 12px; font-size:14px; margin-top:10px; display:none}
-  .banner.warn{background:#3a2c10; color:#ffd479; display:block}
-  .banner.info{background:#10303a; color:#9fd8ea; display:block}
-  #countedInfo{display:none; background:#10301c; color:#9fe0b0; border-radius:10px; padding:10px 12px; font-size:14px; margin-top:10px}
+  .banner.warn{background:#78350f; color:#fde68a; display:block}
+  .banner.info{background:#1e1b4b; color:#c7d2fe; display:block}
+  #countedInfo{display:none; background:#064e3b; color:#a7f3d0; border-radius:10px; padding:10px 12px; font-size:14px; margin-top:10px}
 
   .locrow{display:flex; gap:6px; margin-top:6px; align-items:center}
   .locrow select{flex:2} .locrow input{flex:1; text-align:center; font-family:var(--mono); font-size:20px; font-weight:700}
   .locrow .x{background:none; color:var(--red); font-size:20px; padding:4px 8px; flex:none}
-  #totalBox{display:flex; align-items:center; justify-content:space-between; background:var(--surface2);
+  #totalBox{display:flex; align-items:center; justify-content:space-between; background:#0d1322;
             border:1px solid var(--teal); border-radius:12px; padding:10px 14px; margin-top:10px}
   #countedTotal{font-family:var(--mono); font-size:30px; font-weight:700; color:var(--green-hi)}
   #eqBtn{background:var(--surface2); border:1px dashed var(--teal); padding:8px 12px; font-size:14px; white-space:nowrap}
@@ -90,13 +95,13 @@
   .flagextra{display:none; margin:0 0 10px}
   .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:6px}
 
-  .pickbtn{background:var(--surface2); border:1px solid var(--line); border-radius:10px;
+  .pickbtn{background:var(--field); border:1px solid var(--edge); border-radius:10px;
            padding:12px; width:100%; text-align:start; font-size:16px}
   .pickbtn .ph{color:var(--dim)}
 
   #photoState,#backState{font-size:14px; color:var(--dim); margin:4px 0 8px}
-  #photoBtn,#backBtn,#pPhotoBtn,#noPhotoBtn{background:var(--surface2); border:1px solid var(--line); width:100%; padding:14px; font-size:16px; margin-top:6px}
-  #noPhotoBtn.onc{border-color:var(--amber); color:#ffd479}
+  #photoBtn,#backBtn,#pPhotoBtn,#noPhotoBtn{background:var(--surface2); border:1px solid var(--edge); width:100%; padding:14px; font-size:16px; margin-top:6px}
+  #noPhotoBtn.onc{border-color:var(--amber); color:#fcd34d}
   #photoSides{display:flex; flex-direction:column; gap:16px} #photoSides.backFirst #backSide{order:-1}
   #photoThumb,#backThumb,#pPhotoThumb{width:100%; max-height:170px; object-fit:cover; border-radius:10px; margin-top:8px; display:none}
   .gal{background:none; color:var(--dim); font-size:13px; padding:6px 0; text-decoration:underline}
@@ -122,7 +127,7 @@
   #toast{position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:var(--green);
          color:#fff; padding:13px 22px; border-radius:12px; font-size:16px; font-weight:700;
          z-index:200; display:none; box-shadow:0 4px 20px rgba(0,0,0,.5); max-width:92vw; text-align:center}
-  #toast.err{background:var(--red)} #toast.warn{background:var(--amber); color:#000}
+  #toast.err{background:#b91c1c} #toast.warn{background:var(--amber); color:#000}
 
   #nameGate{position:fixed; inset:0; background:var(--bg); z-index:300; display:none;
             flex-direction:column; justify-content:center; padding:28px; gap:14px}
@@ -131,15 +136,22 @@
 
   .backbtn{background:none; color:var(--dim); font-size:15px; padding:10px 0}
   h2.sect{font-size:17px; color:var(--teal); margin:4px 0 10px}
-  #failedBox{display:none; background:#3a1512; border:1px solid var(--red); border-radius:10px;
-             padding:10px; font-size:13px; margin-top:10px; color:#f0b4ac}
+  #failedBox{display:none; background:#7f1d1d; border:1px solid #dc2626; border-radius:10px;
+             padding:10px; font-size:13px; margin-top:10px; color:#fecaca}
   #catInfo{text-align:center; color:var(--dim); font-size:12px; margin-top:12px}
 
   /* v3.0 — the team's tasks on the phone */
-  #tasksBadge{background:var(--teal); color:#fff; font-size:11px; font-weight:700; border-radius:9px; padding:1px 6px; margin-inline-start:4px}
+  #tasksBadge{background:var(--primary); color:#fff; font-size:11px; font-weight:700; border-radius:9px; padding:1px 6px; margin-inline-start:4px}
   #tasksBadge:empty{display:none}
+  @media (max-width:480px){   /* a phone: the room goes to the name */
+    #topline{gap:6px}
+    #topline .iconbtn{padding:8px; flex:none}
+    #progress{font-size:12px}
+    #tasksBtn{position:relative}
+    #tasksBadge{position:absolute; top:-5px; inset-inline-start:-4px; margin:0; padding:0 5px}
+  }
   #tasksMeta{font-size:13px; color:var(--dim); margin-top:6px; line-height:1.5}
-  #tasksMeta.stale{color:#ffd479}
+  #tasksMeta.stale{color:#fcd34d}
   #taskBlocks .chip{padding:6px 12px; font-size:13px}
   .task{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px; margin-bottom:10px}
   .task .head{display:flex; gap:10px; align-items:flex-start}
@@ -147,24 +159,24 @@
   .task .nm{font-size:16px; font-weight:700; line-height:1.3}
   .task .nm.link{color:var(--teal); text-decoration:underline; cursor:pointer}
   .task .sub{font-size:13px; color:var(--dim); font-family:var(--mono); margin-top:3px; word-break:break-word}
-  .task .todo{white-space:pre-line; font-size:14px; color:#ffd479; background:#3a2c10; border-radius:8px; padding:8px 10px; margin-top:8px; line-height:1.45}
+  .task .todo{white-space:pre-line; font-size:14px; color:#fde68a; background:#78350f; border-radius:8px; padding:8px 10px; margin-top:8px; line-height:1.45}
   .task .bc{background:#fff; border-radius:8px; padding:8px 10px 5px; margin-top:8px; text-align:center; cursor:pointer; direction:ltr}
   .task .bc svg{display:block; margin:0 auto; max-width:100%; height:60px}
   .task .bc.big svg{height:120px; width:100%}
   .task .bc .num{font-family:var(--mono); color:#000; font-size:13px; letter-spacing:2px; margin-top:3px}
   .task .bc .hint{font-size:11px; color:#555; margin-top:1px}
-  .task .draft{font-size:13px; color:#9fd8ea; margin-top:6px}
+  .task .draft{font-size:13px; color:#c7d2fe; margin-top:6px}
   .divider{display:flex; align-items:center; gap:10px; color:var(--dim); font-size:13px; margin:14px 0 10px}
   .divider::before,.divider::after{content:''; flex:1; border-top:1px solid var(--line)}
-  .task .draft.refused{color:#f0b4ac}
+  .task .draft.refused{color:#fca5a5}
   .task .acts{display:flex; gap:8px; margin-top:10px; flex-wrap:wrap}
   .task .acts button{flex:1; padding:11px 8px; font-size:15px; min-width:96px}
-  .task .b-count{background:var(--teal)} .task .b-done{background:var(--green)} .task .b-note{background:var(--surface2)}
-  .task .b-flag{background:var(--surface2); color:#ffd479; font-size:13px}
+  .task .b-count{background:var(--primary)} .task .b-done{background:var(--green)} .task .b-note{background:var(--surface2)}
+  .task .b-flag{background:var(--surface2); color:#fcd34d; font-size:13px}
   .task .confirm{margin-top:10px; border-top:1px solid var(--line); padding-top:10px}
   .task .confirm textarea, .task .confirm input{margin-top:6px}
   .task .confirm .acts{margin-top:8px}
-  .task .counted{display:inline-block; background:#10301c; color:#9fe0b0; border-radius:20px; padding:3px 10px; font-size:12px; margin-top:6px}
+  .task .counted{display:inline-block; background:#064e3b; color:#a7f3d0; border-radius:20px; padding:3px 10px; font-size:12px; margin-top:6px}
   #taskMore{text-align:center; margin:8px 0 30px}
   #toast button{background:#fff; color:#000; font-size:14px; font-weight:700; padding:6px 12px; margin-inline-start:12px; border-radius:8px}
 </style>
@@ -174,10 +186,9 @@
 <div id="topbar">
   <div id="topline">
     <div id="dot"></div>
-    <span id="userTag" onclick="openNameGate()" title="להחליף שם"></span>
-    <span id="ver"></span>
+    <span id="who"><span id="userTag" onclick="openNameGate()" title="להחליף שם"></span><a id="appLink" class="hide" href="/freak-app/" onclick="return leaveForApp()">ל-FREAK צוות</a></span>
     <span id="queueBadge">0</span>
-    <span id="progress">—</span>
+    <span id="done"><span id="progress">—</span><span id="ver"></span></span>
     <button class="iconbtn" onclick="openSearch()" title="חיפוש">🔎</button>
     <button class="iconbtn" id="tasksBtn" onclick="openTasks()" title="משימות לצוות">📋<span id="tasksBadge"></span></button>
     <!-- v3.5: to the owner's supplier tasks — shown only on a phone that holds that page's personal key (same site, same storage) -->
@@ -416,13 +427,15 @@
   <label>שם אחר</label>
   <input id="nameInput" placeholder="השם שלך" onkeydown="if(event.key==='Enter')setName()">
   <button class="btn-primary" onclick="setName()">התחל לספור</button>
+  <p><a href="/freak-app/" style="color:inherit;display:inline-block;padding:12px 0">כניסה דרך FREAK צוות בלי לבחור שם</a></p>
 </div>
 
 <div id="toast"></div>
 
+<script src="./app-pass.js"></script>
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.6.0';
+const BUILD = 'v3.7.0';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -430,8 +443,12 @@ const DEPLOYMENTS = { live: LIVE_API, test: 'https://script.google.com/macros/s/
 const API = DEPLOYMENTS[new URLSearchParams(location.search).get('api') || 'live'] || LIVE_API;
 const OFF_LIVE = API !== LIVE_API;   // nothing a test backend answers is kept on the phone
 const TOKEN = 'freak-count-T9tfjr2xKzlZ6ylhQM96Fg';
+/* v3.7.0: the one sign-in (app-pass.js). A phone that is signed in to the staff app counts in that name with no list of names, and what it sends
+   carries the app's pass beside the token. With no pass everything is sent as before: a count never waits for a sign-in. */
+const appPass = window.FreakPass ? FreakPass.make('freak-count', OFF_LIVE) : null;
+const getPass = () => appPass ? appPass.get() : Promise.resolve('');
 const TZ = 'Asia/Jerusalem';
-const LS = { user:'fc2_user', catalog:'fc2_catalog', catTime:'fc2_catTime', catAt:'fc2_catAt', latest:'fc2_latest',
+const LS = { user:'fc2_user', userApp:'fc2_user_app', catalog:'fc2_catalog', catTime:'fc2_catTime', catAt:'fc2_catAt', latest:'fc2_latest',
              lookups:'fc2_lookups', failed:'fc2_failed', hist:'fc2_hist', cam:'fc2_cam', zoom:'fc2_zoom', tasks:'fc2_tasks',
              taskRows:'fc2_taskRows', taskMeta:'fc2_taskMeta', taskAns:'fc2_taskAns' };
 const DEFAULT_LOC = 'תצוגה';
@@ -540,6 +557,7 @@ const API_TAG = OFF_LIVE ? 'test' : 'live';   // v3.0: a job is sent only to the
 const cancelledJobs = new Set();                // v3.0: an undone task answer is never sent, even if the loop already held it
 async function enqueue(payload, forcedUuid){
   payload.uuid = forcedUuid || uuid(); payload.user = user; payload.ts = Date.now(); payload.att = 0; payload.api = API_TAG;
+  payload.app = window.FreakPass ? FreakPass.tagFor(user, lookups['צוות']) : '';   // v3.7.0: made under this sign-in
   await qAdd(payload); updateQueueBadge(); sync();
   return payload.uuid;
 }
@@ -586,7 +604,9 @@ async function sync(){
       if(cancelledJobs.has(job.uuid)){ await qDel(job.uuid); continue; }
       if(job.notBefore && job.notBefore > Date.now()) continue;   // v3.0: a task answer waits out its undo window
       if(job.action==='uploadPhoto' && job.countUuid && heldCounts.has(job.countUuid)) continue;
-      const body = {...job, token: TOKEN}; delete body.ts; delete body.att; delete body.notBefore; delete body.api; delete body.soft;
+      const body = {...job, token: TOKEN}; delete body.ts; delete body.att; delete body.notBefore; delete body.api; delete body.soft; delete body.app;
+      const pass = await getPass();   // asked for now, never kept with the job: a count that waited a week is sent like a new one
+      if(pass){ body.p = pass; if(job.app && job.app===FreakPass.tagFor(job.user, lookups['צוות'])) body.signed = true; }
       body.sentAt = new Date().toISOString();   // v3.5.6: what this phone's clock shows now — the backend corrects a wrong clock by it
       let js;
       try{
@@ -617,6 +637,7 @@ async function sync(){
       }
       else if(js && js.error==='BAD_TOKEN'){
         // Google sometimes re-dispatches a POST as a bare GET — the body is gone; just try again
+        if(appPass) appPass.drop();
         job.att = (job.att||0)+1; if(!cancelledJobs.has(job.uuid)) await qAdd(job);
       }
       else{
@@ -689,22 +710,43 @@ function mergeLatest(server){
   }
   saveLatestLS(); updateProgress();
 }
+/** a read: by the page's token; the day the token is closed, by the sign-in alone */
+async function apiRead(q, ms){
+  const js = await (await fetchT(API+'?'+new URLSearchParams({...q, token: TOKEN}), {}, ms)).json();
+  if(!js || js.error!=='BAD_TOKEN') return js;
+  const p = await getPass();
+  if(!p) return js;
+  return (await fetchT(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({...q, p})}, ms)).json();
+}
+let catalogLoading = false;
 async function fetchCatalog(showToast){
+  catalogLoading = true;
+  try{ return await loadCatalog(showToast); } finally{ catalogLoading = false; }
+}
+/** the catalog did not load: say what this phone has now, a saved copy or nothing */
+function catalogMissing(showToast){
+  const off = !navigator.onLine;
+  const text = items.size ? 'הקטלוג לא נטען '+(off ? '(אין אינטרנט)' : '(גוגל איטי)')+'. ממשיכים עם העותק שבטלפון.'
+    : off ? 'אין אינטרנט והקטלוג עוד לא נטען בטלפון הזה. הוא ייטען לבד כשהחיבור יחזור.' : 'הקטלוג עוד לא נטען בטלפון הזה: גוגל לא ענה. לוחצים ⟳ לנסות שוב.';
+  if(!items.size) $('catInfo').textContent = text;
+  if(showToast) toast(text, 'warn', 4000);
+}
+window.addEventListener('online', ()=>{ if(db && !items.size && !catalogLoading){ fetchCatalog(true); loadTasks(false); } });
+async function loadCatalog(showToast){
   const fuses = [45000, 75000];
   for(let i=0;i<fuses.length;i++){
     try{
-      const r = await fetchT(API+'?action=catalog&token='+encodeURIComponent(TOKEN), {}, fuses[i]);
-      const js = await r.json();
+      const js = await apiRead({action:'catalog'}, fuses[i]);
       if(!js.ok) throw new Error(js.error||'catalog');
       if(!OFF_LIVE) try{ localStorage.setItem(LS.catalog, JSON.stringify(js.rows)); localStorage.setItem(LS.catTime, String(Date.now())); localStorage.setItem(LS.catAt, js.catalogAt||''); }catch(e){}
       buildCatalog(js.rows);
       mergeLatest(js.latest||{});
-      if(js.lookups){ lookups = js.lookups; if(!OFF_LIVE) try{ localStorage.setItem(LS.lookups, JSON.stringify(lookups)); }catch(e){} fillLookupUIs(); }
+      if(js.lookups){ lookups = js.lookups; if(!OFF_LIVE) try{ localStorage.setItem(LS.lookups, JSON.stringify(lookups)); }catch(e){} fillLookupUIs(); nameFromApp(); }
       if(js.tasks && !taskRows.length){ teamTasks = js.tasks; if(!OFF_LIVE) try{ localStorage.setItem(LS.tasks, JSON.stringify(teamTasks)); }catch(e){} }   // v3.0: the task list is the source once loaded
       if(showToast) toast('קטלוג עודכן — '+items.size+' פריטים');
       return true;
     }catch(e){
-      if(i===fuses.length-1 && showToast) toast('הקטלוג לא נטען (גוגל איטי). ממשיכים עם העותק שבטלפון.', 'warn', 4000);
+      if(i===fuses.length-1 || !navigator.onLine){ catalogMissing(showToast); break; }
     }
   }
   return false;
@@ -1191,8 +1233,7 @@ async function openItem(it, scannedCode){
 
   /* live check — somebody else may have counted it minutes ago */
   try{
-    const r = await fetchT(API+'?action=item&code='+encodeURIComponent(it.code)+'&token='+encodeURIComponent(TOKEN), {}, 4500);
-    const js = await r.json();
+    const js = await apiRead({action:'item', code: it.code}, 4500);
     if(js.ok && currentItem===it && js.taskKnown){ teamTasks[it.code] = js.task || undefined; if(!js.task) delete teamTasks[it.code]; renderTeamTask(js.task||null); renderPhotoState(); }   // v3.0: the task list on the phone is the source when the backend's cache is cold
     if(js.ok && js.found && currentItem===it){
       const cur = latest[it.code];
@@ -1429,9 +1470,7 @@ async function loadTasks(manual){
   tasksLoading = true;
   $('tasksReload').textContent='…';
   try{
-    const q = API+'?action=tasks&token='+encodeURIComponent(TOKEN)+(tasksMeta.stamp && taskRows.length ? '&stamp='+encodeURIComponent(tasksMeta.stamp) : '');
-    const r = await fetchT(q, {}, 45000);
-    const js = await r.json();
+    const js = await apiRead({action:'tasks', ...(tasksMeta.stamp && taskRows.length ? {stamp: tasksMeta.stamp} : {})}, 45000);
     if(!js.ok) throw new Error(js.error||'tasks');
     tasksMeta.error=''; tasksMeta.fetchedAt=Date.now(); tasksMeta.sheetAt=js.sheetAt||tasksMeta.sheetAt; tasksMeta.sheetAtIso=js.sheetAtIso||tasksMeta.sheetAtIso; tasksMeta.at=js.at||''; tasksMeta.total=js.total||0;
     if(!js.same){
@@ -1758,9 +1797,31 @@ function setName(name){
   const known=(lookups['צוות']||[]);
   if(!known.some(n=>n.toLowerCase()===v.toLowerCase())) addLookupValue('צוות', v);   // a new name joins the list for everyone
   user=v; localStorage.setItem(LS.user, v);
+  const tag = window.FreakPass ? FreakPass.tag() : ''; if(tag) localStorage.setItem(LS.userApp, tag);   // chosen under this sign-in: not asked again
   $('nameGate').style.display='none'; $('userTag').textContent=v;
   startCamSafe();
 }
+/** v3.7.0: the person who is signed in to the staff app counts in their own name. Taken once per sign-in, so a name that was changed by hand
+ *  stays; it is written as the list writes it (the weekly count tells counters apart by it) and never added to the list. */
+function nameFromApp(){
+  try{
+    if($('nameGate').style.display==='flex' && $('nameInput').value.trim()) return;   // someone is typing a name: nothing is changed under the finger
+    const list = lookups['צוות'], tag = window.FreakPass ? FreakPass.tag() : '', n = tag ? FreakPass.inList(list) : '';
+    const was = localStorage.getItem(LS.userApp) || '';
+    const early = was===tag+'?';   // the first name was taken before any list had come
+    if(tag && !n && was!==tag && (early || !FreakPass.same(user))){   // several people with that first name: the person picks
+      if(!user || !$('userTag').textContent || onScanScreen()){ user=''; openNameGate(); }   // never over an item that is being counted: asked at the next refresh
+      return;
+    }
+    if(!n || !NAME_OK.test(n)) return;
+    if(was===tag && user!==FreakPass.name()) return;      // chosen by hand, or already as the list writes it
+    localStorage.setItem(LS.userApp, Array.isArray(list) && list.length ? tag : tag+'?');
+    if(user===n && $('userTag').textContent===n) return;
+    user = n; localStorage.setItem(LS.user, n); $('userTag').textContent = n;
+    if($('nameGate').style.display==='flex'){ $('nameGate').style.display='none'; startCamSafe(); }
+  }catch(e){}
+}
+window.addEventListener('freak-pass-out', ()=>toast('הכניסה ל-FREAK צוות הסתיימה. הספירות נשמרות כרגיל. כשנוח, להיכנס שוב מהאפליקציה.', 'warn', 6000));
 function renderNameChips(){
   const box=$('nameChips'); if(!box) return;
   box.innerHTML='';
@@ -1771,6 +1832,8 @@ function renderNameChips(){
     box.appendChild(c);
   }
 }
+/** the link to the staff app: never away from an item that is being counted */
+function leaveForApp(){ if(onScanScreen()) return true; toast('קודם שומרים או חוזרים לסריקה', 'warn', 2500); return false; }
 function openNameGate(){ renderNameChips(); $('nameInput').value=''; $('nameGate').style.display='flex'; }
 async function boot(){
   $('ver').textContent = BUILD;
@@ -1778,6 +1841,8 @@ async function boot(){
   db = await idbOpen();
   if(!OFF_LIVE){ for(const j of await qAll()) if(j.api==='test') await qDel(j.uuid); }   // v3.0: the queue is shared by origin — a test page's job never drains to the live backend
   if(navigator.onLine) $('dot').classList.add('on');
+  try{ lookups = JSON.parse(localStorage.getItem(LS.lookups)) || {}; }catch(e){}   // the names, for nameFromApp
+  nameFromApp(); getPass(); $('appLink').classList.toggle('hide', !(window.FreakPass && FreakPass.tag()));
   if(!user){ $('nameGate').style.display='flex'; } else $('userTag').textContent=user;
 
   try{

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0a09">
+<meta name="theme-color" content="#0f172a">
 <title>FREAK POS — מדריך לצוות</title>
 <link rel="icon" href="./icon-192.png">
 
@@ -15,9 +15,10 @@
 -->
 
 <style>
-  :root { --ink: #0c0a09; --muted: #57534e; --line: #d6d3d1; --bg: #f5f5f4; --surface: #ffffff;
-          --ok: #15803d; --queued: #b45309; --danger: #b91c1c; --mark: #dc2626; }
+  :root { --ink: #f8fafc; --muted: #94a3b8; --line: #23304c; --bg: #090d16; --surface: #151d30; --primary: #4f46e5;
+          --ok: #6ee7b7; --queued: #fcd34d; --danger: #fca5a5; --mark: #dc2626; }
   * { box-sizing: border-box; }
+  a { color: #a5b4fc; }
   html, body { margin: 0; background: var(--bg); color: var(--ink);
     font-family: system-ui, -apple-system, "Segoe UI", Rubik, Arial, sans-serif; font-size: 17px; line-height: 1.5; }
   #app { max-width: 720px; margin: 0 auto; }
@@ -35,7 +36,7 @@
 
   section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; scroll-margin-top: 64px; }
   section h2 { margin: 0 0 8px; font-size: 21px; }
-  section h2 .n { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff;
+  section h2 .n { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: #fff;
     font-size: 16px; align-items: center; justify-content: center; margin-inline-end: 8px; vertical-align: middle; }
   .lead { color: var(--muted); margin: 0 0 12px; }
   figure { margin: 0 0 14px; }
@@ -48,8 +49,8 @@
     width: 28px; height: 28px; border-radius: 50%; background: var(--mark); color: #fff; font-weight: 700; font-size: 15px;
     display: flex; align-items: center; justify-content: center; }
   ul.plain { margin: 8px 0 0; padding-inline-start: 20px; }
-  .tip { background: #fffbeb; border: 1px solid #fcd34d; border-radius: 10px; padding: 10px 12px; margin: 10px 0 0; font-size: 15px; }
-  .warn { background: #fef2f2; border: 1px solid #fca5a5; border-radius: 10px; padding: 10px 12px; margin: 10px 0 0; font-size: 15px; }
+  .tip { background: #78350f; border: 1px solid #b45309; border-radius: 10px; padding: 10px 12px; margin: 10px 0 0; font-size: 15px; }
+  .warn { background: #7f1d1d; border: 1px solid #b91c1c; border-radius: 10px; padding: 10px 12px; margin: 10px 0 0; font-size: 15px; }
   .pills { display: grid; grid-template-columns: 1fr; gap: 10px; }
   .pills figure { margin: 0; }
   .pills img { max-width: 360px; }
@@ -59,7 +60,7 @@
   table { width: 100%; border-collapse: collapse; font-size: 15px; }
   th, td { text-align: start; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { color: var(--muted); font-size: 13px; font-weight: 600; }
-  @media print { header, nav.toc { display: none; } section { break-inside: avoid; border: none; } figure img { max-width: 300px; } }
+  @media print { :root { --ink: #0c0a09; --muted: #57534e; --line: #d6d3d1; --bg: #ffffff; --surface: #ffffff; --primary: #0c0a09; --ok: #15803d; --queued: #b45309; --danger: #b91c1c; } .tip, .warn { background: #fff; } a { color: var(--ink); } header, nav.toc { display: none; } section { break-inside: avoid; border: none; } figure img { max-width: 300px; } }
 </style>
 </head>
 
@@ -107,7 +108,8 @@
       <h2><span class="n">2</span>תחילת משמרת</h2>
       <figure><img src="./guide/01-gate.jpg" alt="מסך הפתיחה: בחירת עובד ואירוע"><figcaption>מסך הפתיחה</figcaption></figure>
       <ol class="steps">
-        <li>בחרו את השם שלכם ברשימה.</li>
+        <li>נכנסתם דרך FREAK צוות? השם שלכם כבר כתוב ואין מה לבחור. מוכר מישהו אחר? לוחצים <kbd>למכור בשם אחר</kbd>.</li>
+        <li>לא נכנסתם? בחרו את השם שלכם ברשימה.</li>
         <li>בחרו את האירוע. הרשימה מציגה את האירועים של הימים האלה.</li>
         <li>לחצו <kbd>התחל מכירה</kbd>.</li>
         <li>הקישורים למטה: התחלה מהירה, המדריך הזה, ודוח האירוע (למנהלים, סעיף 11).</li>

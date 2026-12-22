@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f1a20">
+<meta name="theme-color" content="#0f172a">
 <title>FREAK — דוח ספירת מלאי</title>
 <link rel="icon" href="./icon-192.png">
 <!--
@@ -20,9 +20,9 @@
 -->
 <style>
   :root{
-    --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450;
-    --teal:#3d7a94; --green:#2E7D32; --green-hi:#43a047; --amber:#c77f14; --amber-hi:#ffd479;
-    --red:#c0392b; --red-hi:#f0b4ac; --ink:#e8eef1; --dim:#8fa6b0; --mono:'Roboto Mono',Consolas,monospace;
+    --bg:#090d16; --surface:#151d30; --surface2:#1e293b; --line:#23304c;
+    --teal:#4f46e5; --green:#2E7D32; --green-hi:#43a047; --amber:#c77f14; --amber-hi:#fcd34d;
+    --red:#c0392b; --red-hi:#f0b4ac; --ink:#f8fafc; --dim:#94a3b8; --mono:'Roboto Mono',Consolas,monospace;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:16px; line-height:1.4}
@@ -30,19 +30,19 @@
   button:disabled{opacity:.5}
   .hide{display:none !important}
   header{position:sticky; top:0; z-index:50; background:var(--surface); border-bottom:1px solid var(--line); padding:10px 14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
-  header h1{font-size:18px; margin:0; color:var(--teal)}
+  header h1{font-size:18px; margin:0; color:#a5b4fc}
   #stamp{font-size:13px; color:var(--dim)}
   #ver{font-size:11px; color:var(--dim); opacity:.7; margin-inline-start:auto}
-  #net{font-size:13px; color:var(--amber-hi); padding:6px 14px; display:none; background:#3a2c10}
+  #net{font-size:13px; color:var(--amber-hi); padding:6px 14px; display:none; background:#78350f}
   #net.show{display:block}
   main{max-width:720px; margin:0 auto; padding:12px 14px 40px}
   .card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:12px}
-  .card h2{font-size:17px; color:var(--teal); margin:0 0 10px}
+  .card h2{font-size:17px; color:#a5b4fc; margin:0 0 10px}
   .card .sub{font-size:13px; color:var(--dim); margin:-6px 0 10px}
   .big{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; margin-bottom:10px}
   .box{background:var(--surface2); border:1px solid var(--line); border-radius:12px; padding:10px 12px}
   .box .t{font-size:13px; color:var(--dim)}
-  .box .n{font-family:var(--mono); font-size:26px; font-weight:700; color:var(--teal)}
+  .box .n{font-family:var(--mono); font-size:26px; font-weight:700; color:#a5b4fc}
   .box .n.bad{color:var(--red-hi)} .box .n.good{color:var(--green-hi)} .box .n.warn{color:var(--amber-hi)}
   .box .s{font-size:12px; color:var(--dim)}
   #barWrap{height:8px; background:var(--surface2); border-radius:4px; overflow:hidden; margin:6px 0 2px}
@@ -67,7 +67,7 @@
 <body>
 <header>
   <h1>דוח ספירת מלאי</h1>
-  <a href="./count-tasks-print.html" style="font-size:13px;color:var(--teal,#3d7a94);margin-inline-start:12px" title="אותן משימות כמו ב-📋 בטלפון, עם הברקודים, לסורק שלא קורא מסך">🖨 משימות להדפסה</a>
+  <a href="./count-tasks-print.html" style="font-size:13px;color:#a5b4fc;margin-inline-start:12px" title="אותן משימות כמו ב-📋 בטלפון, עם הברקודים, לסורק שלא קורא מסך">🖨 משימות להדפסה</a>
   <span id="stamp"></span>
   <button id="reload" title="לרענן">⟳ רענון</button>
   <span id="ver"></span>

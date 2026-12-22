@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0a09">
+<meta name="theme-color" content="#0f172a">
 <title>FREAK POS — התחלה מהירה</title>
 <link rel="icon" href="./icon-192.png">
 
@@ -12,8 +12,8 @@
      screenshots as the full guide (guide/). -->
 
 <style>
-  :root { --ink: #0c0a09; --muted: #57534e; --line: #d6d3d1; --bg: #f5f5f4; --surface: #ffffff;
-          --ok: #15803d; --queued: #b45309; --danger: #b91c1c; --mark: #dc2626; }
+  :root { --ink: #f8fafc; --muted: #94a3b8; --line: #23304c; --bg: #090d16; --surface: #151d30; --primary: #4f46e5;
+          --ok: #6ee7b7; --queued: #fcd34d; --danger: #fca5a5; --mark: #dc2626; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink);
     font-family: system-ui, -apple-system, "Segoe UI", Rubik, Arial, sans-serif; font-size: 17px; line-height: 1.45; }
@@ -27,7 +27,7 @@
   ol.steps { padding-inline-start: 0; margin: 0; list-style: none; counter-reset: s; }
   ol.steps li { position: relative; padding-inline-start: 44px; margin: 10px 0; min-height: 32px; }
   ol.steps li::before { counter-increment: s; content: counter(s); position: absolute; inset-inline-start: 0; top: 0;
-    width: 32px; height: 32px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: 17px;
+    width: 32px; height: 32px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; font-size: 17px;
     display: flex; align-items: center; justify-content: center; }
   ol.steps li > b:first-child { display: block; }
   kbd { background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-family: inherit; font-size: 15px; }
@@ -43,6 +43,7 @@
   .foot { color: var(--muted); font-size: 14px; text-align: center; margin: 8px 0 0; }
   .foot a { color: var(--ink); }
   @media print {
+    :root { --ink: #0c0a09; --muted: #57534e; --line: #d6d3d1; --bg: #ffffff; --surface: #ffffff; --primary: #0c0a09; --ok: #15803d; --queued: #b45309; --danger: #b91c1c; }
     header { display: none; } body { background: #fff; font-size: 13px; }
     .card { border: none; padding: 6px 0; margin: 0; break-inside: avoid; }
     .pics img { max-height: 170px; object-fit: cover; object-position: top; }
@@ -70,7 +71,7 @@
 
     <div class="card">
       <ol class="steps">
-        <li><b>מתחילים.</b> בוחרים את השם שלכם ואת האירוע → <kbd>התחל מכירה</kbd>. אין אתכם ברשימה? למנהל.</li>
+        <li><b>מתחילים.</b> נכנסתם דרך FREAK צוות? השם כבר כתוב ובוחרים רק אירוע. לא נכנסתם? בוחרים את השם שלכם ואת האירוע → <kbd>התחל מכירה</kbd>. אין אתכם ברשימה? למנהל.</li>
         <li><b>סורקים.</b> אקדח: לוחצים פעם אחת בשדה החיפוש, ומאז רק סורקים. מצלמה: <kbd>הפעל מצלמה</kbd>, הברקוד לרוחב בתוך המסגרת. מטושטש? <kbd>החלף מצלמה</kbd>. קטן? להתרחק ל-20 ס״מ ולזום. אפשר גם להקליד שם.</li>
         <li><b>פריט.</b> כמות, מחיר אם צריך לשנות → <kbd>הוסף לסל</kbd>. "פריט לא מזוהה": חפשו לפי שם; אם אין, הקלידו את המחיר מהמדבקה ותוסיפו.</li>
         <li><b>סל.</b> <b>×</b> מוחק שורה. <kbd>לתשלום</kbd> כשסיימתם.</li>

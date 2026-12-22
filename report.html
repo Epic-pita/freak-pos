@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0a09">
+<meta name="theme-color" content="#0f172a">
 <title>FREAK · סיכום אירוע</title>
 <link rel="icon" href="./icon-192.png">
 
@@ -29,8 +29,8 @@
 
 <style>
   :root {
-    --ink: #0c0a09; --muted: #57534e; --line: #d6d3d1; --bg: #f5f5f4; --surface: #ffffff;
-    --ok: #15803d; --queued: #b45309; --danger: #b91c1c; --tap: 48px;
+    --ink: #f8fafc; --muted: #94a3b8; --line: #23304c; --bg: #090d16; --surface: #151d30; color-scheme: dark; --primary: #4f46e5;
+    --ok: #6ee7b7; --queued: #fcd34d; --danger: #fca5a5; --tap: 48px;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink);
@@ -49,7 +49,7 @@
 
   .pick { width: 100%; min-height: var(--tap); padding: 0 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); }
   .pick.small { width: auto; min-height: 40px; }
-  .btn { min-height: var(--tap); border-radius: 10px; font-weight: 700; background: var(--ink); color: #fff; padding: 0 16px; white-space: nowrap; }
+  .btn { min-height: var(--tap); border-radius: 10px; font-weight: 700; background: var(--primary); color: #fff; padding: 0 16px; white-space: nowrap; }
   .btn.ghost { background: var(--surface); color: var(--ink); border: 2px solid var(--line); }
   .btn.small { min-height: 40px; padding: 0 12px; }
   .btn.tiny { min-height: 34px; padding: 0 10px; font-size: 14px; }
@@ -58,9 +58,9 @@
   a.quiet { color: var(--muted); font-size: 14px; }
 
   /* what the network is doing, in words */
-  .net { border-radius: 10px; padding: 9px 12px; font-size: 14px; margin-bottom: 12px; background: #fffbeb; border: 1px solid #fcd34d;
+  .net { border-radius: 10px; padding: 9px 12px; font-size: 14px; margin-bottom: 12px; background: #78350f; border: 1px solid #b45309;
     display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
-  .net.bad { background: #fef2f2; border-color: #fca5a5; }
+  .net.bad { background: #7f1d1d; border-color: #b91c1c; }
   .net button { font-weight: 700; text-decoration: underline; }
 
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; overflow-x: auto; }
@@ -75,8 +75,8 @@
   .chip { min-height: 46px; padding: 4px 14px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface);
     font-weight: 700; text-align: center; line-height: 1.15; }
   .chip small { display: block; font-weight: 600; font-size: 12px; color: var(--muted); }
-  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
-  .chip.on small { color: #d6d3d1; }
+  .chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .chip.on small { color: #e0e7ff; }
   .chip .now { color: var(--ok); } .chip.on .now { color: #86efac; }
   #scope { margin: 10px 0 0; font-weight: 700; font-size: 17px; }
   #scope span { font-weight: 500; color: var(--muted); font-size: 14px; }
@@ -93,15 +93,15 @@
   td.n, th.n { text-align: end; white-space: nowrap; }
   tr.total td { font-weight: 700; border-top: 2px solid var(--ink); }
   #days tr.day { cursor: pointer; }
-  #days tr.day.on td { background: #f5f5f4; font-weight: 700; }
-  #days tr.day.on td:first-child { box-shadow: inset -4px 0 0 var(--ink); }
+  #days tr.day.on td { background: #1e293b; font-weight: 700; }
+  #days tr.day.on td:first-child { box-shadow: inset -4px 0 0 #818cf8; }
   .muted { color: var(--muted); font-size: 13px; }
   .flag { color: var(--queued); font-weight: 700; font-size: 13px; }
   .neg { color: var(--danger); }
 
   svg.bars { width: 100%; height: 200px; display: block; }
   svg.bars text { font-size: 11px; fill: var(--muted); }
-  svg.bars rect { fill: var(--ink); }
+  svg.bars rect { fill: #818cf8; }
   svg.bars rect.zero { fill: var(--line); }
 
   #sales td.items div { margin-bottom: 2px; }
@@ -128,7 +128,7 @@
   .tender .f { flex: 1; }
   .tender .fill { min-height: var(--tap); padding: 0 14px; border: 2px solid var(--line); border-radius: 10px; font-weight: 700; white-space: nowrap; }
   .remain { text-align: center; font-weight: 800; font-size: 17px; padding: 10px; border-radius: 10px; margin: 6px 0 12px; }
-  .remain.ok { color: var(--ok); background: #f0fdf4; } .remain.bad { color: var(--danger); background: #fef2f2; }
+  .remain.ok { color: var(--ok); background: #064e3b; } .remain.bad { color: var(--danger); background: #7f1d1d; }
   .rline { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .rline .info { flex: 1; min-width: 0; }
   .rline .info b { display: block; }
@@ -137,14 +137,15 @@
   .step span { min-width: 28px; text-align: center; font-weight: 800; font-size: 18px; }
   .choice { display: flex; gap: 8px; flex-wrap: wrap; }
   .choice button { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 2px solid var(--line); font-weight: 700; }
-  .choice button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .choice button.on { background: var(--primary); color: #fff; border-color: var(--primary); }
   .hist { background: var(--bg); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 14px; }
   .hist div { margin-bottom: 6px; }
 
-  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff;
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--primary); color: #fff;
     padding: 12px 20px; border-radius: 999px; font-weight: 700; z-index: 60; max-width: 90vw; text-align: center; }
 
   @media print {
+    :root { color-scheme: light; --ink: #0c0a09; --muted: #57534e; --line: #d6d3d1; --bg: #ffffff; --surface: #ffffff; --primary: #0c0a09; --ok: #15803d; --queued: #b45309; --danger: #b91c1c; }
     header, .noprint, .net, .sheet, #scopeCard, #tiles, #daysCard, #hoursCard, #topCard, #catsCard, #staffCard, #salesCard, #retCard { display: none !important; }
     body { background: #fff; } .card { border: none; padding: 0; }
     #fix input[type=checkbox] { width: 14px; height: 14px; }
@@ -294,11 +295,14 @@
   </div>
 </div>
 
+<script src="./app-pass.js"></script>
 <script>
 /* ==================================================================
    CONFIG — must match Code.gs and index.html
    ================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxt4X2H5PmVMM2na7gjXrizs4TzO-ZiBJAg6yBWzwVlDBxVppOZ7CnpnNPCa0z4Yb8/exec';
+const appPass = window.FreakPass ? FreakPass.make('freak-till') : null;   // the one sign-in, as in index.html
+const getPass = () => appPass ? appPass.get() : Promise.resolve('');
 const TOKEN   = 'freak-hRBEJJ1eYTVmbs_JJq0tRczl';
 
 const $ = id => document.getElementById(id);
@@ -345,6 +349,10 @@ async function apiGet(query, ms) {
   if (!res.ok) throw new Error('HTTP ' + res.status);
   let j;
   try { j = await res.json(); } catch (e) { throw new Error('BAD_REPLY'); }
+  if (j.error === 'BAD_TOKEN') {   // the day the token is closed, the sign-in alone opens the report
+    const p = await getPass();
+    if (p) j = await apiPost({ ...Object.fromEntries(new URLSearchParams(query)), p });
+  }
   if (!j.ok) throw new Error(j.error || 'API_ERROR');
   j._roundtrip = Math.round(performance.now() - t0);
   return j;
@@ -369,8 +377,9 @@ async function apiGetRetry(query, onAttempt) {
 /** A write. The server's own refusal (j.ok === false) comes back as an Error carrying the reply. */
 async function apiPost(body) {
   // text/plain on purpose: application/json would trigger a CORS preflight Apps Script cannot answer.
+  const p = body.p || await getPass(), sign = p ? { p, ...(FreakPass.tagFor(body.by, staffNames) ? { signed: true } : {}) } : {};
   let res;
-  try { res = await fetchT(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: TOKEN, ...body }) }, 75000); }
+  try { res = await fetchT(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: TOKEN, ...body, ...sign }) }, 75000); }
   catch (e) { throw new Error(e && e.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK'); }
   if (!res.ok) throw new Error('HTTP ' + res.status);
   let j;
@@ -480,7 +489,13 @@ function hashSet() {
   history.replaceState(null, '', '#' + parts.join('&'));
 }
 // the till passes the seller's name, so a correction is signed without retyping
-(function () { const by = hashGet('by'); if (by) localStorage.setItem('pos_fix_who', by); })();
+(function () {
+  const by = hashGet('by');
+  if (by) { localStorage.setItem('pos_fix_who', by); return; }
+  // signed in to the staff app: the corrections open on that name, once per sign-in, so a name that was changed by hand stays
+  const tag = window.FreakPass ? FreakPass.tag() : '', name = tag ? FreakPass.name() : '';
+  if (name && localStorage.getItem('pos_fix_app') !== tag) { localStorage.setItem('pos_fix_app', tag); localStorage.setItem('pos_fix_who', name); }
+})();
 
 function netMsg(text, kind, withRetry) {
   const box = $('net');

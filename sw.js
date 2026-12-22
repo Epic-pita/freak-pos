@@ -32,7 +32,7 @@
  * only this worker's own old caches (freak-pos-v<n>): the schedule and every
  * other app on epic-pita.github.io share the same Cache Storage.
  */
-const CACHE = 'freak-pos-v15';
+const CACHE = 'freak-pos-v16';
 
 const SHELL = [
   './',
@@ -40,6 +40,8 @@ const SHELL = [
   './report.html',
   './guide.html',
   './quickstart.html',
+  './app-pass.js',
+  './till-door.js',
   './html5-qrcode.min.js',
   './manifest.webmanifest',
   './icon-192.png',

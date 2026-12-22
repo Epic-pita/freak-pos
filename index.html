@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0c0a09">
+<meta name="theme-color" content="#0f172a">
 <title>FREAK POS</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -23,14 +23,21 @@
 
 <style>
   :root {
-    --ink:      #0c0a09;
-    --muted:    #57534e;
-    --line:     #d6d3d1;
-    --bg:       #f5f5f4;
-    --surface:  #ffffff;
-    --ok:       #15803d;
-    --queued:   #b45309;
-    --danger:   #b91c1c;
+    /* the staff app's own colours (freak-schedule/index.html) */
+    color-scheme: dark;
+    --ink:      #f8fafc;
+    --muted:    #94a3b8;
+    --line:     #23304c;
+    --edge:     #475569;
+    --bg:       #090d16;
+    --surface:  #151d30;
+    --bar:      #0f172a;
+    --field:    #0b0f19;
+    --primary:  #4f46e5;
+    --pressed:  #4338ca;
+    --ok:       #6ee7b7;
+    --queued:   #fcd34d;
+    --danger:   #fca5a5;
     --tap:      56px;
   }
 
@@ -54,7 +61,7 @@
 
   header {
     position: sticky; top: 0; z-index: 20;
-    background: var(--surface); border-bottom: 1px solid var(--line);
+    background: var(--bar); border-bottom: 1px solid var(--line);
     padding: 10px 14px; display: flex; align-items: center; gap: 10px;
   }
   header .who {
@@ -65,6 +72,7 @@
   header .who b { display: block; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   header .who span { font-size: 13px; color: var(--muted); }
   header .who span::after { content: ' ⌄'; }
+  #app-link { white-space: nowrap; padding: 12px 4px; margin: -8px 0; }
 
   .pill {
     font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 999px;
@@ -80,24 +88,25 @@
   label { display: block; font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
   input[type=text], input[type=number], input[type=search] {
     width: 100%; min-height: var(--tap); padding: 0 14px;
-    border: 2px solid var(--line); border-radius: 10px; background: var(--surface);
+    border: 2px solid var(--edge); border-radius: 10px; background: var(--field);
   }
-  input:focus { border-color: var(--ink); outline: none; }
+  input:focus { border-color: #818cf8; outline: none; }
   select.pick {
     width: 100%; min-height: var(--tap); padding: 0 14px;
-    border: 2px solid var(--line); border-radius: 10px; background: var(--surface);
+    border: 2px solid var(--edge); border-radius: 10px; background: var(--field);
     appearance: auto;
   }
-  select.pick:focus { border-color: var(--ink); outline: none; }
+  select.pick:focus { border-color: #818cf8; outline: none; }
   a.quiet { color: var(--muted); text-decoration: underline; font-size: 14px; }
 
   .btn {
     min-height: var(--tap); width: 100%; border-radius: 10px; font-weight: 700;
-    background: var(--ink); color: #fff; padding: 0 16px;
+    background: var(--primary); color: #fff; padding: 0 16px;
     display: flex; align-items: center; justify-content: center; gap: 8px;
   }
+  .btn:active { background: var(--pressed); }
   .btn[disabled] { opacity: .35; }
-  .btn.ghost { background: var(--surface); color: var(--ink); border: 2px solid var(--line); }
+  .btn.ghost { background: var(--line); color: var(--ink); border: 2px solid var(--edge); }
   .row { display: flex; gap: 10px; }
   .row > * { flex: 1; }
 
@@ -106,13 +115,13 @@
 
   #cam-pick {
     width: 100%; min-height: var(--tap); padding: 0 12px;
-    border: 2px solid var(--line); border-radius: 10px; background: var(--surface);
+    border: 2px solid var(--edge); border-radius: 10px; background: var(--field);
   }
   #cam-switch { flex: 0 0 auto; white-space: nowrap; }
   #reader.hit { outline: 4px solid var(--ok); outline-offset: -4px; }
   #cam-info { font-size: 12px; word-break: break-word; }
   #cam-info button { color: var(--muted); text-decoration: underline; font-size: 12px; padding: 0; }
-  #zoom { width: 100%; height: 44px; accent-color: var(--ink); }
+  #zoom { width: 100%; height: 44px; accent-color: #818cf8; }
   #zoom-val { font-variant-numeric: tabular-nums; color: var(--ink); }
 
   .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
@@ -130,7 +139,7 @@
 
   #totalbar {
     position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
-    background: var(--surface); border-top: 2px solid var(--ink);
+    background: var(--bar); border-top: 2px solid var(--primary);
     padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
   }
   #totalbar .inner { max-width: 560px; margin: 0 auto; }
@@ -138,7 +147,7 @@
   #totalbar .sum span { font-size: 14px; color: var(--muted); font-weight: 600; }
   #totalbar .sum b { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
 
-  .sheet { position: fixed; inset: 0; z-index: 40; background: rgba(12,10,9,.55); display: flex; align-items: flex-end; }
+  .sheet { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.65); display: flex; align-items: flex-end; }
   .sheet .panel {
     background: var(--surface); width: 100%; max-width: 560px; margin: 0 auto;
     border-radius: 18px 18px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
@@ -149,20 +158,20 @@
 
   .tender { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; }
   .tender .f { flex: 1; }
-  .tender .fill { min-height: var(--tap); padding: 0 14px; border: 2px solid var(--line); border-radius: 10px; font-weight: 700; white-space: nowrap; }
+  .tender .fill { min-height: var(--tap); padding: 0 14px; border: 2px solid var(--edge); border-radius: 10px; font-weight: 700; white-space: nowrap; }
 
   #remain { text-align: center; font-weight: 800; font-size: 18px; padding: 12px; border-radius: 10px; margin: 4px 0 14px; }
-  #remain.ok  { color: var(--ok);     background: #f0fdf4; }
-  #remain.bad { color: var(--danger); background: #fef2f2; }
+  #remain.ok  { color: var(--ok);     background: #064e3b; }
+  #remain.bad { color: var(--danger); background: #7f1d1d; }
 
   /* Sales the phone could not store. Stays on screen, above the sheets, until
      they are stored or sent. The header gives up its sticky place meanwhile. */
   #unsaved {
     position: sticky; top: 0; z-index: 45;
-    background: var(--danger); color: #fff; padding: 10px 14px;
+    background: #b91c1c; color: #fff; padding: 10px 14px;
     font-weight: 700; font-size: 15px; text-align: center;
   }
-  #unsaved.calm { background: var(--queued); }   /* no sale at risk: only the catalog copy is missing */
+  #unsaved.calm { background: #78350f; }   /* no sale at risk: only the catalog copy is missing */
   body.unsaved header { position: static; }
   #no-catalog {
     margin: 0 0 12px; padding: 10px 14px; border: 2px solid var(--queued); border-radius: 12px;
@@ -171,7 +180,7 @@
 
   .toast {
     position: fixed; bottom: 150px; left: 50%; transform: translateX(-50%);
-    background: var(--ink); color: #fff; padding: 12px 20px; border-radius: 999px;
+    background: var(--primary); color: #fff; padding: 12px 20px; border-radius: 999px;
     font-weight: 700; z-index: 50; max-width: 90vw; text-align: center;
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -212,6 +221,7 @@
         <b id="h-event">—</b>
         <span id="h-staff">—</span>
       </button>
+      <a class="quiet hide" id="app-link" href="/freak-app/">ל-FREAK צוות</a>
       <button class="pill ok" id="h-pill" title="מצב סנכרון">מסונכרן</button>
     </header>
 
@@ -337,6 +347,7 @@
   </div>
 </div>
 
+<script src="./app-pass.js"></script>
 <script src="./html5-qrcode.min.js"></script>
 <script>
 /* ==================================================================
@@ -466,21 +477,36 @@ function fetchT(url, opts, ms) {
   return fetch(url, { ...opts, signal: ctl.signal }).finally(() => clearTimeout(t));
 }
 
+/* The one sign-in (app-pass.js). A request keeps the page's token, and a phone that is signed in to the staff app adds the app's pass.
+   With no pass everything is sent as before: a sale never waits for a sign-in. */
+const appPass = window.FreakPass ? FreakPass.make('freak-till') : null;
+const getPass = () => appPass ? appPass.get() : Promise.resolve('');
+
 async function apiGet(action, ms) {
   const res = await fetchT(`${API_URL}?action=${encodeURIComponent(action)}&token=${encodeURIComponent(TOKEN)}`, {}, ms || 8000);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const out = await res.json();
+  if (out && out.error === 'BAD_TOKEN') {   // the day the token is closed, the sign-in alone opens the till
+    const p = await getPass();
+    if (p) return postBody({ p, action }, ms || 8000);
+  }
+  return out;
+}
+
+async function postBody(body, ms) {
+  const res = await fetchT(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, ms);
   if (!res.ok) throw new Error('HTTP ' + res.status);
   return res.json();
 }
 
 async function apiPost(sales) {
   // Generous: Apps Script cold-starts in 1-5s and the sheet write isn't free.
-  const res = await fetchT(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ token: TOKEN, sales })
-  }, 25000);
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  return res.json();
+  const p = await getPass(), tag = p ? FreakPass.tag() : '';
+  // `signed` only for a sale made under the sign-in that is on the phone now; the stored sale keeps its mark (`app`)
+  const out = sales.map(({ app, ...s }) => tag && app === tag && FreakPass.tagFor(s.staff, catalog?.staff) ? { ...s, signed: true } : s);
+  const reply = await postBody({ token: TOKEN, ...(p ? { p } : {}), sales: out }, 25000);
+  if (reply && reply.error === 'BAD_TOKEN' && appPass) appPass.drop();
+  return reply;
 }
 
 /* ==================================================================
@@ -625,7 +651,7 @@ function toast(msg, ms) {
 /* ==================================================================
    Boot
    ================================================================== */
-const BUILD = 'v14';
+const BUILD = 'v15';
 
 window.addEventListener('load', async () => {
   if ('serviceWorker' in navigator) {
@@ -675,6 +701,8 @@ window.addEventListener('load', async () => {
       renderPill(); renderStuck();
     }
   });
+  window.addEventListener('freak-pass-out', () => toast('הכניסה ל-FREAK צוות הסתיימה. המכירות נשמרות כרגיל. כשנוח, להיכנס שוב מהאפליקציה.', 6000));
+  getPass();                 // asked for at once: a sign-in that is over is said at the gate, not in the middle of a sale
   flush();
   fetchCatalog();
   // A till that opened with no catalog and no connection asks again when the connection is back.
@@ -726,6 +754,7 @@ $('g-go').onclick = () => {
 function enterMain() {
   $('h-event').textContent = session.event;
   $('h-staff').textContent = session.staff;
+  $('app-link').classList.toggle('hide', !(window.FreakPass && FreakPass.tag()));   // signed in: the way back to the staff app
   $('gate').classList.add('hide');
   $('main').classList.remove('hide');
   // corrections live on the report page; it opens on today's sales of this event, signed by this seller
@@ -1287,6 +1316,7 @@ $('p-done').onclick = () => {
   const sale = {
     sale_id: uuid(),
     event: session.event, staff: session.staff,
+    app: window.FreakPass ? FreakPass.tagFor(session.staff, catalog?.staff) : '',   // made under this sign-in (app-pass.js)
     sold_at_local: new Date().toISOString(),
     pay_cash: r2(parseFloat($('p-cash').value) || 0),
     pay_card: r2(parseFloat($('p-card').value) || 0),
@@ -1480,5 +1510,6 @@ window.addEventListener('beforeunload', e => {
   if (queue.length || unsavedSales() || catalogDropped) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
+<script src="./till-door.js" defer></script>
 </body>
 </html>
