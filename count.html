@@ -416,13 +416,15 @@
   <label>שם אחר</label>
   <input id="nameInput" placeholder="השם שלך" onkeydown="if(event.key==='Enter')setName()">
   <button class="btn-primary" onclick="setName()">התחל לספור</button>
+  <p><a href="/freak-app/" style="color:inherit;display:inline-block;padding:12px 0">כניסה דרך FREAK צוות בלי לבחור שם</a></p>
 </div>
 
 <div id="toast"></div>
 
+<script src="./app-pass.js"></script>
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.6.0';
+const BUILD = 'v3.7.0';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -430,8 +432,12 @@ const DEPLOYMENTS = { live: LIVE_API, test: 'https://script.google.com/macros/s/
 const API = DEPLOYMENTS[new URLSearchParams(location.search).get('api') || 'live'] || LIVE_API;
 const OFF_LIVE = API !== LIVE_API;   // nothing a test backend answers is kept on the phone
 const TOKEN = 'freak-count-T9tfjr2xKzlZ6ylhQM96Fg';
+/* v3.7.0: the one sign-in (app-pass.js). A phone that is signed in to the staff app counts in that name with no list of names, and what it sends
+   carries the app's pass beside the token. With no pass everything is sent as before: a count never waits for a sign-in. */
+const appPass = window.FreakPass ? FreakPass.make('freak-count', OFF_LIVE) : null;
+const getPass = () => appPass ? appPass.get() : Promise.resolve('');
 const TZ = 'Asia/Jerusalem';
-const LS = { user:'fc2_user', catalog:'fc2_catalog', catTime:'fc2_catTime', catAt:'fc2_catAt', latest:'fc2_latest',
+const LS = { user:'fc2_user', userApp:'fc2_user_app', catalog:'fc2_catalog', catTime:'fc2_catTime', catAt:'fc2_catAt', latest:'fc2_latest',
              lookups:'fc2_lookups', failed:'fc2_failed', hist:'fc2_hist', cam:'fc2_cam', zoom:'fc2_zoom', tasks:'fc2_tasks',
              taskRows:'fc2_taskRows', taskMeta:'fc2_taskMeta', taskAns:'fc2_taskAns' };
 const DEFAULT_LOC = 'תצוגה';
@@ -540,6 +546,7 @@ const API_TAG = OFF_LIVE ? 'test' : 'live';   // v3.0: a job is sent only to the
 const cancelledJobs = new Set();                // v3.0: an undone task answer is never sent, even if the loop already held it
 async function enqueue(payload, forcedUuid){
   payload.uuid = forcedUuid || uuid(); payload.user = user; payload.ts = Date.now(); payload.att = 0; payload.api = API_TAG;
+  payload.app = window.FreakPass ? FreakPass.tagFor(user) : '';   // v3.7.0: made under this sign-in
   await qAdd(payload); updateQueueBadge(); sync();
   return payload.uuid;
 }
@@ -586,7 +593,9 @@ async function sync(){
       if(cancelledJobs.has(job.uuid)){ await qDel(job.uuid); continue; }
       if(job.notBefore && job.notBefore > Date.now()) continue;   // v3.0: a task answer waits out its undo window
       if(job.action==='uploadPhoto' && job.countUuid && heldCounts.has(job.countUuid)) continue;
-      const body = {...job, token: TOKEN}; delete body.ts; delete body.att; delete body.notBefore; delete body.api; delete body.soft;
+      const body = {...job, token: TOKEN}; delete body.ts; delete body.att; delete body.notBefore; delete body.api; delete body.soft; delete body.app;
+      const pass = await getPass();   // asked for now, never kept with the job: a count that waited a week is sent like a new one
+      if(pass){ body.p = pass; if(job.app && job.app===FreakPass.tag()) body.signed = true; }
       body.sentAt = new Date().toISOString();   // v3.5.6: what this phone's clock shows now — the backend corrects a wrong clock by it
       let js;
       try{
@@ -617,6 +626,7 @@ async function sync(){
       }
       else if(js && js.error==='BAD_TOKEN'){
         // Google sometimes re-dispatches a POST as a bare GET — the body is gone; just try again
+        if(appPass) appPass.drop();
         job.att = (job.att||0)+1; if(!cancelledJobs.has(job.uuid)) await qAdd(job);
       }
       else{
@@ -689,17 +699,24 @@ function mergeLatest(server){
   }
   saveLatestLS(); updateProgress();
 }
+/** a read: by the page's token; the day the token is closed, by the sign-in alone */
+async function apiRead(q, ms){
+  const js = await (await fetchT(API+'?'+new URLSearchParams({...q, token: TOKEN}), {}, ms)).json();
+  if(!js || js.error!=='BAD_TOKEN') return js;
+  const p = await getPass();
+  if(!p) return js;
+  return (await fetchT(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({...q, p})}, ms)).json();
+}
 async function fetchCatalog(showToast){
   const fuses = [45000, 75000];
   for(let i=0;i<fuses.length;i++){
     try{
-      const r = await fetchT(API+'?action=catalog&token='+encodeURIComponent(TOKEN), {}, fuses[i]);
-      const js = await r.json();
+      const js = await apiRead({action:'catalog'}, fuses[i]);
       if(!js.ok) throw new Error(js.error||'catalog');
       if(!OFF_LIVE) try{ localStorage.setItem(LS.catalog, JSON.stringify(js.rows)); localStorage.setItem(LS.catTime, String(Date.now())); localStorage.setItem(LS.catAt, js.catalogAt||''); }catch(e){}
       buildCatalog(js.rows);
       mergeLatest(js.latest||{});
-      if(js.lookups){ lookups = js.lookups; if(!OFF_LIVE) try{ localStorage.setItem(LS.lookups, JSON.stringify(lookups)); }catch(e){} fillLookupUIs(); }
+      if(js.lookups){ lookups = js.lookups; if(!OFF_LIVE) try{ localStorage.setItem(LS.lookups, JSON.stringify(lookups)); }catch(e){} fillLookupUIs(); nameFromApp(); }
       if(js.tasks && !taskRows.length){ teamTasks = js.tasks; if(!OFF_LIVE) try{ localStorage.setItem(LS.tasks, JSON.stringify(teamTasks)); }catch(e){} }   // v3.0: the task list is the source once loaded
       if(showToast) toast('קטלוג עודכן — '+items.size+' פריטים');
       return true;
@@ -1191,8 +1208,7 @@ async function openItem(it, scannedCode){
 
   /* live check — somebody else may have counted it minutes ago */
   try{
-    const r = await fetchT(API+'?action=item&code='+encodeURIComponent(it.code)+'&token='+encodeURIComponent(TOKEN), {}, 4500);
-    const js = await r.json();
+    const js = await apiRead({action:'item', code: it.code}, 4500);
     if(js.ok && currentItem===it && js.taskKnown){ teamTasks[it.code] = js.task || undefined; if(!js.task) delete teamTasks[it.code]; renderTeamTask(js.task||null); renderPhotoState(); }   // v3.0: the task list on the phone is the source when the backend's cache is cold
     if(js.ok && js.found && currentItem===it){
       const cur = latest[it.code];
@@ -1429,9 +1445,7 @@ async function loadTasks(manual){
   tasksLoading = true;
   $('tasksReload').textContent='…';
   try{
-    const q = API+'?action=tasks&token='+encodeURIComponent(TOKEN)+(tasksMeta.stamp && taskRows.length ? '&stamp='+encodeURIComponent(tasksMeta.stamp) : '');
-    const r = await fetchT(q, {}, 45000);
-    const js = await r.json();
+    const js = await apiRead({action:'tasks', ...(tasksMeta.stamp && taskRows.length ? {stamp: tasksMeta.stamp} : {})}, 45000);
     if(!js.ok) throw new Error(js.error||'tasks');
     tasksMeta.error=''; tasksMeta.fetchedAt=Date.now(); tasksMeta.sheetAt=js.sheetAt||tasksMeta.sheetAt; tasksMeta.sheetAtIso=js.sheetAtIso||tasksMeta.sheetAtIso; tasksMeta.at=js.at||''; tasksMeta.total=js.total||0;
     if(!js.same){
@@ -1761,6 +1775,22 @@ function setName(name){
   $('nameGate').style.display='none'; $('userTag').textContent=v;
   startCamSafe();
 }
+/** v3.7.0: the person who is signed in to the staff app counts in their own name. Taken once per sign-in, so a name that was changed by hand
+ *  stays; it is written as the list writes it (the weekly count tells counters apart by it) and never added to the list. */
+function nameFromApp(){
+  try{
+    const tag = window.FreakPass ? FreakPass.tag() : '', n = tag ? FreakPass.inList(lookups['צוות']) : '';
+    const was = localStorage.getItem(LS.userApp) || '';
+    if(tag && !n && was!==tag && !FreakPass.same(user)){ user=''; return; }   // several people with that first name: the person picks
+    if(!n || !NAME_OK.test(n)) return;
+    if(was===tag && user!==FreakPass.name()) return;      // chosen by hand, or already as the list writes it
+    localStorage.setItem(LS.userApp, tag);
+    if(user===n && $('userTag').textContent===n) return;
+    user = n; localStorage.setItem(LS.user, n); $('userTag').textContent = n;
+    if($('nameGate').style.display==='flex'){ $('nameGate').style.display='none'; startCamSafe(); }
+  }catch(e){}
+}
+window.addEventListener('freak-pass-out', ()=>toast('הכניסה ל-FREAK צוות הסתיימה. הספירות נשמרות כרגיל. כשנוח, להיכנס שוב מהאפליקציה.', 'warn', 6000));
 function renderNameChips(){
   const box=$('nameChips'); if(!box) return;
   box.innerHTML='';
@@ -1778,6 +1808,8 @@ async function boot(){
   db = await idbOpen();
   if(!OFF_LIVE){ for(const j of await qAll()) if(j.api==='test') await qDel(j.uuid); }   // v3.0: the queue is shared by origin — a test page's job never drains to the live backend
   if(navigator.onLine) $('dot').classList.add('on');
+  try{ lookups = JSON.parse(localStorage.getItem(LS.lookups)) || {}; }catch(e){}   // the names, for nameFromApp
+  nameFromApp(); getPass();
   if(!user){ $('nameGate').style.display='flex'; } else $('userTag').textContent=user;
 
   try{

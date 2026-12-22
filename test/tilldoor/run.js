@@ -1,9 +1,9 @@
 'use strict';
-// The lane's tests, one part after the other.  node test/tilldoor/run.js [door fit page]
+// The lane's tests, one part after the other.  node test/tilldoor/run.js [door page]
 // Through the gate: python -X utf8 "<project>\v4\features\ERP-FINISH\second\gate.py" --dir "<clone>" -- node test/tilldoor/run.js
 const { spawnSync } = require('node:child_process'), path = require('node:path');
 const want = process.argv.slice(2);
-const PARTS = [['door', 'the script\'s pure parts', 'door.test.js'], ['fit', 'the lines for index.html and sw.js fit, and the till as before', 'fit.test.js'], ['page', 'the real till in a browser', 'page.test.js']];
+const PARTS = [['door', 'the script\'s pure parts', 'door.test.js'], ['page', 'the real till in a browser', 'page.test.js']];
 let bad = 0;
 for (const [id, what, f] of PARTS) {
   if (want.length && !want.includes(id)) continue;

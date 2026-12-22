@@ -294,11 +294,14 @@
   </div>
 </div>
 
+<script src="./app-pass.js"></script>
 <script>
 /* ==================================================================
    CONFIG — must match Code.gs and index.html
    ================================================================== */
 const API_URL = 'https://script.google.com/macros/s/AKfycbxt4X2H5PmVMM2na7gjXrizs4TzO-ZiBJAg6yBWzwVlDBxVppOZ7CnpnNPCa0z4Yb8/exec';
+const appPass = window.FreakPass ? FreakPass.make('freak-till') : null;   // the one sign-in, as in index.html
+const getPass = () => appPass ? appPass.get() : Promise.resolve('');
 const TOKEN   = 'freak-hRBEJJ1eYTVmbs_JJq0tRczl';
 
 const $ = id => document.getElementById(id);
@@ -345,6 +348,10 @@ async function apiGet(query, ms) {
   if (!res.ok) throw new Error('HTTP ' + res.status);
   let j;
   try { j = await res.json(); } catch (e) { throw new Error('BAD_REPLY'); }
+  if (j.error === 'BAD_TOKEN') {   // the day the token is closed, the sign-in alone opens the report
+    const p = await getPass();
+    if (p) j = await apiPost({ ...Object.fromEntries(new URLSearchParams(query)), p });
+  }
   if (!j.ok) throw new Error(j.error || 'API_ERROR');
   j._roundtrip = Math.round(performance.now() - t0);
   return j;
@@ -369,8 +376,9 @@ async function apiGetRetry(query, onAttempt) {
 /** A write. The server's own refusal (j.ok === false) comes back as an Error carrying the reply. */
 async function apiPost(body) {
   // text/plain on purpose: application/json would trigger a CORS preflight Apps Script cannot answer.
+  const p = body.p || await getPass(), sign = p ? { p, ...(FreakPass.tagFor(body.by) ? { signed: true } : {}) } : {};
   let res;
-  try { res = await fetchT(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: TOKEN, ...body }) }, 75000); }
+  try { res = await fetchT(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: TOKEN, ...body, ...sign }) }, 75000); }
   catch (e) { throw new Error(e && e.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK'); }
   if (!res.ok) throw new Error('HTTP ' + res.status);
   let j;
@@ -480,7 +488,13 @@ function hashSet() {
   history.replaceState(null, '', '#' + parts.join('&'));
 }
 // the till passes the seller's name, so a correction is signed without retyping
-(function () { const by = hashGet('by'); if (by) localStorage.setItem('pos_fix_who', by); })();
+(function () {
+  const by = hashGet('by');
+  if (by) { localStorage.setItem('pos_fix_who', by); return; }
+  // signed in to the staff app: the corrections open on that name, once per sign-in, so a name that was changed by hand stays
+  const tag = window.FreakPass ? FreakPass.tag() : '', name = tag ? FreakPass.name() : '';
+  if (name && localStorage.getItem('pos_fix_app') !== tag) { localStorage.setItem('pos_fix_app', tag); localStorage.setItem('pos_fix_who', name); }
+})();
 
 function netMsg(text, kind, withRetry) {
   const box = $('net');

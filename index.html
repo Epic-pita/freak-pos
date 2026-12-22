@@ -337,6 +337,7 @@
   </div>
 </div>
 
+<script src="./app-pass.js"></script>
 <script src="./html5-qrcode.min.js"></script>
 <script>
 /* ==================================================================
@@ -466,21 +467,36 @@ function fetchT(url, opts, ms) {
   return fetch(url, { ...opts, signal: ctl.signal }).finally(() => clearTimeout(t));
 }
 
+/* The one sign-in (app-pass.js). A request keeps the page's token, and a phone that is signed in to the staff app adds the app's pass.
+   With no pass everything is sent as before: a sale never waits for a sign-in. */
+const appPass = window.FreakPass ? FreakPass.make('freak-till') : null;
+const getPass = () => appPass ? appPass.get() : Promise.resolve('');
+
 async function apiGet(action, ms) {
   const res = await fetchT(`${API_URL}?action=${encodeURIComponent(action)}&token=${encodeURIComponent(TOKEN)}`, {}, ms || 8000);
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const out = await res.json();
+  if (out && out.error === 'BAD_TOKEN') {   // the day the token is closed, the sign-in alone opens the till
+    const p = await getPass();
+    if (p) return postBody({ p, action }, ms || 8000);
+  }
+  return out;
+}
+
+async function postBody(body, ms) {
+  const res = await fetchT(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }, ms);
   if (!res.ok) throw new Error('HTTP ' + res.status);
   return res.json();
 }
 
 async function apiPost(sales) {
   // Generous: Apps Script cold-starts in 1-5s and the sheet write isn't free.
-  const res = await fetchT(API_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ token: TOKEN, sales })
-  }, 25000);
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  return res.json();
+  const p = await getPass(), tag = p ? FreakPass.tag() : '';
+  // `signed` only for a sale made under the sign-in that is on the phone now; the stored sale keeps its mark (`app`)
+  const out = sales.map(({ app, ...s }) => tag && app === tag ? { ...s, signed: true } : s);
+  const reply = await postBody({ token: TOKEN, ...(p ? { p } : {}), sales: out }, 25000);
+  if (reply && reply.error === 'BAD_TOKEN' && appPass) appPass.drop();
+  return reply;
 }
 
 /* ==================================================================
@@ -625,7 +641,7 @@ function toast(msg, ms) {
 /* ==================================================================
    Boot
    ================================================================== */
-const BUILD = 'v14';
+const BUILD = 'v15';
 
 window.addEventListener('load', async () => {
   if ('serviceWorker' in navigator) {
@@ -675,6 +691,8 @@ window.addEventListener('load', async () => {
       renderPill(); renderStuck();
     }
   });
+  window.addEventListener('freak-pass-out', () => toast('הכניסה ל-FREAK צוות הסתיימה. המכירות נשמרות כרגיל. כשנוח, להיכנס שוב מהאפליקציה.', 6000));
+  getPass();                 // asked for at once: a sign-in that is over is said at the gate, not in the middle of a sale
   flush();
   fetchCatalog();
   // A till that opened with no catalog and no connection asks again when the connection is back.
@@ -1287,6 +1305,7 @@ $('p-done').onclick = () => {
   const sale = {
     sale_id: uuid(),
     event: session.event, staff: session.staff,
+    app: window.FreakPass ? FreakPass.tagFor(session.staff) : '',   // made under this sign-in (app-pass.js)
     sold_at_local: new Date().toISOString(),
     pay_cash: r2(parseFloat($('p-cash').value) || 0),
     pay_card: r2(parseFloat($('p-card').value) || 0),
@@ -1480,5 +1499,6 @@ window.addEventListener('beforeunload', e => {
   if (queue.length || unsavedSales() || catalogDropped) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
+<script src="./till-door.js" defer></script>
 </body>
 </html>

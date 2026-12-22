@@ -3,7 +3,7 @@
  * The staff app and the till live on one origin, so the till can read what the staff app's sign-in keeps on the phone:
  *   freak_app_session  the session id, kept as JSON (40 to 64 characters of A-Z a-z 0-9 _ -)
  *   freak_app_me      { name, ... } where name is the first name
- * and it chooses that name at the gate. Nothing else.
+ * and it chooses that name at the gate and folds the list of names, with one button that opens it again. Nothing else.
  *
  * What this file never does: make a request, wait for one, write to storage, press "התחל מכירה", choose an event, or change a
  * name a person picked. It reads two keys and a select. With no sign-in, a broken one or closed storage the page behaves
@@ -16,7 +16,10 @@
   var SID = /^[A-Za-z0-9_-]{40,64}$/;
   var BAD_NAME = /[\u0000-\u001f\u007f\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069<>&"']/;
   var T = {
-    chosen: 'השם נבחר לפי הכניסה שלך ב-FREAK צוות. אפשר להחליף.',
+    chosen: function (name) { return 'מוכרים בשם ' + name + '.'; },
+    other: 'למכור בשם אחר',
+    over: 'הכניסה ל-FREAK צוות הסתיימה. אפשר לבחור שם ולמכור כרגיל.',
+    app: 'כניסה דרך FREAK צוות בלי לבחור שם',
     many: 'יש כמה שמות דומים ברשימה. צריך לבחור ידנית.',
     bar: function (saved, name) { return 'הקופה פתוחה על השם ' + saved + '. הכניסה באפליקציה היא של ' + name + '.'; },
     sell: function (name) { return 'למכור בשם ' + name; },
@@ -33,6 +36,7 @@
   /** The first name of the person signed in to the staff app on this phone, or '' (no session, no name, storage closed). */
   function signedIn(storage) {
     try {
+      if (window.FreakPass && window.FreakPass.isOver()) return '';   // the sign-in service said so (app-pass.js)
       var st = storage === undefined ? window.localStorage : storage;
       var sid = JSON.parse(st.getItem('freak_app_session'));
       if (typeof sid !== 'string' || !SID.test(sid)) return '';
@@ -91,16 +95,28 @@
     css.textContent = '#g-door[hidden]{display:none}' +
       '#g-door-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;background:#fef3c7;color:#0c0a09;border-bottom:1px solid #d6d3d1;font-size:14px}' +
       '#g-door-bar[hidden]{display:none}#g-door-bar span{flex:1 1 200px}' +
+      '#g-door-other{min-height:44px;padding:0 14px;border:1px solid #0c0a09;border-radius:8px;background:#fff;font-weight:700}#g-door-app{display:inline-block;padding:12px 0}#g-door-app[hidden]{display:none}' +
       '#g-door-bar button{min-height:44px;padding:0 14px;border:1px solid #0c0a09;border-radius:8px;background:#fff;font-weight:700}';
     (doc.head || doc.documentElement).appendChild(css);
 
+    var label = doc.querySelector('label[for="g-staff"]'), other = null, app = null;
+    /** The list of names is folded while the sign-in chose the name. */
+    function fold(on) {
+      sel.hidden = on; sel.style.display = on ? 'none' : '';
+      if (label) label.style.display = on ? 'none' : '';
+      if (other) other.style.display = on ? '' : 'none';
+    }
     function setLine(text) {
       if (!st.line) {
-        if (!text) return;
         st.line = doc.createElement('p');
         st.line.id = 'g-door'; st.line.className = 'hint'; st.line.hidden = true;
         sel.parentNode.insertBefore(st.line, sel.nextSibling);
+        other = doc.createElement('button'); other.type = 'button'; other.id = 'g-door-other'; other.textContent = T.other; other.style.display = 'none';
+        other.onclick = function () { st.touched = true; setLine(''); fold(false); sel.focus(); };
+        app = doc.createElement('a'); app.id = 'g-door-app'; app.className = 'quiet'; app.href = '/freak-app/'; app.textContent = T.app;
+        st.line.parentNode.insertBefore(other, st.line.nextSibling); st.line.parentNode.insertBefore(app, other.nextSibling);
       }
+      app.hidden = !!signedIn();
       st.line.textContent = text; st.line.hidden = !text;
     }
     function fire() {
@@ -111,18 +127,19 @@
     function applied(res, before) {
       if (res === 'exact' || res === 'one' || res === 'added') {
         st.auto = { value: sel.value, added: res === 'added' };
-        setLine(T.chosen);
+        setLine(T.chosen(sel.value)); fold(true);
         if (sel.value !== before) fire();
       } else if (res === 'many') {
-        st.auto = null; setLine(T.many);
+        st.auto = null; setLine(T.many); fold(false);
         if (sel.value !== before) fire();
-      } else setLine('');
+      } else { setLine(''); fold(false); }
     }
     function run() {
       try {
         var name = signedIn();
-        if (st.touched || !name) { setLine(''); return; }
+        if (st.touched || !name) { setLine(!name && window.FreakPass && window.FreakPass.isOver() ? T.over : ''); fold(false); return; }
         var before = sel.value, own = st.auto && st.auto.value === before ? before : '';
+        if (!own && same(before, name)) { setLine(T.chosen(before)); fold(true); return; }   // the saved name is already this person's
         applied(pick(sel, name, { own: own, ignore: st.auto && st.auto.added ? st.auto.value : '' }), before);
       } catch (e) { /* the till goes on */ }
     }
@@ -201,6 +218,7 @@
     }
     run(); renderBar();
     window.addEventListener('load', later);
+    window.addEventListener('freak-pass-out', later);
   }
 
   window.FreakTillDoor = { signedIn: signedIn, pick: pick, same: same, cleanName: cleanName };

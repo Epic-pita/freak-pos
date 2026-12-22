@@ -1,9 +1,9 @@
 'use strict';
-// The real till (index.html) with the one script line added IN MEMORY, in a real browser (headless Edge, one browser, closed at the end).
+// The real till (index.html) as it is, in a real browser (door:false = without its till-door.js line) (headless Edge, one browser, closed at the end).
 // The till's server is answered here (no network leaves the PC). Invented names only. Run through the gate:
 //   python -X utf8 "<project>\v4\features\ERP-FINISH\second\gate.py" --dir "<clone>" -- node test/tilldoor/run.js page
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
-const { withDoor } = require('./fit.js');
+const TAG = '<script src="./till-door.js" defer></script>';
 const PW = process.env.PLAYWRIGHT_CORE || 'C:/Users/Chris/AppData/Local/Programs/Python/Python313/Lib/site-packages/playwright/driver/package';
 const { chromium } = require(PW);
 const ROOT = path.join(__dirname, '..', '..');
@@ -20,7 +20,7 @@ test.before(async () => {
     const p = decodeURIComponent(new URL(req.url, 'http://x').pathname), f = path.join(ROOT, p === '/' ? 'index.html' : p);
     if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end('none'); return; }
     let body = fs.readFileSync(f);
-    if (p === '/index.html' || p === '/') body = mode.door ? withDoor(body.toString('utf8')) : body;
+    if (p === '/index.html' || p === '/') body = mode.door ? body : body.toString('utf8').replace(TAG, '');
     if (p === '/till-door.js' && mode.doorSrc !== null) body = mode.doorSrc;
     if (p === '/till-door.js' && mode.doorSrc === 404) { res.writeHead(404); res.end('none'); return; }
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(body);
@@ -84,7 +84,7 @@ async function sold(t) { await sleep(300); return t.sales.length ? t.sales[0] : 
 test('signed in, the name is in the list: chosen, one line, the gate stays, the sale carries the name', async () => {
   const t = await open({ ls: Object.assign(me('רן'), catalogCached(STAFF)) });
   await wait(t.page, () => document.getElementById('g-staff').value === 'רן');
-  assert.equal(await line(t.page), 'השם נבחר לפי הכניסה שלך ב-FREAK צוות. אפשר להחליף.');
+  assert.equal(await line(t.page), 'מוכרים בשם רן.'); assert.equal(await t.page.isVisible('#g-staff'), false, 'no list of names');
   assert.equal(await t.page.$eval('#gate', (g) => g.classList.contains('hide')), false, 'the gate is still the gate: nothing pressed for the worker');
   assert.equal(await t.page.$eval('#g-event', (s) => s.value), '', 'no event chosen for the worker');
   await sellOne(t); assert.equal((await sold(t)).staff, 'רן'); assert.deepEqual(t.errors, []); await t.close();
@@ -101,11 +101,12 @@ test('the name is in the list twice: nothing is chosen, the line says so, and a 
 });
 test('the name is not in the list: it is added and chosen', async () => {
   const t = await open({ ls: Object.assign(me('נועם'), catalogCached(STAFF)) });
-  await wait(t.page, () => document.getElementById('g-staff').value === 'נועם'); assert.match(await line(t.page), /^השם נבחר/); await sellOne(t); assert.equal((await sold(t)).staff, 'נועם'); await t.close();
+  await wait(t.page, () => document.getElementById('g-staff').value === 'נועם'); assert.match(await line(t.page), /^מוכרים בשם נועם/); await sellOne(t); assert.equal((await sold(t)).staff, 'נועם'); await t.close();
 });
-test('not signed in: the page is exactly as it is today (gate HTML with and without the script, and the same requests)', async () => {
+test('not signed in: the page as before, with one link to the staff app (gate HTML with and without the script, and the same requests)', async () => {
   const withD = await open({ ls: catalogCached(STAFF) }); await wait(withD.page, () => /פריטים/.test(document.getElementById('g-status').textContent));
-  const a = await withD.page.$eval('#app', (e) => e.innerHTML), seenA = withD.seen.slice(); await withD.close();
+  assert.equal(await withD.page.isVisible('#g-door-app'), true);
+  const a = await withD.page.$eval('#app', (e) => { e.querySelectorAll('[id^=g-door]').forEach((x) => x.remove()); const s = e.querySelector('#g-staff'); s.removeAttribute('style'); e.querySelector('label[for=g-staff]').removeAttribute('style'); return e.innerHTML; }), seenA = withD.seen.slice(); await withD.close();
   const without = await open({ door: false, ls: catalogCached(STAFF) }); await wait(without.page, () => /פריטים/.test(document.getElementById('g-status').textContent));
   const b = await without.page.$eval('#app', (e) => e.innerHTML); assert.equal(a, b, 'the same gate'); assert.deepEqual(seenA.filter((x) => !/till-door/.test(x)), without.seen); await without.close();
 });
@@ -123,7 +124,7 @@ test('the list arrives 3 seconds late: the name is there at once, and becomes th
 test('the person picks another name before the list refreshes: it is kept, and no line', async () => {
   const t = await open({ ls: Object.assign(me('דנה'), catalogCached(STAFF)), delay: 2500 });
   await wait(t.page, () => document.getElementById('g-staff').value === 'דנה כהן');
-  await t.page.selectOption('#g-staff', 'רן'); assert.equal(await line(t.page), '');
+  await t.page.click('#g-door-other'); await t.page.selectOption('#g-staff', 'רן'); assert.equal(await line(t.page), '');
   await sleep(3800);   // the refreshed list has come and the gate was drawn again
   assert.equal(await val(t.page), 'רן'); assert.equal(await line(t.page), ''); await sellOne(t); assert.equal((await sold(t)).staff, 'רן'); await t.close();
 });
@@ -166,13 +167,14 @@ test('BAD SIGNAL FIRST: no signal, a sign-in that expired, a script that fails t
   const cases = [
     ['no signal at all, signed in', { ls: me('רן'), staff: null, down: true }],
     ['no signal, never signed in', { ls: {}, staff: null, down: true }],
-    ['the till server answers after 20 s, signed in (the staff app\'s server is not asked)', { ls: Object.assign(me('רן'), catalogCached(STAFF)), delay: 20000 }],
+    ['the till server answers after 20 s, signed in (the sign-in service does not answer well either)', { ls: Object.assign(me('רן'), catalogCached(STAFF)), delay: 20000 }],
     ['a session id the staff app no longer honours (expired), the name still on the phone', { ls: Object.assign(me('רן'), catalogCached(STAFF)) }],
     ['the script file is not found', { ls: Object.assign(me('רן'), catalogCached(STAFF)), doorSrc: 404 }],
     ['the script throws as it loads', { ls: Object.assign(me('רן'), catalogCached(STAFF)), doorSrc: 'throw new Error("broken");' }],
     ['storage closed', { ls: catalogCached(STAFF), throws: true }]];
   for (const [what, o] of cases) {
     const t = await open(Object.assign({ ls: {} }, o)); const t0 = Date.now();
+    if (await t.page.isVisible('#g-door-other').catch(() => false)) await t.page.click('#g-door-other');
     await t.page.selectOption('#g-staff', await t.page.$$eval('#g-staff option', (os) => os.length > 1 ? os[1].value : '')).catch(() => {});
     if (!(await val(t.page))) await t.page.evaluate(() => { const s = document.getElementById('g-staff'); const o = document.createElement('option'); o.value = 'עובד ידני'; o.textContent = 'עובד ידני'; s.appendChild(o); s.value = 'עובד ידני'; });
     await t.page.evaluate(() => { const e = document.getElementById('g-event'); if (!e.value) { const o = document.createElement('option'); o.value = 'ערב ניסוי'; o.textContent = 'ערב ניסוי'; e.appendChild(o); e.value = 'ערב ניסוי'; } });
@@ -192,7 +194,7 @@ test('1280 px: the gate line and the bar fit, no sideways scroll', async () => {
   const ls = Object.assign(me('רן'), catalogCached(STAFF), { pos_session_v1: JSON.stringify({ staff: 'שי רז', event: 'ערב ניסוי' }) });
   const t = await open({ ls, width: 1280 }); await wait(t.page, () => { const b = document.getElementById('g-door-bar'); return b && !b.hidden; });
   assert.equal(await t.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
-  const dir = process.env.EVIDENCE_DIR || 'D:/Deasktop/FREAK TLV ERP/v4/features/ERP-FINISH/second/evidence/P-07-tilldoor'; fs.mkdirSync(dir, { recursive: true });
+  const dir = process.env.EVIDENCE_DIR || path.join(require('node:os').tmpdir(), 'pos-pass'); fs.mkdirSync(dir, { recursive: true });
   await t.page.screenshot({ path: path.join(dir, 'bar-1280.png') }); await t.close();
   const m = await open({ ls: Object.assign(me('דנה'), catalogCached(STAFF)) }); await wait(m.page, () => document.getElementById('g-staff').value === 'דנה כהן');
   await m.page.screenshot({ path: path.join(dir, 'gate-390.png') }); await m.close();
