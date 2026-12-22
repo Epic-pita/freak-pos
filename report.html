@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c0a09">
-<title>FREAK — סיכום אירוע</title>
+<title>FREAK · סיכום אירוע</title>
 <link rel="icon" href="./icon-192.png">
 
 <!--
@@ -330,7 +330,11 @@ function toast(msg, ms) {
 function fetchT(url, opts, ms) {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), ms);
-  return fetch(url, { ...opts, signal: ctl.signal }).finally(() => clearTimeout(t));
+  // the body is read inside the fuse too: a reply whose body stalls ends as TIMEOUT, never as a save that waits for ever
+  return fetch(url, { ...opts, signal: ctl.signal }).then(res => !res.ok ? res : res.json().then(
+    j => ({ ok: true, status: res.status, json: async () => j }),
+    e => { if (ctl.signal.aborted) throw e; return { ok: true, status: res.status, json: async () => { throw e; } }; }))
+    .finally(() => clearTimeout(t));
 }
 
 async function apiGet(query, ms) {
@@ -498,7 +502,7 @@ function fillEvents(ev) {
   const plannedOnly = tab.filter(e => !withSales.some(s => s.name === e.name));
   let html = withSales.map(e =>
     `<option value="${esc(e.name)}">${esc(e.name)} · ${fmtDay(e.first)}${e.last && e.last !== e.first ? '–' + fmtDay(e.last) : ''} · ${num(e.sales)} מכירות</option>`).join('');
-  if (plannedOnly.length) html += '<optgroup label="מתוכננים — עדיין בלי מכירות">' +
+  if (plannedOnly.length) html += '<optgroup label="מתוכננים, עדיין בלי מכירות">' +
     plannedOnly.map(e => `<option value="${esc(e.name)}">${esc(e.name)} · ${fmtDay(e.start)}</option>`).join('') + '</optgroup>';
   sel.innerHTML = '<option value="">בחר אירוע…</option>' + html;
   if (report) sel.value = report.event;
@@ -533,8 +537,8 @@ function applyReport(rep, day, keep) {
   }
 }
 
-let loadAgain = null;
-let checkAfter = false;            // a refresh asked for to check a write: if it fails, the screen says there is no signal              // a refresh asked for while one ran: it runs when that one ends (it may have read before a write)
+let loadAgain = null;              // a refresh asked for while one ran: it runs when that one ends (it may have read before a write)
+let checkAfter = false;            // a refresh asked for to check a write: if it fails, the screen says so
 async function load(eventName, day, opts) {
   if (loading) { loadAgain = [eventName, day, opts]; return; }
   loading = true; clearTimeout(retryTimer);
@@ -565,7 +569,7 @@ async function load(eventName, day, opts) {
     $('stamp').title = `התשובה הגיעה תוך ${(r._roundtrip / 1000).toFixed(1)} שנ׳, מתוכן ${((r.ms || 0) / 1000).toFixed(1)} שנ׳ עבודה בשרת`;
     netMsg(''); autoRetries = 0;
   } catch (err) {
-    if (checking) toast('אין קליטה כרגע. כשהקליטה חוזרת, לוחצים רענן.', 6000);
+    if (checking) toast('לא הצלחתי לבדוק כרגע. לוחצים "רענן" ובודקים מה רשום.', 6000);
     const why = friendly(err);
     if (report && !$('rep').classList.contains('hide')) {
       const again = autoRetries < 4 && !document.hidden;
@@ -892,6 +896,7 @@ function fillWho() {
 }
 
 function openFix(id) {
+  if (fxSaving) return toast('תיקון קודם עדיין בדרך לשמירה. מחכים שיסתיים ואז פותחים את המכירה.', 4000);
   fxSale = (report.salesList || []).find(s => s.id === id);
   if (!fxSale) return;
   const s = fxSale;
@@ -952,12 +957,13 @@ $('fxTender').querySelectorAll('.fill').forEach(b => { b.onclick = () => {
 }; });
 $('tSave').onclick = async () => {
   if (fxSaving || !fxSale) return;   // the form was closed under the finger (a refresh showed the sale changed)
-  const btn = $('tSave'); btn.disabled = true; fxSaving = true;
+  const s = fxSale, btn = $('tSave'); btn.disabled = true; fxSaving = true;
   try {
     await apiPostRetry({ action: 'tender_change', change_id: uuid(), sale_id: fxSale.id, by: $('fxWho').value,
       cash: parseFloat($('tCash').value) || 0, card: parseFloat($('tCard').value) || 0, other: parseFloat($('tOther').value) || 0, note: $('tNote').value.trim(),
       was: shownPay(fxSale) }, saving(btn, 'שומר…'));
-    closeFix(); toast('אמצעי התשלום עודכן');
+    if (fxSale === s) closeFix();   // only its own form
+    toast('אמצעי התשלום עודכן');
     load(report.event, view.day, { keep: true });
   } catch (err) { fxSaving = false; if (err.unsure) unsure(err); else if (!stale(err)) { toast('לא נשמר: ' + friendly(err), 4000); btn.disabled = false; } }
   finally { fxSaving = false; btn.textContent = 'שמור את השינוי'; }
@@ -975,7 +981,7 @@ function startReturn(mode) {
   ['rCash', 'rCard', 'rOther'].forEach(id => { $(id).value = 0; }); $('rNote').value = '';
   $('rIntro').textContent = mode === 'cancel'
     ? 'המכירה נשארת בגיליון ומסומנת כמבוטלת. היא לא תיספר בהכנסות ולא ברשימת הכספיט.'
-    : 'בוחרים מה חזר ואיך הלקוח קיבל את הכסף. המכירה המקורית נשארת, וההחזרה נרשמת לידה.';
+    : 'בוחרים מה חזר ואיך הלקוח קיבל את הכסף. המכירה המקורית נשארת וההחזרה נרשמת לידה.';
   $('rStockWrap').classList.toggle('hide', mode === 'cancel');
   $('rWhenWrap').classList.toggle('hide', mode === 'cancel');
   $('rRefundLabel').textContent = mode === 'cancel' ? 'באיזה אמצעי תשלום היא נרשמה (יורד מהסיכום)' : 'איך הלקוח קיבל את הכסף';
@@ -1068,7 +1074,8 @@ $('rSave').onclick = async () => {
       refund: { cash: parseFloat($('rCash').value) || 0, card: parseFloat($('rCard').value) || 0, other: parseFloat($('rOther').value) || 0, note: $('rNote').value.trim() },
       was: shownPay(s) }, saving(btn, 'שומר…'));
     const wasCancel = fxMode === 'cancel';
-    closeFix(); toast(wasCancel ? 'המכירה בוטלה' : 'ההחזרה נרשמה');
+    if (fxSale === s) closeFix();
+    toast(wasCancel ? 'המכירה בוטלה' : 'ההחזרה נרשמה');
     load(report.event, view.day, { keep: true });
   } catch (err) { fxSaving = false; if (err.unsure) unsure(err); else if (!stale(err)) { toast('לא נשמר: ' + friendly(err), 4000); recalcReturn(); } }
   finally { fxSaving = false; }
@@ -1076,7 +1083,7 @@ $('rSave').onclick = async () => {
 
 async function undoReturn(id, btn) {
   if (!$('fxWho').value) return toast('בחר מי מבצע את התיקון');
-  if (!confirm('לבטל את ההחזרה הזו? היא תישאר רשומה כמבוטלת, והמכירה תחזור להיספר.')) return;
+  if (!confirm('לבטל את ההחזרה הזו? היא תישאר רשומה כמבוטלת והמכירה תחזור להיספר.')) return;
   btn.disabled = true;
   try {
     await apiPostRetry({ action: 'return_cancel', return_id: id, by: $('fxWho').value }, saving(btn, 'מבטל…'));
@@ -1154,7 +1161,7 @@ async function tick(cb) {
 
 $('copy').onclick = async () => {
   const r = report;
-  const lines = [`${r.event} — תיקון כספיט (${num(r.units)} יחידות, ${r.items.length} פריטים)`, 'קוד\tכמות\tפריט\tברקוד\tסטטוס'];
+  const lines = [`${r.event} · תיקון כספיט (${num(r.units)} יחידות, ${r.items.length} פריטים)`, 'קוד\tכמות\tפריט\tברקוד\tסטטוס'];
   r.items.forEach(it => {
     const f = r.fixes[it.key], state = fixState(it, f);
     lines.push(`${it.item_id || '-'}\t${it.qty}\t${it.name}\t${it.barcode || ''}\t${state === 'done' ? 'הוקלד' : state === 'partial' ? `הוקלדו ${f.qty}, נוספו ${it.qty - f.qty}` : ''}`);
