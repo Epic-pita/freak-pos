@@ -7,6 +7,15 @@ body{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
 td,th{padding-inline-end:8px}
 td:last-child,th:last-child{padding-inline-end:0}
 tbody th{font-weight:400}
+.gap{height:18px}
+.sub{margin-top:10px;border-top:1px solid #2a4450}
+.sub>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
+.sub>summary:focus-visible{outline:2px solid #5aa3c2;outline-offset:2px}
+[data-row=history] table{font-size:14px}
+[data-row=history] td,[data-row=history] tbody th{white-space:nowrap}
+[data-row=history] .sub table{font-size:13px}
+.sub td,.sub th{padding-inline-end:4px}
+.wide{overflow-x:auto}
 .more li{line-height:1.45}
 #msg.flow a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
 

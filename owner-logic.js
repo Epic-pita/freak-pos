@@ -1,4 +1,4 @@
-/* FREAK owner's screen: what the screen says (ow0.1, 22/12/2026).
+/* FREAK owner's screen: what the screen says (ow0.2, 22/12/2026).
  * Pure: the server's answer in, HTML text out. No network, no storage, no console; no person's name and no figure of the shop lives in this public file.
  * Every text that came from outside goes through esc(). The screen only shows: it has no button that changes anything.
  * Works in a browser (window.FreakOwner) and in node (the tests). */
@@ -7,7 +7,7 @@
   else root.FreakOwner = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var VERSION = 'ow0.1', LET = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'], PARTS = ['month', 'closed', 'pay', 'way'];
+  var VERSION = 'ow0.2', LET = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'], PARTS = ['month', 'closed', 'history', 'pay', 'way'];
 
   // ---------- words and days ----------
   function str(v) { return v === null || v === undefined ? '' : String(v); }
@@ -138,6 +138,45 @@
     return row('closed', 'נסגר', head, body, s, 'החודש שנסגר');
   }
 
+  // ---------- 2b. every closed month, this year against the year before (decision MGR-37) ----------
+  var MON = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט', 'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+  function sum(l, f) { return l.reduce(function (a, x) { return a + f(x); }, 0); }
+  function terminal(x) { return x.stall + x.old; }
+  function change(cur, prev) { if (!(prev > 0)) return '—'; var d = Math.round((cur / prev - 1) * 100); return d < 0 ? late(ltr(d + '%')) : ltr((d > 0 ? '+' : '') + d + '%'); }
+  /** the newest year and the one before it, on the months that are closed in both */
+  function years(months) {
+    var y = +months[months.length - 1].ym.slice(0, 4), of = function (n) { return months.filter(function (x) { return +x.ym.slice(0, 4) === n; }); };
+    var cur = of(y), prev = of(y - 1), at = function (l, m) { return l.filter(function (x) { return +x.ym.slice(5) === m; })[0] || null; }, pairs = [];
+    for (var m = 1; m <= 12; m++) pairs.push({ m: m, cur: at(cur, m), prev: at(prev, m) });
+    return { y: y, cur: cur, prev: prev, pairs: pairs, both: pairs.filter(function (p) { return p.cur && p.prev; }) };
+  }
+  /** a sum with no sign of the shekel, so four columns fit a phone (the title says it is in shekels) */
+  function bare(n) { return num(n) ? ltr(String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')) : '—'; }
+  function yearTable(y, l, s) {
+    var cols = [function (x) { return x.till; }, function (x) { return x.site; }, terminal, function (x) { return x.total; }];
+    return '<details class="sub" data-row="y' + y + '"' + (s.ui.open['y' + y] ? ' open' : '') + '><summary>' + y + ' לפי מקור, בשקלים</summary><div class="wide">' +
+      table(['חודש', 'קופה', 'אתר', 'מסופון', 'הכול'], l.map(function (x) { return [MON[+x.ym.slice(5) - 1]].concat(cols.map(function (f) { return bare(f(x)); })); })
+        .concat([['<b>השנה</b>'].concat(cols.map(function (f) { return '<b>' + bare(sum(l, f)) + '</b>'; }))])) + '</div></details>';
+  }
+  function historyHtml(s) {
+    var h = s.srv && s.srv.history, g = gone(h, s, 'השנים הקודמות עוד לא מחוברות');
+    if (g !== null) return row('history', 'שנים', g, '', s, 'השוואה לשנה שעברה');
+    var v = years(h.months), b = v.both, tot = function (x) { return x.total; }, cur = function (f) { return sum(b, function (p) { return f(p.cur); }); }, prev = function (f) { return sum(b, function (p) { return f(p.prev); }); };
+    if (!b.length) return row('history', 'שנים', dim('אין עדיין חודש שנסגר בשתי השנים'), v.prev.length ? yearTable(v.y - 1, v.prev, s) : '', s, 'השוואה לשנה שעברה');
+    var a = cur(tot), p = prev(tot), span = b.length === 1 ? MON[b[0].m - 1] : MON[b[0].m - 1] + ' עד ' + MON[b[b.length - 1].m - 1];
+    var head = '<b>' + v.y + ', ' + span + ': ' + ils(a) + '</b><br>באותם חודשים ב-' + ltr(String(v.y - 1)) + ': ' + ils(p) + ', שינוי ' + change(a, p) + staleMark(h, s);
+    var line = function (name, f) { return [name, ils(prev(f)), ils(cur(f)), change(cur(f), prev(f))]; };
+    var body = table([span, ltr(String(v.y - 1)), ltr(String(v.y)), 'שינוי'], [line('הקופה', function (x) { return x.till; }), line('האתר', function (x) { return x.site; }), line('המסופון', terminal), line('<b>הכול</b>', tot)]);
+    body += '<div class="gap"></div>' + table(['חודש', ltr(String(v.y - 1)), ltr(String(v.y)), 'שינוי'], v.pairs.filter(function (q) { return q.cur || q.prev; }).map(function (q) {
+      return [MON[q.m - 1], q.prev ? ils(q.prev.total) : dim('אין'), q.cur ? ils(q.cur.total) : dim('עוד לא נסגר'), q.cur && q.prev ? change(q.cur.total, q.prev.total) : '—']; }));
+    body += yearTable(v.y - 1, v.prev, s) + yearTable(v.y, v.cur, s);
+    var old = h.months.filter(function (x) { return x.old > 0; });
+    if (old.length) body += para('בחודשים ' + old.map(function (x) { return MON[+x.ym.slice(5) - 1] + ' ' + ltr(x.ym.slice(0, 4)); }).join(', ') + ' נוספו ' + ils(sum(old, function (x) { return x.old; })) +
+      ' ממסופון ישן. הדוח שלו הגיע במייל והוא לא נספר בדוחות החודשיים שנסגרו, לכן הסכום כאן גבוה מהם.');
+    body += para('המסופון נרשם לפי היום שבו המכשיר שידר לחברת האשראי. מכירה מסוף חודש יכולה להופיע בחודש שאחריו. מאוקטובר ' + ltr('2026') + ' הוא נרשם לפי יום המכירה באפליקציית האירועים.', 'dim');
+    return row('history', 'שנים', head, body + (h.stale ? asOf(h.at, h.stale, s.now) : ''), s, 'השוואה לשנה שעברה');
+  }
+
   // ---------- 3. pay: one total ----------
   function payLine(name, cost, share) { return esc(name) + ': ' + ils(cost) + (pct(share) ? ', ' + pct(share) + ' מההכנסות' : ''); }
   function payHtml(s) {
@@ -225,7 +264,7 @@
 
   /** the whole screen. s: { now, today, srv, srvErr, ui: { open } } */
   function render(s) {
-    return monthHtml(s) + '<div class="rows">' + closedHtml(s) + payHtml(s) + cardsHtml(s) + catsHtml(s) + groupsHtml(s) + wayHtml(s) + missingHtml(s) + '</div>' + doorsHtml();
+    return monthHtml(s) + '<div class="rows">' + closedHtml(s) + historyHtml(s) + payHtml(s) + cardsHtml(s) + catsHtml(s) + groupsHtml(s) + wayHtml(s) + missingHtml(s) + '</div>' + doorsHtml();
   }
 
   return { VERSION: VERSION, render: render, merge: merge, wall: wall, dow: dow, dm: dm, whenAt: whenAt, esc: esc, LET: LET, MISSING: MISSING };
