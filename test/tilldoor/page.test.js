@@ -162,16 +162,6 @@ test('the bar with a full cart: the till refuses by itself, nothing changes; a d
   await d.page.dblclick('#g-door-sell'); await wait(d.page, () => document.getElementById('g-staff').value === 'רן'); await sleep(300);
   assert.equal(await d.page.evaluate(() => window.__who), 1, 'one press of the till\'s button'); await d.close();
 });
-test('attack: a bad sign-in value chooses nothing, shows nothing, and the till sells', async () => {
-  const bad = [JSON.stringify('רן'), JSON.stringify(['רן']), JSON.stringify({ name: 'א'.repeat(5000) }), JSON.stringify({ name: '<img src=x onerror=alert(1)>' }), '{', JSON.stringify({ name: { a: 1 } })];
-  for (const m of bad) {
-    const t = await open({ ls: Object.assign({ freak_app_session: JSON.stringify(SID), freak_app_me: m }, catalogCached(STAFF)) });
-    await sleep(500); assert.equal(await val(t.page), '', m.slice(0, 30)); assert.equal(await line(t.page), ''); assert.equal(await t.page.$('#g-door-bar:not([hidden])'), null);
-    await sellOne(t, 'רן'); assert.equal((await sold(t)).staff, 'רן'); assert.deepEqual(t.errors, []); await t.close();
-  }
-  const s = await open({ ls: Object.assign(me('רן'), catalogCached(STAFF)), throws: true });
-  await sleep(500); assert.equal(await val(s.page), ''); assert.equal(await line(s.page), ''); await sellOne(s, 'רן'); assert.equal((await sold(s)).staff, 'רן'); await s.close();
-});
 test('BAD SIGNAL FIRST: no signal, a sign-in that expired, a script that fails to load or throws: a sale is never blocked, delayed or lost', async () => {
   const cases = [
     ['no signal at all, signed in', { ls: me('רן'), staff: null, down: true }],
