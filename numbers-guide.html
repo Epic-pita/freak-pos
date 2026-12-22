@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1a20">
+<meta name="robots" content="noindex">
+<title>FREAK · מדריך מסך המספרים</title>
+<link rel="icon" href="./icon-192.png">
+<!--
+  Staff guide for the numbers screen (numbers.html), SCR-26. The pictures are the real page at phone size against its fake server
+  (invented people and invented figures), with numbered red marks: guide/n*.jpg, made by test/numbers_page.py --shots. Nothing outside this folder.
+-->
+<style>
+  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#a9bcc5 }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
+  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  header h1{margin:0; font-size:20px; color:var(--teal)}
+  header p{margin:4px 0 0; color:var(--dim); font-size:15px}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:16px}
+  nav a{color:var(--teal); text-decoration:none; display:inline-block; margin:3px 0 3px 14px; min-height:32px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
+  h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
+  h2 .n{background:#33687e; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
+  figure{margin:10px 0 14px; text-align:center}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:14px; background:#000}
+  figure.wide img{width:100%}
+  figcaption{font-size:14px; color:var(--dim); margin-top:6px}
+  ol,ul{padding-inline-start:22px; margin:8px 0}
+  li{margin:6px 0}
+  b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
+  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  a{color:var(--teal)}
+  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
+</style>
+</head>
+<body>
+<header>
+  <h1>מדריך למנהלים · מסך המספרים</h1>
+  <p>המסך: <a href="./numbers.html">numbers.html</a> · דף מהיר: <a href="./numbers-quickstart.html">numbers-quickstart.html</a></p>
+</header>
+<main>
+<nav>
+  <a href="#s1">1 כניסה</a><a href="#s2">2 השורה העליונה</a><a href="#s3">3 שעות לפי מטרה</a><a href="#s4">4 לפי עובד</a><a href="#s5">5 מאיפה המספרים</a><a href="#s6">6 השעות לא נקראו</a><a href="#s7">7 בלי קליטה</a><a href="#s8">8 במחשב</a>
+</nav>
+
+<section id="s1">
+  <h2><span class="n">1</span>כניסה</h2>
+  <figure><img src="./guide/n08-no-schedule.jpg" alt="בלי כניסה לסידור: משפט וקישור"><figcaption>בלי כניסה לסידור. הסימון 1 על המשפט</figcaption></figure>
+  <p>המסך פתוח רק למנהלים ולבעלים. אין לו סיסמה משלו. הוא סומך על הכניסה ל-FREAK צוות.</p>
+  <ol>
+    <li>פותחים את <a href="https://epic-pita.github.io/freak-app/">FREAK צוות</a> ונכנסים עם חשבון הגוגל. עושים את זה פעם אחת בכל טלפון.</li>
+    <li>פותחים את מסך המספרים מהקישור "מספרים" שבתחתית מסך הניהול או מהכתובת <a href="./numbers.html">numbers.html</a>.</li>
+    <li>נכנסים פעם אחת לסידור באותו טלפון. בלי זה אין שעות במסך.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>"למסך הניהול נכנסים פעם אחת דרך FREAK צוות": עוד לא נכנסתם. נכנסים ומחזירים את המסך.</li>
+    <li>"הסידור לא נתן את השעות": הסידור לא זיהה מנהל בטלפון הזה. ליד זה כתובה הסיבה. נכנסים לסידור עם הקישור האישי שלכם וחוזרים לכאן.</li>
+  </ul></section>
+
+<section id="s2">
+  <h2><span class="n">2</span>השורה העליונה</h2>
+  <figure><img src="./guide/n07-help.jpg" alt="העזרה במסך"><figcaption>העזרה במסך</figcaption></figure>
+  <ul>
+    <li><b>חזרה למסך הניהול</b> מחזיר למסך הראשי.</li>
+    <li><b>לרענן</b> מביא את כל המספרים עכשיו. בלי ללחוץ המסך מתעדכן לבד כל חמש דקות.</li>
+    <li><b>?</b> פותח את העזרה של המסך, עם קישור לדף המהיר ולמדריך הזה.</li>
+  </ul></section>
+
+<section id="s3">
+  <h2><span class="n">3</span>שעות לפי מטרה</h2>
+  <figure><img src="./guide/n01-hours.jpg" alt="השעות לפי מטרה עם הסימונים"><figcaption>1 כותרת ו-?  2 בחירת התקופה  3 המטרות  4 השבועות</figcaption></figure>
+  <p>כל השעות שנרשמו בשעון, לפי המטרה של כל משמרת. השמות של המטרות באים מהסידור. המסך לא מוסיף משלו.</p>
+  <ol>
+    <li>בוחרים "השבוע", "החודש" או "החודש הקודם". הכפתור הצבוע הוא מה שמוצג.</li>
+    <li>בשורה הראשונה רואים את כל השעות של התקופה.</li>
+    <li>מתחתיה שורה לכל מטרה: השם, פס, השעות והחלק מכל השעות באחוזים. מטרה בלי שעות לא מופיעה. האחוזים מסתכמים תמיד ל-100.</li>
+    <li>בטבלה למטה רואים את השבועות של החודש עם השעות של כל אחד. השבוע הנוכחי מסומן.</li>
+  </ol>
+  <p>שבוע נחתך בקצה החודש. שבוע בקצה מראה רק את הימים של החודש.</p>
+  <div class="tip">אישור שעות ותיקונים נעשים בסידור. הקישור למטה פותח אותו.</div></section>
+
+<section id="s4">
+  <h2><span class="n">4</span>לפי עובד</h2>
+  <figure><img src="./guide/n02-people.jpg" alt="הרשימה לפי עובד"><figcaption>הרשימה לפי עובד</figcaption></figure>
+  <ol>
+    <li>לוחצים על "לפי עובד".</li>
+    <li>רואים שם פרטי, סך השעות והפירוט לפי מטרה. כששני עובדים חולקים שם פרטי מופיע השם המלא.</li>
+    <li>עובד בלי שעות בחודש לא מופיע.</li>
+  </ol>
+  <p>הרשימה קיימת רק לחודש. את החודש הקודם רואים בה רק בתחילת החודש החדש, עד שהסידור סוגר אותו. אין בה שכר.</p></section>
+
+<section id="s5">
+  <h2><span class="n">5</span>מאיפה המספרים</h2>
+  <figure><img src="./guide/n03-source.jpg" alt="שורת המקור"><figcaption>שורת המקור</figcaption></figure>
+  <p>מתחת לשעות כתוב מאיפה הן באו ומתי נקראו, עם היום והשעה.</p>
+  <ul>
+    <li>"מקור: השעון של הסידור, נכון ל-…" הוא מקור השעות.</li>
+    <li>"בקופה נרשמו … שעות, בשעון …" משווה את שעות הקופה לשעות השעון באותו חודש. אם הקופה לא נקראה כתוב "שעות הקופה לא נקראו".</li>
+  </ul></section>
+
+<section id="s6">
+  <h2><span class="n">6</span>השעות לא נקראו</h2>
+  <figure><img src="./guide/n06-hours-down.jpg" alt="השעות לא נקראו"><figcaption>השעות לא נקראו. הסימון 1 על "לנסות שוב"</figcaption></figure>
+  <p>כשהסידור לא עונה לא מופיע אפס. כתוב באדום מה לא נקרא.</p>
+  <ol>
+    <li>לוחצים "לנסות שוב".</li>
+    <li>אם זה חוזר, מחכים כמה דקות ומנסים שוב. שום דבר לא נמחק.</li>
+  </ol></section>
+
+<section id="s7">
+  <h2><span class="n">7</span>בלי קליטה</h2>
+  <p>בלי קליטה המסך מראה את המספרים האחרונים שנשמרו בטלפון. מתחת כתוב "לא התעדכן" ויום ושעה של המספרים שמוצגים. כשהקליטה חוזרת המסך מתעדכן לבד.</p>
+  <p>מספרים ששמורים בטלפון יותר מיממה לא מוצגים. אם הסידור סירב לענות, זה לא כמו בלי קליטה. השעות נעלמות עד שנכנסים לסידור שוב.</p>
+  <p>המסך רק קורא. אין בו לחיצה שצריך לשמור או לשלוח.</p></section>
+
+<section id="s8">
+  <h2><span class="n">8</span>במחשב</h2>
+  <figure><img src="./guide/n09-computer.jpg" alt="המסך במחשב"><figcaption>המסך במחשב</figcaption></figure>
+  <p>במחשב הכול עובד כמו בטלפון.</p></section>
+</main>
+</body>
+</html>

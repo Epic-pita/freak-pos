@@ -1,0 +1,146 @@
+/* the management screen: the colours and the font of the staff app (freak-app web/app.css), lines instead of cards. The primary button is a shade darker
+   than the app's teal and the dim text a shade lighter, so both pass the AA contrast. */
+:root{--bg:#0f1a20;--surface:#16262e;--surface2:#1d323c;--line:#2a4450;--thin:#213741;--teal:#33687e;--hi:#5aa3c2;--late:#ff9384;--ink:#e8eef1;--dim:#9fb4bd;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{overflow-anchor:none}
+#when.bad{color:var(--late)}
+#aText{margin:10px 0 4px;font-weight:600}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif;font-size:16px;line-height:1.4;padding-bottom:calc(80px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+[hidden]{display:none !important}
+h1,h2,h3,p{margin:0}
+a{color:var(--hi)}
+.dim,.asof{color:var(--dim);font-size:14px}
+.late{color:var(--late)}
+.wait{color:var(--dim)}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+
+#top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+#top>div{display:flex;align-items:center;gap:10px;padding:4px 14px;max-width:1120px;margin:0 auto}
+h1{font-size:18px}
+#when{flex:1;color:var(--dim);font-size:13.5px}
+main{max-width:1120px;margin:0 auto;padding:0 14px}
+/* a message floats over the page: it never moves a row under a finger */
+#msg{position:fixed;inset-inline:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:5;max-width:430px;margin:0 auto;padding:10px 12px;border-radius:10px;box-shadow:0 2px 12px #0008;background:#3a2c0e;color:#ffe7b0;font-size:14.5px}
+#msg.flow{position:static;max-width:none;margin:14px 0 0;box-shadow:none}
+#msg.ok{background:#17382a;color:#c9f0d6}
+#msg a{color:#ffe7b0;font-weight:700}
+
+button{font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;min-height:44px;padding:9px 14px;border-radius:10px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer}
+button.quiet,#refresh{background:transparent;border-color:var(--line);color:var(--ink);font-weight:400}
+button:disabled{opacity:.6;cursor:default}
+#bar{position:fixed;inset-inline:0;bottom:0;z-index:4;background:var(--surface);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+#bar:has(>[hidden]){display:none}
+#give{display:block;width:100%;min-height:46px}
+
+.month{padding:14px 0 0}
+.month h2,.more h3{font-size:14px;font-weight:700;color:var(--dim)}
+.big{font-size:36px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:5px;background:#22363f;position:relative;margin:8px 0}
+.bar i{position:absolute;inset-block:0;right:0;border-radius:5px;background:var(--hi)}
+.bar u{position:absolute;top:-4px;width:2px;height:18px;background:var(--ink)}
+summary{cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.link{display:inline-flex;align-items:center;min-height:44px;color:var(--hi)}
+.link::after,.row>summary::after{content:"";flex:none;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-start:10px}
+details[open]>.link::after,.row[open]>summary::after{transform:rotate(-135deg)}
+.row{border-top:1px solid var(--line)}
+.row>summary{display:flex;align-items:baseline;min-height:48px;padding:10px 0}
+.row>summary::after{color:var(--dim);align-self:center}
+.k{width:64px;flex:none;color:var(--dim);font-size:14px;font-weight:600}
+.v{flex:1;min-width:0}
+.more{padding:0 0 14px}
+.row>.more{padding-inline-start:64px}
+.more h3{margin:14px 0 2px}
+.more ul{list-style:none;margin:0;padding:0}
+.more li,.t{border-top:1px solid var(--thin);padding:9px 0}
+.more li:first-child,h3+.t{border-top:none}
+.more>p{margin:8px 0}
+.t .acts{min-height:44px;align-items:center}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:8px 0;border-top:1px solid var(--thin);font-weight:400}
+thead th{color:var(--dim);font-size:13.5px;border-top:none}
+.doors{border-top:1px solid var(--line)}
+.doors a{display:flex;flex-wrap:wrap;column-gap:10px;align-items:center;min-height:48px;padding:6px 0;text-decoration:none;border-bottom:1px solid var(--thin);font-weight:600}
+.doors .dim{font-weight:400}
+.asof{margin-top:8px}
+
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:16px;width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:18px}
+label{display:block;font-size:14px;color:var(--dim);margin:12px 0 4px}
+input,select,textarea{font-family:inherit;font-size:16px;line-height:1.4;color:var(--ink);background:var(--surface2);border:1px solid #6b8793;border-radius:10px;padding:10px;width:100%;min-height:44px}
+#gDate{margin-top:8px}
+.err{color:var(--late);min-height:22px;margin-top:8px;font-size:14.5px}
+
+@media (min-width:900px){
+  #screen{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto 1fr;column-gap:56px;align-items:start}
+  #screen>.month{grid-area:1/1}
+  #screen>.rows{grid-area:1/2/span 2}
+  #screen>.rows>.row:first-child{border-top:none}
+  #screen>.doors{grid-area:2/1;margin-top:18px}
+  .big{font-size:46px}
+  #bar{inset-inline:auto max(14px,calc(50vw - 546px));bottom:14px;background:none;border:0;padding:0}
+}
+
+/* The "?" help inside a staff screen (SCR-26): one look on every screen, the shop's colours (G_LOOK: page #0f1a20, card #16262e, teal).
+   Every rule is scoped to .help-open, .help-q or #help, so a screen's own styles stay as they are. Touch targets 44 px; text contrast AA. */
+.help-open,.help-q{box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;width:44px;height:44px;
+  padding:0;margin:0;border-radius:50%;border:1px solid #6b8793;background:#16262e;color:#e8eef1;font:700 19px/1 -apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif;cursor:pointer}
+.help-open:focus-visible,.help-q:focus-visible{outline:2px solid #5aa3c2;outline-offset:2px}
+.help-at{display:flex;justify-content:flex-end;margin:10px 0 2px}
+#help{box-sizing:border-box;border:1px solid #2a4450;border-radius:14px;background:#16262e;color:#e8eef1;padding:0;margin:auto;
+  width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;
+  font:400 17px/1.55 -apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif;text-align:right;direction:rtl}
+#help::backdrop{background:#000b}
+#help .help-in{padding:0 16px 18px}
+#help .help-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;background:#16262e;border-bottom:1px solid #2a4450;padding:10px 0;margin-bottom:6px}
+#help .help-head h2{flex:1;margin:0;font-size:19px;font-weight:700;color:#e8eef1}
+#help .help-head button{box-sizing:border-box;min-height:44px;min-width:72px;padding:8px 14px;border-radius:10px;border:1px solid #6b8793;background:transparent;color:#e8eef1;font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;cursor:pointer}
+#help .help-links{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0 8px}
+#help .help-links a,#help a{color:#7cc4e2}
+#help .help-links a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+#help section{border-top:1px solid #2a4450;padding:10px 0 4px;outline:none}
+#help section:focus-visible{outline:2px solid #5aa3c2;outline-offset:2px}
+#help h3{margin:0 0 4px;font-size:17px;font-weight:700;color:#ffd479}
+#help ol,#help ul{margin:4px 0 6px;padding-inline-start:24px}
+#help li{margin:5px 0}
+#help p{margin:6px 0}
+#help .help-dim{color:#a9bcc5;font-size:15px}
+#help b{color:#fff}
+@media print{.help-open,.help-q,.help-at,#help{display:none !important}}
+
+/* ---- the numbers screen ---- */
+#top>div{flex-wrap:nowrap}
+#when a{font-size:13.5px}
+.box{border-top:1px solid var(--line);padding:14px 0 16px}
+.box:first-child{border-top:none}
+.bh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.bh h2{flex:1;font-size:17px;font-weight:700;color:var(--ink)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.seg button{flex:1 1 0;min-width:84px;padding-inline:4px}
+.seg button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:700}
+.box p{margin:8px 0}
+.parts,.who{list-style:none;margin:8px 0;padding:0}
+.parts li{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 7em;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--thin)}
+.parts li:first-child{border-top:none}
+.parts .nm{min-width:0}
+.parts .bar{margin:0;height:8px}
+.parts .val{font-variant-numeric:tabular-nums;white-space:nowrap}
+.parts small{color:var(--dim);font-size:13px}
+.who li{padding:8px 0;border-top:1px solid var(--thin)}
+.who li:first-child{border-top:none}
+tfoot th,tfoot td{font-weight:700;border-top:1px solid var(--line)}
+tr.now th,tr.now td{background:#10303a}
+details.sub{margin-top:6px}
+.sub>.who,.sub>p{margin-inline-start:0}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+@media (min-width:900px){
+  #screen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:56px;align-items:start}
+  #screen>.box{border-top:none}
+  /* one box alone: the whole width, the purposes beside the weeks */
+  #screen>.box:only-child{grid-column:1/-1}
+  .box:only-child .seg{max-width:520px}
+  .box:only-child .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:56px;align-items:start}
+}

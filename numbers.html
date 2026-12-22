@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#16262e">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>FREAK מספרים</title>
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./numbers.css">
+</head>
+<body>
+<header id="top"><div>
+  <h1>מספרים</h1>
+  <span id="when"><a href="./manage.html">חזרה למסך הניהול</a></span>
+  <button id="refresh" type="button">לרענן</button>
+  <button type="button" class="help-open" data-help="" aria-label="עזרה: איך עובד המסך">?</button>
+</div></header>
+<main>
+  <div id="msg" role="status" hidden></div>
+  <div id="screen"></div>
+</main>
+
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">איך עובד מסך המספרים</h2><button type="button" data-help-close>לסגור</button></div>
+  <p class="help-links"><a href="./numbers-quickstart.html">הדף המהיר</a><a href="./numbers-guide.html">המדריך המלא</a></p>
+  <section id="help-start" tabindex="-1"><h3>כניסה ועדכון</h3><ol>
+    <li>נכנסים פעם אחת ל-FREAK צוות עם חשבון הגוגל. אחר כך פותחים את מסך המספרים.</li>
+    <li>נכנסים פעם אחת לסידור באותו טלפון. בלי זה אין שעות במסך.</li>
+    <li>המסך מתעדכן לבד כל חמש דקות. "לרענן" מביא הכול עכשיו.</li>
+    <li>מתחת לשעות כתוב מאיפה הן ומתי הן נקראו.</li>
+    <li>מקור שלא ענה מסומן באדום. אף פעם לא מופיע שם אפס במקום תשובה שלא הגיעה.</li>
+  </ol></section>
+  <section id="help-hours" tabindex="-1"><h3>שעות לפי מטרה</h3><ol>
+    <li>בוחרים "השבוע", "החודש" או "החודש הקודם".</li>
+    <li>לכל מטרה רואים את השעות ואת החלק שלה מכל השעות. מטרה בלי שעות לא מופיעה.</li>
+    <li>הטבלה מראה את השבועות של החודש. שבוע שנחתך בקצה החודש מראה רק את הימים של החודש.</li>
+    <li>"לפי עובד" פותח שמות פרטיים עם שעות. אין שם שכר. השבוע לא מופיע שם, רק חודש. את החודש הקודם רואים שם רק בתחילת החודש.</li>
+    <li>"בקופה נרשמו … שעות, בשעון …" מופיע כשהקופה נקראה. אם היא לא נקראה כתוב את זה.</li>
+    <li>אישור שעות ותיקונים נעשים בסידור. הקישור למטה פותח אותו.</li>
+  </ol></section>
+  <p class="help-dim">המסך לא מראה שכר, לא מאשר שעות ולא שולח הודעות. ה-? ליד הכותרת פותח את ההסבר על השעות.</p>
+</div></dialog>
+<noscript>המסך צריך JavaScript.</noscript>
+<script src="./numbers-logic.js"></script>
+<script src="./numbers-help.js"></script>
+<script src="./numbers-page.js"></script>
+</body>
+</html>
