@@ -31,12 +31,16 @@
   <textarea id="gText" rows="3" maxlength="120"></textarea>
   <label for="gTo">למי</label>
   <select id="gTo"></select>
-  <label for="gDue">עד מתי</label>
+  <div id="gRepBox"><label for="gRep">כמה פעמים</label>
+  <select id="gRep"><option value="once">פעם אחת</option><option value="day">כל יום</option><option value="week">כל שבוע</option><option value="month">כל חודש</option></select>
+  <select id="gWeek" aria-label="באיזה יום בשבוע" hidden></select>
+  <select id="gMonth" aria-label="באיזה יום בחודש" hidden></select></div>
+  <div id="gDueBox"><label for="gDue">עד מתי</label>
   <select id="gDue"><option value="today">היום</option><option value="tomorrow">מחר</option><option value="date">תאריך אחר</option><option value="none">בלי תאריך</option></select>
-  <input id="gDate" type="date" aria-label="תאריך" hidden>
+  <input id="gDate" type="date" aria-label="תאריך" hidden></div>
   <p class="dim" id="gBy"></p>
   <p class="err" id="gErr" role="alert"></p>
-  <div class="acts"><button type="submit">לשלוח</button><button type="button" class="quiet" data-close>לסגור</button></div>
+  <div class="acts"><button type="submit" id="gSend">לשלוח</button><button type="button" class="quiet" data-close>לסגור</button></div>
 </form></dialog>
 
 <dialog id="targetBox" aria-labelledby="tH"><form id="targetForm" novalidate>
@@ -52,8 +56,8 @@
 <dialog id="askBox" aria-labelledby="aH"><form id="askForm" novalidate>
   <h2 id="aH">לבטל את המשימה?</h2>
   <p id="aText"></p>
-  <p class="dim">היא תיסגר לכולם ויירשם שביטלת אותה.</p>
-  <div class="acts"><button type="submit">לבטל את המשימה</button><button type="button" class="quiet" data-close>להשאיר</button></div>
+  <p class="dim" id="aNote"></p>
+  <div class="acts"><button type="submit" id="aYes"></button><button type="button" class="quiet" data-close>להשאיר</button></div>
 </form></dialog>
 <noscript>המסך צריך JavaScript.</noscript>
 <script src="./manage-logic.js"></script>

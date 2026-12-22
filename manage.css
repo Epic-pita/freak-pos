@@ -76,7 +76,7 @@ dialog::backdrop{background:#000a}
 dialog h2{font-size:18px}
 label{display:block;font-size:14px;color:var(--dim);margin:12px 0 4px}
 input,select,textarea{font-family:inherit;font-size:16px;line-height:1.4;color:var(--ink);background:var(--surface2);border:1px solid #6b8793;border-radius:10px;padding:10px;width:100%;min-height:44px}
-#gDate{margin-top:8px}
+#gDate,#gWeek,#gMonth{margin-top:8px}
 .err{color:var(--late);min-height:22px;margin-top:8px;font-size:14.5px}
 
 @media (min-width:900px){

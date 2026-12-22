@@ -1,4 +1,4 @@
-/* FREAK management: the page around manage-logic.js (mp0.2, 22/12/2026). It asks, keeps and sends; every word of the screen is made in the logic file.
+/* FREAK management: the page around manage-logic.js (mp0.3, 23/12/2026). It asks, keeps and sends; every word of the screen is made in the logic file.
  * Ways in, as the control board's page: the personal code this browser already holds, or the session of FREAK צוות (a fresh five-minute pass for every
  * request, in the body of a POST, then forgotten). Tasks, names and calendars come from the schedule's web app with the schedule key this browser
  * already keeps (same site; read here, never written, logged or put in an address).
@@ -14,8 +14,8 @@
   var KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', SCHED_KEY = 'freak_schedule_key', VIEW = TEST ? 'freak_manage_view_t' : 'freak_manage_view', OUT = 'freak_manage_out', UNDONE = 'freak_manage_undone';
   var MIN = 60000, REFRESH = 5 * MIN, BOARD_MS = 15 * MIN, WEEK_MS = 30 * MIN, HOLD = 5000;
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg');
-  var S = { now: Date.now(), today: '', srv: null, srvErr: '', tasks: null, board: null, weeks: {}, weekErr: '', me: null, clock: null, schedKey: false, outbox: [], pending: {}, kept: {}, rows: null, ui: { open: {} } };
-  var busy = {}, again = {}, fixing = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false;
+  var S = { now: Date.now(), today: '', srv: null, srvErr: '', tasks: null, board: null, weeks: {}, weekErr: '', me: null, who: null, clock: null, schedKey: false, outbox: [], pending: {}, kept: {}, rows: null, ui: { open: {} } };
+  var busy = {}, again = {}, fixing = '', repTap = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false;
 
   // ---------- this browser's storage ----------
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -26,13 +26,13 @@
   function schedKey() { var k = get(SCHED_KEY); return /^[0-9a-fA-F]{32}$/.test(k) ? k : ''; }
   function meTag() { return L.tag(appSid() || get(KEY)); }
   function saveView() {
-    if (S.srv && meTag()) put(VIEW, JSON.stringify({ v: 1, who: meTag(), sched: L.tag(schedKey()), srv: S.srv, tasks: S.tasks, board: S.board, weeks: S.weeks }));
+    if (S.srv && meTag()) put(VIEW, JSON.stringify({ v: 1, who: meTag(), sched: L.tag(schedKey()), srv: S.srv, tasks: S.tasks, board: S.board, weeks: S.weeks, me: S.who }));
   }
   function loadView() {
     var o = json(VIEW);
     if (!o || o.v !== 1 || !o.who || o.who !== meTag()) return;
     S.srv = o.srv || null;
-    if (o.sched && o.sched === L.tag(schedKey())) { S.tasks = o.tasks || null; S.board = o.board || null; S.weeks = o.weeks || {}; }
+    if (o.sched && o.sched === L.tag(schedKey())) { S.tasks = o.tasks || null; S.board = o.board || null; S.weeks = o.weeks || {}; S.who = o.me || null; }
   }
 
   // ---------- drawing ----------
@@ -42,7 +42,7 @@
     drawLater = false;
     S.now = Date.now(); S.today = L.wall(S.now).iso; S.schedKey = !!schedKey(); S.pending = {};
     S.outbox.forEach(function (o) { if (o.action === 'taskSet') S.pending[o.params.taskId] = { tapId: o.tapId, word: o.params.state, wait: o.wait, refused: o.refused, undo: !!o.hold && !o.sent && o.hold > S.now }; });
-    S.rows = S.tasks && S.tasks.data ? L.arrange(S.ui.open.tasks ? S.rows : null, S.tasks.data) : null;
+    S.rows = S.tasks && S.tasks.data ? L.arrange(S.ui.open.tasks ? S.rows : null, S.tasks.data, S.who && S.who.id) : null;
     var y = window.scrollY, was = anchor(), f = document.activeElement, act = f && host.contains(f) ? f.closest('[data-act],summary') : null, sel = '';
     if (act) sel = act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + act.dataset.id + '"]' : '') : '[data-row="' + act.parentNode.dataset.row + '"]>summary';
     try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא הצליח להצטייר. לרענן את הדף.'); return; }
@@ -67,7 +67,7 @@
     clearTimeout(say.t); if (text && !link) say.t = setTimeout(function () { msg.hidden = true; }, 7000);
   }
   function shut(text) {                             // no right, or not signed in: nothing of the shop stays on the screen or on the phone
-    closed = true; put(VIEW, null); S.srv = S.tasks = S.board = S.me = null; S.weeks = {};
+    closed = true; put(VIEW, null); S.srv = S.tasks = S.board = S.me = S.who = null; S.weeks = {};
     host.textContent = ''; $('give').hidden = $('refresh').hidden = true; $('when').textContent = ''; say(text, IN);
   }
 
@@ -146,10 +146,21 @@
     }
   }
   function slim(j) { return { people: j.people || [], nextShift: j.nextShift || '', openerNext: j.openerNext || '', today: j.today, name: (j.me && j.me.name) || '', tasks: { given: (j.tasks && j.tasks.given) || [] } }; }
+  /** who I am in the schedule and the first names by staff code: for "מחכות לך" and for whom a repeating task is. Kept with the view, read again once a day. */
+  function known(m, id) {
+    var by = {}, names = {};
+    m.people.forEach(function (p) { var f = p.name.split(' ')[0]; by[f] = (by[f] || 0) + 1; });
+    m.people.forEach(function (p) { var f = p.name.split(' ')[0]; names[p.id] = by[f] > 1 ? p.name : f; });
+    S.who = { id: id, names: names, at: Date.now() };
+  }
+  function loadWho() {
+    if (closed || (S.who && Date.now() - S.who.at < 86400000)) return;
+    once('who', function () { return sched('tasksMe').then(function (j) { if (j && j.success && j.me) { known(slim(j), j.me.id); saveView(); } }); });
+  }
   function loadMe() {
     S.meLoading = true; draw();
     return once('meRead', function () {
-      return sched('tasksMe').then(function (j) { if (j && j.success) S.me = slim(j); else say('המשימות שנתת לא נקראו. לנסות שוב.'); }, function () { say(down('הסידור') + '. לנסות שוב.'); }).then(function () { S.meLoading = false; });
+      return sched('tasksMe').then(function (j) { if (j && j.success) { S.me = slim(j); if (j.me) known(S.me, j.me.id); } else say('המשימות שנתת לא נקראו. לנסות שוב.'); }, function () { say(down('הסידור') + '. לנסות שוב.'); }).then(function () { S.meLoading = false; });
     });
   }
   function loadClock() {
@@ -167,7 +178,7 @@
     if (closed) return;
     loadServer();
     if (!schedKey()) return;
-    fromSchedule('tasks', 'mgrTasks');
+    fromSchedule('tasks', 'mgrTasks').then(loadWho);
     if (force || !S.board || S.board.err || Date.now() - S.board.at > BOARD_MS || L.wall(S.board.at).iso !== L.wall(Date.now()).iso) fromSchedule('board', 'weekBoard', { view: 'staff' });
     loadWeeks(2);
   }
@@ -245,17 +256,25 @@
   // ---------- the two forms ----------
   function opt(sel, v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
   function people(to) {
-    var sel = $('gTo'), by = {}; sel.textContent = ''; sel.disabled = !S.me;
+    var sel = $('gTo'), k; sel.textContent = ''; sel.disabled = !S.me;
     if (!S.me) { opt(sel, '', 'הרשימה נטענת…'); return; }
     opt(sel, '', 'לבחור');
-    opt(sel, 'next', 'המשמרת הבאה' + (S.me.nextShift ? ' (' + S.me.nextShift + ')' : '')); opt(sel, 'opener', 'מי שפותח' + (S.me.openerNext ? ' (' + S.me.openerNext + ')' : ''));
-    S.me.people.forEach(function (p) { var f = p.name.split(' ')[0]; by[f] = (by[f] || 0) + 1; });
-    S.me.people.forEach(function (p) { var f = p.name.split(' ')[0]; opt(sel, p.id, by[f] > 1 ? p.name : f); });
+    if ($('gRep').value !== 'once') for (k in L.REP_TO) opt(sel, k, L.REP_TO[k]);
+    else { opt(sel, 'next', 'המשמרת הבאה' + (S.me.nextShift ? ' (' + S.me.nextShift + ')' : '')); opt(sel, 'opener', 'מי שפותח' + (S.me.openerNext ? ' (' + S.me.openerNext + ')' : '')); }
+    S.me.people.forEach(function (p) { opt(sel, p.id, (S.who && S.who.names[p.id]) || p.name); });
     if (to) sel.value = to;
+    if (sel.selectedIndex < 0) sel.value = '';
   }
-  function giveOpen(from) {
-    var to = from && from.params.to;
-    fixing = from ? from.tapId : ''; $('gErr').textContent = ''; $('gText').value = from ? from.params.text : ''; $('gDue').value = 'today'; $('gDate').hidden = true;
+  /** the form by how often: once has a due day, a repeating one has its day of the week or of the month */
+  function repShow() {
+    var r = $('gRep').value; $('gDueBox').hidden = r !== 'once'; $('gWeek').hidden = r !== 'week'; $('gMonth').hidden = r !== 'month'; $('gBy').hidden = r !== 'once';
+    $('gH').textContent = r === 'once' ? 'לתת משימה' : 'משימה קבועה'; $('gSend').textContent = r === 'once' ? 'לשלוח' : 'לשמור';
+  }
+  /** idea = a line of L.IDEAS, or true for an empty repeating task */
+  function giveOpen(from, idea) {
+    var to = from && from.params.to, can = !from && S.srv && S.srv.repeat && S.srv.repeat.list;
+    repTap = tapId().slice(0, 18); $('gSend').disabled = false; $('gRepBox').hidden = !can; $('gRep').value = can && idea ? idea[1] || 'week' : 'once'; $('gWeek').value = '0'; $('gMonth').value = '1'; repShow();
+    fixing = from ? from.tapId : ''; $('gErr').textContent = ''; $('gText').value = from ? from.params.text : (idea && idea[0]) || ''; $('gDue').value = 'today'; $('gDate').hidden = true;
     var by = function () { $('gBy').textContent = S.me && S.me.name ? 'תירשם על שם ' + S.me.name.split(' ')[0] + ', לפי הכניסה לסידור בטלפון הזה.' : ''; };
     people(to); by(); $('giveBox').showModal(); $('gText').focus();
     if (!S.me) loadMe().then(function () { people(to); by(); if (!S.me) $('gErr').textContent = 'רשימת העובדים לא נטענה. לסגור ולנסות שוב.'; });
@@ -263,12 +282,28 @@
   function giveSend(e) {
     e.preventDefault();
     if (!$('giveBox').open) return;                  // the second tap of a double tap
-    var text = $('gText').value.replace(/\s+/g, ' ').trim(), to = $('gTo').value, due = $('gDue').value, today = (S.me && S.me.today) || S.today;
-    var bad = text.length < 2 ? 'לכתוב מה המשימה.' : !to ? 'לבחור למי.' : due === 'date' && !$('gDate').value ? 'לבחור תאריך.' : '';
+    var text = $('gText').value.replace(/\s+/g, ' ').trim(), to = $('gTo').value, rep = $('gRep').value, due = $('gDue').value, today = (S.me && S.me.today) || S.today;
+    var bad = text.length < 2 ? 'לכתוב מה המשימה.' : !to ? 'לבחור למי.' : rep === 'once' && due === 'date' && !$('gDate').value ? 'לבחור תאריך.' : '';
     if (bad) { $('gErr').textContent = bad; return; }
+    if (rep !== 'once') return repSend(text, to, rep);
     if (fixing) drop(fixing);                         // the refused one leaves only when its corrected copy goes
     $('giveBox').close(); S.ui.open.tasks = true;
     press('taskAdd', { text: text, to: to, due: due === 'today' ? today : due === 'tomorrow' ? L.add(today, 1) : due === 'date' ? $('gDate').value : '' });
+  }
+  var REP_ERR = { BAD_TEXT: 'המשימה צריכה להיות בין 2 ל-120 תווים.', PRIVATE_TEXT: 'במשימה אין מקום לטלפון או למייל.', NOT_ALLOWED: 'רק מנהל קובע משימה קבועה.' };
+  /** a repeating task is written by the management server. The press id holds the words too: the same form sent again is one task, a changed form is another. */
+  function repSend(text, to, every) {
+    var day = every === 'week' ? +$('gWeek').value : every === 'month' ? +$('gMonth').value : null, err = $('gErr');
+    $('gSend').disabled = true; err.textContent = 'נשמר…';
+    server({ action: 'repeat.add', text: text, to: to, every: every, day: day, tap: repTap + '-' + L.tag([text, to, every, day].join('|')) }).then(function (j) {
+      $('gSend').disabled = false;
+      if (!j || !j.ok) { err.textContent = (j && REP_ERR[j.error]) || 'המשימה לא נשמרה. לנסות שוב.'; return; }
+      $('giveBox').close(); S.ui.open.tasks = S.ui.open.repeat = true; repHave(j); say('✓ המשימה הקבועה נשמרה');
+    }, function () { $('gSend').disabled = false; err.textContent = down('השרת') + '. אפשר ללחוץ שוב, זה לא יירשם פעמיים.'; });
+  }
+  function repHave(j) { if (S.srv) S.srv = L.merge(S.srv, plus(S.srv, { repeat: j.repeat })); saveView(); draw(); }
+  function repStop(id) {
+    server({ action: 'repeat.stop', id: id }).then(function (j) { if (!j || !j.ok) return say('לא נשמר. לנסות שוב.'); repHave(j); say('✓ המשימה הקבועה הופסקה'); }, function () { say(down('השרת') + '. לנסות שוב.'); });
   }
   function targetOpen() {
     var t = S.srv.month.target, y = S.srv.year, sel = $('tYear'); sel.textContent = ''; opt(sel, y, y); opt(sel, y + 1, y + 1);
@@ -298,6 +333,8 @@
     var a = b.dataset.act, id = b.dataset.id, word = { done: 'בוצע', skip: 'לא צריך', cancel: 'בוטל' }[a];
     if (word && S.pending[id]) return;
     if (a === 'cancel') askCancel(id, b.closest('.t').querySelector('p').textContent);
+    else if (a === 'repStop') askCancel(id, b.closest('.t').querySelector('p').textContent, true);
+    else if (a === 'repNew') giveOpen(null, L.IDEAS[id] || true);
     else if (word) press('taskSet', { taskId: id, state: word }, true);
     else if (a === 'undo') { var u = S.outbox.filter(function (x) { return x.tapId === id; })[0]; if (u && !u.sent && u.hold > Date.now()) { drop(id); put(UNDONE, JSON.stringify(undone().concat(id).slice(-30))); draw(); } }
     else if (a === 'king' || a === 'kingNo') { S.ui.king = a === 'king' ? id : ''; draw(); }
@@ -309,11 +346,18 @@
     else if (a === 'drop') { drop(id); draw(); }
     else if (a === 'fix') { var o = S.outbox.filter(function (x) { return x.tapId === id; })[0]; if (o) giveOpen(o); }
   });
-  function askCancel(id, text) { $('aText').textContent = text; $('askBox').dataset.id = id; $('askBox').showModal(); }
-  $('askForm').addEventListener('submit', function (e) { e.preventDefault(); if (!$('askBox').open) return; $('askBox').close(); press('taskSet', { taskId: $('askBox').dataset.id, state: 'בוטל' }); });
+  function askCancel(id, text, rep) {
+    $('aH').textContent = rep ? 'להפסיק את המשימה הקבועה?' : 'לבטל את המשימה?'; $('aYes').textContent = rep ? 'להפסיק' : 'לבטל את המשימה';
+    $('aNote').textContent = rep ? 'היא לא תיפתח יותר לבד. אם היא פתוחה עכשיו היא נשארת ברשימה.' : 'היא תיסגר לכולם ויירשם שביטלת אותה.';
+    $('aText').textContent = text; $('askBox').dataset.id = id; $('askBox').dataset.rep = rep ? '1' : ''; $('askBox').showModal();
+  }
+  $('askForm').addEventListener('submit', function (e) { e.preventDefault(); if (!$('askBox').open) return; $('askBox').close(); if ($('askBox').dataset.rep) return repStop($('askBox').dataset.id); press('taskSet', { taskId: $('askBox').dataset.id, state: 'בוטל' }); });
   $('give').addEventListener('click', function () { giveOpen(null); });
   $('giveForm').addEventListener('submit', giveSend);
   $('targetForm').addEventListener('submit', targetSend);
+  L.LET.slice(0, 6).forEach(function (x, i) { opt($('gWeek'), i, 'ביום ' + x); });
+  for (var md = 1; md <= 31; md++) opt($('gMonth'), md, md === 31 ? 'ביום האחרון של החודש' : 'ב-' + md + ' לחודש');
+  $('gRep').addEventListener('change', function () { var to = $('gTo').value; repShow(); people(to); });
   $('gDue').addEventListener('change', function () { $('gDate').hidden = this.value !== 'date'; $('gDate').min = S.today; });
   $('refresh').addEventListener('click', function () { S.clock = null; Object.keys(S.weeks).forEach(function (k) { S.weeks[k].at = 0; }); loadAll(true); flush(); draw(); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
