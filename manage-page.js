@@ -11,11 +11,11 @@
   var APP_API = G + (TEST ? 'AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw' : 'AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA') + '/exec';
   var SCHED_API = G + 'AKfycbyBpSBlk-Z8R3cU4g9ADhW1JxRz0RG1c6CqEiOBTVD0_Ud27UWEE3s9tEoDpmeFMJznuw/exec';
   var APP_PAGE = 'https://epic-pita.github.io/freak-app/' + (TEST ? 't1/' : ''), IN = [APP_PAGE, 'ל-FREAK צוות'];
-  var KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', SCHED_KEY = 'freak_schedule_key', VIEW = TEST ? 'freak_manage_view_t' : 'freak_manage_view', OUT = 'freak_manage_out';
+  var KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', SCHED_KEY = 'freak_schedule_key', VIEW = TEST ? 'freak_manage_view_t' : 'freak_manage_view', OUT = 'freak_manage_out', UNDONE = 'freak_manage_undone';
   var MIN = 60000, REFRESH = 5 * MIN, BOARD_MS = 15 * MIN, WEEK_MS = 30 * MIN, HOLD = 5000;
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg');
   var S = { now: Date.now(), today: '', srv: null, srvErr: '', tasks: null, board: null, weeks: {}, weekErr: '', me: null, clock: null, schedKey: false, outbox: [], pending: {}, kept: {}, rows: null, ui: { open: {} } };
-  var busy = {}, again = {}, fixing = '', opened = false, keyRefused = false, sending = false, closed = false;
+  var busy = {}, again = {}, fixing = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false;
 
   // ---------- this browser's storage ----------
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -38,8 +38,10 @@
   // ---------- drawing ----------
   function draw() {
     if (closed) return;
+    if (downT) { drawLater = true; return; }          // a button is being pressed: a redraw now would replace it and the browser would drop the click
+    drawLater = false;
     S.now = Date.now(); S.today = L.wall(S.now).iso; S.schedKey = !!schedKey(); S.pending = {};
-    S.outbox.forEach(function (o) { if (o.action === 'taskSet') S.pending[o.params.taskId] = { tapId: o.tapId, word: o.params.state, wait: o.wait, refused: o.refused, undo: !!o.hold && !o.sent }; });
+    S.outbox.forEach(function (o) { if (o.action === 'taskSet') S.pending[o.params.taskId] = { tapId: o.tapId, word: o.params.state, wait: o.wait, refused: o.refused, undo: !!o.hold && !o.sent && o.hold > S.now }; });
     S.rows = S.tasks && S.tasks.data ? L.arrange(S.ui.open.tasks ? S.rows : null, S.tasks.data) : null;
     var y = window.scrollY, was = anchor(), f = document.activeElement, act = f && host.contains(f) ? f.closest('[data-act],summary') : null, sel = '';
     if (act) sel = act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + act.dataset.id + '"]' : '') : '[data-row="' + act.parentNode.dataset.row + '"]>summary';
@@ -70,13 +72,13 @@
   }
 
   // ---------- asking ----------
-  function send(url, body, ms) {
+  function send(url, body, ms, keep) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, ms);
-    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: c.signal }).then(function (r) { return r.json(); })
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: c.signal, keepalive: !!keep }).then(function (r) { return r.json(); })
       .then(function (j) { clearTimeout(t); return j; }, function (e) { clearTimeout(t); throw e; });
   }
   /** Google sometimes hands a POST over as a bare GET (the server never saw the body): the same request again, a few times */
-  function ask(url, body, ms, n) { return send(url, body, ms).then(function (j) { return j && (j.error === 'GET_NOT_POST' || j.code === 'GET_NOT_POST') && (n || 0) < 3 ? ask(url, body, ms, (n || 0) + 1) : j; }); }
+  function ask(url, body, ms, n, keep) { return send(url, body, ms, keep).then(function (j) { return j && (j.error === 'GET_NOT_POST' || j.code === 'GET_NOT_POST') && (n || 0) < 3 ? ask(url, body, ms, (n || 0) + 1, keep) : j; }); }
   function plus(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b || {}) o[k] = b[k]; return o; }
   /** one request to the management server by whichever way in this browser has */
   function server(body) {
@@ -92,7 +94,7 @@
       return { ok: false, error: c === 'signed_out' || c === 'not_active' ? 'SIGNED_OUT' : c === 'not_allowed' ? 'NOT_ALLOWED' : 'NO_APP' };
     });
   }
-  function sched(action, body) { return ask(SCHED_API, plus(body, { action: action, k: schedKey() }), 90000); }
+  function sched(action, body, keep) { return ask(SCHED_API, plus(body, { action: action, k: schedKey() }), 90000, 0, keep); }
   function once(name, f) {                          // one request of a kind at a time
     if (busy[name] || closed) return Promise.resolve();
     busy[name] = true; again[name] = null;
@@ -174,31 +176,60 @@
   function outTag() { return L.tag(schedKey()); }
   function outRead() { var o = json(OUT); return o && Array.isArray(o.items) ? o.items : []; }
   /** this person's presses from the phone; another person's stay there until that person is back */
-  function outLoad() { S.outbox = outRead().filter(function (i) { return i && i.who === outTag(); }); S.outbox.forEach(function (i) { if (!i.refused) i.wait = true; }); }
-  function outSave() { var all = outRead().filter(function (i) { return i && i.who !== outTag(); }).concat(S.outbox); return put(OUT, all.length ? JSON.stringify({ items: all }) : null); }
+  function outLoad() { S.outbox = outRead().filter(function (i) { return i && i.who === outTag(); }); S.outbox.forEach(function (i) { held[i.tapId] = true; if (!i.refused) i.wait = true; }); }
+  /** held: the presses this copy of the page loaded or made. It writes over these only: a press of another open copy, or of another person, stays */
+  function outSave() {
+    S.outbox.forEach(function (o) { held[o.tapId] = true; });
+    var all = outRead().filter(function (i) { return i && !held[i.tapId]; }).concat(S.outbox);
+    return put(OUT, all.length ? JSON.stringify({ items: all }) : null);
+  }
+  /** the tap ids of the last 30 presses that were taken back: only this mark stops another open copy from sending one (a press missing from the storage says nothing) */
+  function undone() { var l = json(UNDONE); return Array.isArray(l) ? l : []; }
   function tapId() { try { return crypto.randomUUID(); } catch (e) { return Date.now() + '-' + String(Math.random()).slice(2, 14); } }
-  /** hold: the press waits HOLD on the phone and can be taken back; a closed task does not open again */
+  /** hold: the press waits HOLD on the phone and can be taken back; a closed task does not open again.
+   * Sent once: at the end of its HOLD (a timer armed for the nearest end, also after the page was opened again), when a press that is not held comes after it
+   * (the order of the presses stays), and the moment the page is hidden or left (leave: the answer may never be read; the tap id makes a repeat one task). */
   function press(action, params, hold) {
     var w = L.wall(Date.now());
+    if (!hold) S.outbox.forEach(function (o) { if (!o.sent) o.hold = 0; });
     S.outbox.push({ who: outTag(), tapId: tapId(), action: action, params: params, deviceAt: w.iso + ' ' + w.hm, hold: hold ? Date.now() + HOLD : 0 });
-    if (hold) setTimeout(flush, HOLD + 20);
+    arm();
     if (!outSave()) say('הטלפון לא שומר נתונים של האתר. לא לסגור את המסך עד שהמשימה נשמרת.');
     draw(); flush();
   }
-  function drop(id) { S.outbox = S.outbox.filter(function (o) { return o.tapId !== id; }); outSave(); }
-  function flush() {
-    var o = S.outbox.filter(function (x) { return !x.refused && !(x.hold > Date.now()); })[0];
-    if (sending || closed || !o || !schedKey()) return;
-    sending = true; o.sent = true; outSave(); draw();
-    sched(o.action, plus(o.params, { tapId: o.tapId, deviceAt: o.deviceAt })).then(function (j) {
-      sending = false;
+  function drop(id) { S.outbox = S.outbox.filter(function (o) { return o.tapId !== id; }); outSave(); arm(); }
+  /** one timer, set for the nearest end of a HOLD */
+  function arm() {
+    clearTimeout(armT); armT = 0;
+    var next = 0; S.outbox.forEach(function (o) { if (!o.sent && o.hold > Date.now() && (!next || o.hold < next)) next = o.hold; });
+    if (next) armT = setTimeout(function () { armT = 0; flush(); draw(); arm(); }, Math.max(next - Date.now(), 0) + 20);
+  }
+  /** the answer to one sent press (keep: the page may be gone before it comes) */
+  function post(o, keep) {
+    if (undone().indexOf(o.tapId) >= 0) { drop(o.tapId); draw(); return Promise.resolve(true); }   // taken back in another open copy of the page
+    flying[o.tapId] = true; o.sent = true; o.wait = false; outSave(); draw();
+    return sched(o.action, plus(o.params, { tapId: o.tapId, deviceAt: o.deviceAt }), keep).then(function (j) {
+      delete flying[o.tapId];
       if (j && j.success) {
         if (o.action === 'taskSet') S.kept[o.params.taskId] = { word: o.params.state, at: Date.now() };
-        drop(o.tapId); S.me = slim(j); say(j.dup || !j.message ? '✓ נשמר' : String(j.message)); draw(); reloadTasks(); flush(); return;
+        drop(o.tapId); S.me = slim(j); say(j.dup || !j.message ? '✓ נשמר' : String(j.message)); draw(); reloadTasks(); return true;
       }
       if (j && !j.retry && typeof j.error === 'string') o.refused = j.error.slice(0, 200); else o.wait = true;   // the schedule's own refusal is said on the line
-      outSave(); draw(); if (o.refused) flush();
-    }, function () { sending = false; o.wait = true; outSave(); draw(); });
+      outSave(); draw(); return !!o.refused;
+    }, function () { delete flying[o.tapId]; o.wait = true; outSave(); draw(); return false; });
+  }
+  function flush() {
+    var o = S.outbox.filter(function (x) { return !x.refused && !flying[x.tapId] && !(x.hold > Date.now()); })[0];
+    if (sending || closed || !o || !schedKey()) return;
+    sending = true;
+    post(o).then(function (more) { sending = false; if (more) flush(); }, function () { sending = false; });
+  }
+  /** the page is hidden or going: every press waiting out its HOLD counts as confirmed and goes now, all together, by a request that outlives the page */
+  function leave() {
+    if (closed || !schedKey()) return;
+    S.outbox.forEach(function (o) { if (!o.sent) o.hold = 0; });
+    S.outbox.filter(function (o) { return !o.refused && !flying[o.tapId] && !o.sent; }).forEach(function (o) { post(o, true); });
+    arm();
   }
 
   // ---------- the two forms ----------
@@ -247,14 +278,18 @@
   }
 
   // ---------- taps ----------
-  host.addEventListener('toggle', function (e) { var r = e.target.dataset && e.target.dataset.row; if (!r || !host.contains(e.target)) return; var had = S.ui.open[r]; S.ui.open[r] = e.target.open; if (r === 'tasks' && had && !e.target.open) { S.kept = {}; draw(); } }, true);
+  /** from the press to the release the screen is not redrawn; what waited is drawn right after the click (3 s at most, if a release never arrives) */
+  function lift() { clearTimeout(downT); downT = 0; setTimeout(function () { if (drawLater && !downT) draw(); }, 0); }
+  host.addEventListener('pointerdown', function (e) { if (e.button) return; clearTimeout(downT); downT = setTimeout(lift, 3000); });
+  ['pointerup', 'pointercancel'].forEach(function (k) { window.addEventListener(k, function () { if (downT) lift(); }); });
+  host.addEventListener('toggle', function (e) { var r = e.target.dataset && e.target.dataset.row; if (!r || !host.contains(e.target)) return; var had = S.ui.open[r]; S.ui.open[r] = e.target.open; if (r === 'tasks' && had && !e.target.open) draw(); }, true);
   host.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, id = b.dataset.id, word = { done: 'בוצע', skip: 'לא צריך', cancel: 'בוטל' }[a];
     if (word && S.pending[id]) return;
     if (a === 'cancel') askCancel(id, b.closest('.t').querySelector('p').textContent);
     else if (word) press('taskSet', { taskId: id, state: word }, true);
-    else if (a === 'undo') { var u = S.outbox.filter(function (x) { return x.tapId === id; })[0]; if (u && !u.sent) { drop(id); draw(); } }
+    else if (a === 'undo') { var u = S.outbox.filter(function (x) { return x.tapId === id; })[0]; if (u && !u.sent && u.hold > Date.now()) { drop(id); put(UNDONE, JSON.stringify(undone().concat(id).slice(-30))); draw(); } }
     else if (a === 'target') targetOpen();
     else if (a === 'mine') loadMe();
     else if (a === 'clock') loadClock();
@@ -271,10 +306,15 @@
   $('refresh').addEventListener('click', function () { S.clock = null; Object.keys(S.weeks).forEach(function (k) { S.weeks[k].at = 0; }); loadAll(true); flush(); draw(); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
 
-  loadView(); outLoad(); draw();
+  loadView(); outLoad(); arm(); draw();
   loadAll(false); flush();
   setInterval(function () { if (!document.hidden) loadAll(false); }, REFRESH);
   setInterval(flush, MIN);
   window.addEventListener('online', function () { loadAll(false); flush(); });
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - ((S.srv && S.srv.at) || 0) > MIN) { loadAll(false); flush(); } });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) return leave();
+    flush(); arm(); if (Date.now() - ((S.srv && S.srv.at) || 0) > MIN) loadAll(false);
+  });
+  window.addEventListener('pagehide', leave);
+  document.addEventListener('freeze', leave);
 })();

@@ -276,7 +276,7 @@
     if (!T) { head = !s.schedKey ? 'צריך ' + schedLink() : s.tasks && s.tasks.err ? late(esc(s.tasks.err)) : WAIT; body = waiting; }
     else {
       var rows = s.rows || arrange(null, T), here = function (r) { return !r.gone && !closedHere(s, r.t.id); }, td = (T.days || []).filter(function (x) { return x.day === T.today; })[0];
-      if (!s.ui.open.tasks) rows = rows.filter(here);
+      if (!s.ui.open.tasks) rows = s.rows = rows.filter(here);      // kept for the next opening: a closed task does not come back as a row
       var lates = rows.filter(function (r) { return r.late; }), rest = rows.filter(function (r) { return !r.late; }), line = function (r) { return taskLine(r.t, s, r); };
       var done = (T.openByPerson || []).reduce(function (a, g) { return a + g.items.filter(function (t) { return closedHere(s, t.id); }).length; }, 0), n = (T.openCount || 0) - done;
       var over = (T.overdue || []).filter(function (t) { return !closedHere(s, t.id); }).length;
