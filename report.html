@@ -392,7 +392,8 @@ async function apiPostRetry(body, onAttempt) {
       // The server answered "no" — final. Except BAD_TOKEN on a write: when Google re-dispatches a
       // stalled POST it can arrive as a bare GET, which our own doGet rejects for the missing
       // token. The page's token is the one that just loaded the report, so this is transport.
-      if (err.reply && err.message !== 'BAD_TOKEN') throw err;
+      // Nor is `crash`: Google failed inside the server, maybe after the write was kept; the same id again is safe.
+      if (err.reply && !err.reply.crash && err.message !== 'BAD_TOKEN') throw err;
       if (i < tries - 1) await sleep(2000);
     }
   }
@@ -415,6 +416,7 @@ function friendly(err) {
   if (m === 'BAD_TOKEN') return 'הדף לא מעודכן. סגור ופתח אותו מחדש';
   if (/^HTTP|BAD_REPLY/.test(m)) return 'השרת של גוגל החזיר תשובה לא תקינה';
   if (m === 'BUSY') return 'השרת עסוק ברישום מכירות. נסה שוב בעוד רגע';
+  if (m === 'REPLACED') return 'אחרי הניסיון הזה נרשמה החזרה אחרת של המכירה, ולכן הוא לא נרשם. רענן את הדף ובדוק מה רשום עכשיו';
   if (m === 'CHANGED') return 'מישהו אחר שינה את אמצעי התשלום בינתיים. רענן את הדף ובדוק מה רשום עכשיו';
   if (m === 'RETURN_INCOMPLETE') return 'ההחזרה הזאת נשמרה חלקית. סגור את החלון, רענן את הדף ורשום אותה מחדש';
   if (m === 'QTY_EXCEEDS') return `אי אפשר להחזיר יותר ממה שנמכר (נשאר להחזיר: ${r.left ?? 0})`;
@@ -767,6 +769,8 @@ function tenderText(s) {
 }
 const returnsOf = s => (report.returns || []).filter(r => r.sale_id === s.id);
 const leftToReturn = s => s.lines.reduce((t, l) => t + l.qty - (l.returned || 0), 0);
+/** What this screen shows of a sale's payment; the server refuses a correction when the sale has moved on since (also there and back). */
+const shownPay = s => ({ cash: s.cash, card: s.card, other: s.other, note: s.note || '', changes: s.tender_changed ? s.tender_changed.count || 0 : 0 });
 
 $('saleSearch').oninput = () => { view.q = $('saleSearch').value.trim().toLowerCase(); showAllSales = false; renderSales(aggregate(view.day)); };
 
@@ -874,6 +878,7 @@ function showFx(mode) {
   if (mode !== 'menu') return;
   const s = fxSale, left = leftToReturn(s);
   $('fxGoReturn').disabled = left <= 0; $('fxGoCancel').disabled = left <= 0;
+  $('fxGoTender').disabled = left <= 0;   // all of it came back: a new kind of payment would not move its refund with it
   const rets = returnsOf(s);
   const h = $('fxHist');
   h.classList.toggle('hide', !rets.length && !s.tender_changed);
@@ -915,7 +920,7 @@ $('tSave').onclick = async () => {
   try {
     await apiPostRetry({ action: 'tender_change', change_id: uuid(), sale_id: fxSale.id, by: $('fxWho').value,
       cash: parseFloat($('tCash').value) || 0, card: parseFloat($('tCard').value) || 0, other: parseFloat($('tOther').value) || 0, note: $('tNote').value.trim(),
-      was: { cash: fxSale.cash, card: fxSale.card, other: fxSale.other, note: fxSale.note || '' } }, saving(btn, 'שומר…'));
+      was: shownPay(fxSale) }, saving(btn, 'שומר…'));
     closeFix(); toast('אמצעי התשלום עודכן');
     load(report.event, view.day, { keep: true });
   } catch (err) { if (err.unsure) unsure(err); else { toast('לא נשמר: ' + friendly(err), 4000); btn.disabled = false; } }
@@ -1023,7 +1028,8 @@ $('rSave').onclick = async () => {
     await apiPostRetry({ action: 'return', return_id: rId, sale_id: s.id, by: $('fxWho').value,
       reason: fxMode === 'cancel' ? 'ביטול מכירה' : 'החזרה מלקוח', returned_at: at, back_to_stock: fxMode === 'cancel' ? true : rBack,
       lines: s.lines.filter(l => (rQty[l.line_no] || 0) > 0).map(l => ({ line_no: l.line_no, qty: rQty[l.line_no] })),
-      refund: { cash: parseFloat($('rCash').value) || 0, card: parseFloat($('rCard').value) || 0, other: parseFloat($('rOther').value) || 0, note: $('rNote').value.trim() } }, saving(btn, 'שומר…'));
+      refund: { cash: parseFloat($('rCash').value) || 0, card: parseFloat($('rCard').value) || 0, other: parseFloat($('rOther').value) || 0, note: $('rNote').value.trim() },
+      was: shownPay(s) }, saving(btn, 'שומר…'));
     const wasCancel = fxMode === 'cancel';
     closeFix(); toast(wasCancel ? 'המכירה בוטלה' : 'ההחזרה נרשמה');
     load(report.event, view.day, { keep: true });
