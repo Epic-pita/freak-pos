@@ -20,7 +20,7 @@ The till the shop takes to conventions. Three parts, one workbook.
 |---|---|---|
 | `קטלוג פריטים` | the morning job, every day | `קוד פריט · ברקוד · שם פריט · קטגוריה ראשית · מחיר לצרכן` — read **by header name**, so column order does not matter. One row per barcode (an item with two barcodes appears twice). |
 | `עובדים` | by hand | `שם · פעיל · הערות`. `פעיל = לא` hides a name from the till. Seeded once from the ERP's active floor staff + names already used at the stall. |
-| `אירועים` | by hand, before the event | `שם אירוע · התחלה · סיום · מקום · פעיל · הערות`. The till offers events from 3 days before `התחלה` to the day after `סיום`; when none is current it offers the upcoming ones. `פעיל = לא` hides an event. |
+| `אירועים` | by hand, before the event | `שם אירוע · התחלה · סיום · מקום · פעיל · הערות`. The till offers events from 3 days before `התחלה` to the day after `סיום`; when none is current it offers the upcoming ones. `פעיל = לא` hides an event. לא משנים שם של אירוע שכבר יש בו מכירות. מוסיפים בלשונית "אירועים" שורה עם השם החדש ומסמנים את הישן כלא פעיל. |
 | `Sales`, `Sale_Lines` | the till | **Column order is a contract** — the inventory sheet (`FREAK_Inventory_Live`) reads both tabs by position every hour. Never reorder. |
 | `תיקוני_כספיט` | the report page | one row per item ticked as keyed into Caspit: `event · item_key · item_id · barcode · name · qty · done_by · done_at`. Unticking deletes the row. |
 | `Returns`, `Return_Lines` | the report page | one return or cancellation per row, linked to its sale by `sale_id`; `cancelled_at` marks one that was undone. Never edited by hand. |
