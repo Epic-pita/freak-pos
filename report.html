@@ -247,6 +247,7 @@
       <button class="btn wide" id="fxGoReturn">החזרת מוצר</button>
       <div style="height:10px"></div>
       <button class="btn ghost wide" id="fxGoCancel">המכירה הוקלדה בטעות או פעמיים · ביטול</button>
+      <p class="muted hide" id="fxVoidNote">כל המכירה הוחזרה. כדי לשנות אמצעי תשלום מבטלים קודם את ההחזרה.</p>
       <div class="hist hide" id="fxHist"></div>
     </div>
 
@@ -383,7 +384,7 @@ async function apiPost(body) {
  */
 async function apiPostRetry(body, onAttempt) {
   const tries = 3;
-  let lastErr;
+  let lastErr, silent = false;
   for (let i = 0; i < tries; i++) {
     if (onAttempt) onAttempt(i + 1, tries);
     try { return await apiPost(body); }
@@ -393,7 +394,9 @@ async function apiPostRetry(body, onAttempt) {
       // stalled POST it can arrive as a bare GET, which our own doGet rejects for the missing
       // token. The page's token is the one that just loaded the report, so this is transport.
       // Nor is `crash`: Google failed inside the server, maybe after the write was kept; the same id again is safe.
-      if (err.reply && !err.reply.crash && err.message !== 'BAD_TOKEN') throw err;
+      // And BUSY after a try we never heard back from: that try may have saved it, so the same id goes again.
+      if (err.reply && !err.reply.crash && err.message !== 'BAD_TOKEN' && !(silent && err.message === 'BUSY')) throw err;
+      silent = true;
       if (i < tries - 1) await sleep(2000);
     }
   }
@@ -403,9 +406,19 @@ async function apiPostRetry(body, onAttempt) {
 const saving = (btn, label) => (i, n) => { btn.textContent = i > 1 ? `גוגל איטי, מנסה שוב (${i} מתוך ${n})…` : label; };
 /** After a write we never got an answer to: say so, and reload so the screen shows what the sheet really holds. */
 function unsure(err) {
-  toast(`לא התקבלה תשובה (${friendly(err)}). מרענן כדי לבדוק אם זה נשמר.`, 6000);
+  toast(err.reply && err.reply.crash ? 'גוגל נכשל בשמירה שלוש פעמים. הדף מתרענן כדי לבדוק אם זה נשמר בכל זאת.'
+    : `לא התקבלה תשובה (${friendly(err)}). מרענן כדי לבדוק אם זה נשמר.`, 6000);
   closeFix();
   load(report.event, view.day, { keep: true });
+}
+
+/** CHANGED or REPLACED: the sale moved on meanwhile and this form is old. It closes and the screen reloads, as after no answer. */
+function stale(err) {
+  if (err.message !== 'CHANGED' && !(err.reply && err.reply.code === 'REPLACED')) return false;
+  toast(friendly(err), 6000);
+  closeFix();
+  load(report.event, view.day, { keep: true });
+  return true;
 }
 
 function friendly(err) {
@@ -416,8 +429,9 @@ function friendly(err) {
   if (m === 'BAD_TOKEN') return 'הדף לא מעודכן. סגור ופתח אותו מחדש';
   if (/^HTTP|BAD_REPLY/.test(m)) return 'השרת של גוגל החזיר תשובה לא תקינה';
   if (m === 'BUSY') return 'השרת עסוק ברישום מכירות. נסה שוב בעוד רגע';
-  if (m === 'REPLACED') return 'אחרי הניסיון הזה נרשמה החזרה אחרת של המכירה, ולכן הוא לא נרשם. רענן את הדף ובדוק מה רשום עכשיו';
-  if (m === 'CHANGED') return 'מישהו אחר שינה את אמצעי התשלום בינתיים. רענן את הדף ובדוק מה רשום עכשיו';
+  if (r.code === 'REPLACED') return 'בינתיים נרשמה החזרה אחרת של המכירה ולכן ההחזרה הזאת לא נרשמה. הדף מתרענן, בדוק מה רשום עכשיו.';
+  if (m === 'CHANGED') return 'אמצעי התשלום או ההחזרות של המכירה השתנו בינתיים ולכן זה לא נשמר. הדף מתרענן, בדוק מה רשום עכשיו.';
+  if (r.crash) return 'גוגל נכשל בשמירה';
   if (m === 'RETURN_INCOMPLETE') return 'ההחזרה הזאת נשמרה חלקית. סגור את החלון, רענן את הדף ורשום אותה מחדש';
   if (m === 'QTY_EXCEEDS') return `אי אפשר להחזיר יותר ממה שנמכר (נשאר להחזיר: ${r.left ?? 0})`;
   if (m === 'REFUND_MISMATCH') return `סכום ההחזר חייב להיות ${money(r.total)}`;
@@ -505,8 +519,9 @@ function applyReport(rep, day, keep) {
   }
 }
 
+let loadAgain = null;              // a refresh asked for while one ran: it runs when that one ends (it may have read before a write)
 async function load(eventName, day, opts) {
-  if (loading) return;
+  if (loading) { loadAgain = [eventName, day, opts]; return; }
   loading = true; clearTimeout(retryTimer);
   const keep = !!(opts && opts.keep) && !!report;
   const onScreen = !!report && !$('rep').classList.contains('hide') && (!eventName || eventName === report.event);
@@ -545,6 +560,7 @@ async function load(eventName, day, opts) {
     }
   } finally {
     loading = false; $('reload').disabled = false;
+    if (loadAgain) { const a = loadAgain; loadAgain = null; load(a[0], a[1], a[2]); }
   }
 }
 
@@ -770,7 +786,7 @@ function tenderText(s) {
 const returnsOf = s => (report.returns || []).filter(r => r.sale_id === s.id);
 const leftToReturn = s => s.lines.reduce((t, l) => t + l.qty - (l.returned || 0), 0);
 /** What this screen shows of a sale's payment; the server refuses a correction when the sale has moved on since (also there and back). */
-const shownPay = s => ({ cash: s.cash, card: s.card, other: s.other, note: s.note || '', changes: s.tender_changed ? s.tender_changed.count || 0 : 0 });
+const shownPay = s => ({ cash: s.cash, card: s.card, other: s.other, note: s.note || '', changes: s.tender_changed ? s.tender_changed.count || 0 : 0, returns: returnsOf(s).length });
 
 $('saleSearch').oninput = () => { view.q = $('saleSearch').value.trim().toLowerCase(); showAllSales = false; renderSales(aggregate(view.day)); };
 
@@ -878,7 +894,8 @@ function showFx(mode) {
   if (mode !== 'menu') return;
   const s = fxSale, left = leftToReturn(s);
   $('fxGoReturn').disabled = left <= 0; $('fxGoCancel').disabled = left <= 0;
-  $('fxGoTender').disabled = left <= 0;   // all of it came back: a new kind of payment would not move its refund with it
+  $('fxGoTender').disabled = !!s.void;   // all of it came back: a new kind of payment would not move its refund with it
+  $('fxVoidNote').classList.toggle('hide', !s.void);
   const rets = returnsOf(s);
   const h = $('fxHist');
   h.classList.toggle('hide', !rets.length && !s.tender_changed);
@@ -923,7 +940,7 @@ $('tSave').onclick = async () => {
       was: shownPay(fxSale) }, saving(btn, 'שומר…'));
     closeFix(); toast('אמצעי התשלום עודכן');
     load(report.event, view.day, { keep: true });
-  } catch (err) { if (err.unsure) unsure(err); else { toast('לא נשמר: ' + friendly(err), 4000); btn.disabled = false; } }
+  } catch (err) { if (err.unsure) unsure(err); else if (!stale(err)) { toast('לא נשמר: ' + friendly(err), 4000); btn.disabled = false; } }
   finally { btn.textContent = 'שמור את השינוי'; }
 };
 
@@ -1033,7 +1050,7 @@ $('rSave').onclick = async () => {
     const wasCancel = fxMode === 'cancel';
     closeFix(); toast(wasCancel ? 'המכירה בוטלה' : 'ההחזרה נרשמה');
     load(report.event, view.day, { keep: true });
-  } catch (err) { if (err.unsure) unsure(err); else { toast('לא נשמר: ' + friendly(err), 4000); recalcReturn(); } }
+  } catch (err) { if (err.unsure) unsure(err); else if (!stale(err)) { toast('לא נשמר: ' + friendly(err), 4000); recalcReturn(); } }
 };
 
 async function undoReturn(id, btn) {
