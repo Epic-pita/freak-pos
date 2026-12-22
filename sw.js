@@ -32,7 +32,7 @@
  * only this worker's own old caches (freak-pos-v<n>): the schedule and every
  * other app on epic-pita.github.io share the same Cache Storage.
  */
-const CACHE = 'freak-pos-v14';
+const CACHE = 'freak-pos-v15';
 
 const SHELL = [
   './',
@@ -43,7 +43,13 @@ const SHELL = [
   './html5-qrcode.min.js',
   './manifest.webmanifest',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  // the managers' numbers screen (its guides and pictures are not here: they come from the network like every other page)
+  './numbers.html',
+  './numbers.css',
+  './numbers-logic.js',
+  './numbers-help.js',
+  './numbers-page.js'
 ];
 
 // The till's own paths: the shell, and the staff guide's pictures
