@@ -212,6 +212,28 @@
     #list .more{grid-column:1 / -1}
   }
   @media (min-width:1000px){ #list{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  /* SCR-26: the screen's help, the "?" in the top bar (text only, it writes nothing) */
+  #helpBtn{padding:6px 10px; font-size:16px; font-weight:700; flex:none; min-width:40px; min-height:40px}
+  #helpOv{position:fixed; inset:0; z-index:150; background:var(--bg); overflow-y:auto; overscroll-behavior:contain}
+  #helpOv .hbox{max-width:640px; margin:0 auto; padding:0 16px 40px; font-size:18px; line-height:1.55}
+  #helpOv .hhead{position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:10px; background:var(--surface); border-bottom:1px solid var(--line); margin:0 -16px 12px; padding:8px 16px}
+  #helpOv .hhead h2{flex:1; margin:0; font-size:19px; color:var(--teal-hi)}
+  #helpOv .hhead button{min-height:44px; min-width:80px}
+  #helpOv .hlinks{display:flex; flex-wrap:wrap; gap:0 18px; font-size:16px}
+  #helpOv .hlinks a{display:inline-flex; align-items:center; min-height:44px}
+  #helpOv .hjump{display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 0}
+  #helpOv .hjump button{min-height:44px; font-size:15px; padding:8px 12px; border:1px solid var(--line)}
+  #helpOv section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin:12px 0; scroll-margin-top:72px}
+  #helpOv h3{margin:0 0 6px; font-size:18px; color:var(--teal-hi)}
+  #helpOv ol{margin:0; padding-inline-start:24px}
+  #helpOv li{margin:8px 0}
+  #helpOv .hfoot{color:var(--dim); font-size:15px}
+  .hmini{background:none; border:1px solid var(--line); color:var(--teal-hi); min-height:44px; font-size:15px; margin-top:12px}
+  /* the "?" stands at the end of the tabs line: the top line has no room left for it at 390 px without hiding the name */
+  #tabline{display:flex; align-items:stretch; gap:6px; max-width:640px; margin:0 auto; padding:0 12px 8px}
+  #tabline #tabs{flex:1; min-width:0; padding:0; margin:0; max-width:none}
+  #tabline #helpBtn{border:1px solid var(--line); border-radius:20px; min-width:44px}
+  @media (min-width:700px){ #tabline{max-width:1100px} }
 </style>
 </head>
 <body>
@@ -240,12 +262,47 @@
       <span id="upd"></span>
       <button id="refreshBtn" title="רענון">⟳</button>
     </div>
-    <div id="tabs"></div>
+    <div id="tabline"><div id="tabs"></div><button id="helpBtn" type="button" title="עזרה" aria-label="עזרה" aria-haspopup="dialog">?</button></div>
   </div>
   <div class="wrap">
     <div id="banners"></div>
     <div id="view"></div>
     <div id="foot"></div>
+  </div>
+</div>
+
+<!-- SCR-26: the screen's help. Opened by the "?" in the top bar at the part of the tab on screen. Text only: nothing here writes or sends. -->
+<div id="helpOv" class="hide" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="hbox">
+    <div class="hhead"><h2 id="helpTitle">עזרה: ההזמנה המשותפת</h2><button type="button" id="helpX">סגור</button></div>
+    <div class="hlinks"><a href="./joint-order-quickstart.html">דף מהיר</a><a href="./joint-order-guide.html">המדריך המלא עם תמונות</a></div>
+    <div class="hjump"><button type="button" data-hlp="start">כניסה</button><button type="button" data-hlp="catalog">קטלוג</button><button type="button" data-hlp="mine">ההזמנה שלי</button><button type="button" data-hlp="summary">סיכום</button><button type="button" data-hlp="net">בלי קליטה</button></div>
+    <section id="hlp-start"><h3>כניסה</h3><ol>
+      <li>זו הזמנה אחת מאותו ספק, של שתי חנויות יחד. כל אחד רושם את הכמויות שלו וכולם רואים את כולם.</li>
+      <li>מנהל אצלנו נכנס מהאפליקציה FREAK צוות. מי שקיבל קישור אישי פותח אותו. הטלפון זוכר אותו מאז.</li>
+      <li>כשהדף שואל "מי ממלא את ההזמנה?" לוחצים על השם שלכם. הכמויות יופיעו תחת השם הזה. "החלף" למעלה מחליף שם.</li>
+    </ol></section>
+    <section id="hlp-catalog"><h3>קטלוג</h3><ol>
+      <li>מחפשים בשורת החיפוש או לוחצים על קבוצה. "סינון ▾" פותח עוד סינונים. "רשימה" מציג את הפריטים בשורות קצרות.</li>
+      <li>מקלידים במשבצת כמה להזמין, או לוחצים על + ועל −. הכמות נשמרת לבד. ליד המשבצת כתוב "שומר…" ואחר כך "נשמר".</li>
+      <li>בכל פריט רואים את הכמות של כל אחד ואת הסה״כ. לחיצה על התמונה מגדילה אותה.</li>
+      <li>התווית הצבעונית היא קצב המכירה אצלנו, בפריט שכבר מכרנו.</li>
+    </ol></section>
+    <section id="hlp-mine"><h3>ההזמנה שלי</h3><ol>
+      <li>כאן כל מה שהקלדתם, עם מספר השורות, מספר היחידות והסכום במחיר הספק.</li>
+      <li>כשמנהל משנה כמות שלכם מופיעה כאן קופסה כתומה עם השינוי. אחרי שקראתם לוחצים "ראיתי את כל השינויים".</li>
+    </ol></section>
+    <section id="hlp-summary"><h3>סיכום</h3><ol>
+      <li>כאן ההזמנה של כולם, לפי פריט, לפי אדם ולפי חנות. "העתק כטקסט" ו"הורד CSV" לוקחים רק מה שכבר נשמר.</li>
+      <li>מנהל משנה כמות של מישהו אחר בלחיצה על השם שלו בפריט, ליד הסימן ✎. השינוי נשמר כשורה חדשה והוא רואה אותו אצלו.</li>
+      <li>כשכולם סיימו, מנהל לוחץ "סגור הזמנה". אחרי הסגירה אי אפשר לשנות כמויות. "פתח מחדש" מחזיר אותה.</li>
+      <li>אחרי הסגירה מנהל לוחץ "הורד קובץ ל-Glassstaff" ומעלה את הקובץ באתר של הספק, כמו שכתוב בקופסה הירוקה.</li>
+    </ol></section>
+    <section id="hlp-net"><h3>בלי קליטה</h3><ol>
+      <li>כשאין קליטה ממשיכים להקליד. מה שהקלדתם נשמר בטלפון ונשלח לבד כשהקליטה חוזרת.</li>
+      <li>המספר הכתום למעלה הוא כמה כמויות עוד מחכות לשליחה. הנקודה למעלה ירוקה כשיש חיבור ואדומה כשאין. הכפתור ⟳ מרענן.</li>
+    </ol></section>
+    <p class="hfoot">הדף לא שולח הזמנה לספק, לא רושם מה הגיע, לא כותב לכספית ולא שולח הודעות.</p>
   </div>
 </div>
 
@@ -1159,6 +1216,17 @@ async function start(){
   else if ($('app').classList.contains('hide')) showApp();
   sync();
 }
+/* SCR-26: the screen's help. The "?" opens it at the part of the tab on screen; "סגור" or Esc closes it. It writes and sends nothing. */
+function openHelp(part){
+  const o = $('helpOv'), p = $('hlp-' + part);
+  o.classList.remove('hide'); o.scrollTop = 0;
+  if (p) p.scrollIntoView({ block: 'start' });
+  $('helpX').focus({ preventScroll: true });
+}
+function closeHelp(){ $('helpOv').classList.add('hide'); const b = $('helpBtn'); if (b && b.offsetParent) b.focus({ preventScroll: true }); }
+$('helpBtn').addEventListener('click', ev => { ev.stopPropagation();  openHelp(view); });
+$('helpOv').addEventListener('click', ev => { ev.stopPropagation(); const j = ev.target.closest('[data-hlp]'); if (j){ openHelp(j.dataset.hlp); return; } if (ev.target.closest('#helpX')) closeHelp(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('helpOv').classList.contains('hide')) closeHelp(); });
 start();
 </script>
 </body>

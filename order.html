@@ -387,6 +387,24 @@
     #main #list:not(.listmode) .card .chips{clear:both}
   }
   @media (min-width:1600px){ #main #list:not(.listmode){grid-template-columns:repeat(4,minmax(0,1fr))} }
+  /* SCR-26: the screen's help, the "?" in the top bar (text only, it writes nothing) */
+  #helpBtn{padding:6px 10px; font-size:16px; font-weight:700; flex:none; min-width:40px; min-height:40px}
+  #helpOv{position:fixed; inset:0; z-index:150; background:var(--bg); overflow-y:auto; overscroll-behavior:contain}
+  #helpOv .hbox{max-width:640px; margin:0 auto; padding:0 16px 40px; font-size:18px; line-height:1.55}
+  #helpOv .hhead{position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:10px; background:var(--surface); border-bottom:1px solid var(--line); margin:0 -16px 12px; padding:8px 16px}
+  #helpOv .hhead h2{flex:1; margin:0; font-size:19px; color:var(--teal-hi)}
+  #helpOv .hhead button{min-height:44px; min-width:80px}
+  #helpOv .hlinks{display:flex; flex-wrap:wrap; gap:0 18px; font-size:16px}
+  #helpOv .hlinks a{display:inline-flex; align-items:center; min-height:44px}
+  #helpOv .hjump{display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 0}
+  #helpOv .hjump button{min-height:44px; font-size:15px; padding:8px 12px; border:1px solid var(--line)}
+  #helpOv section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin:12px 0; scroll-margin-top:72px}
+  #helpOv h3{margin:0 0 6px; font-size:18px; color:var(--teal-hi)}
+  #helpOv ol{margin:0; padding-inline-start:24px}
+  #helpOv li{margin:8px 0}
+  #helpOv .hfoot{color:var(--dim); font-size:15px}
+  .hmini{background:none; border:1px solid var(--line); color:var(--teal-hi); min-height:44px; font-size:15px; margin-top:12px}
+  @media (min-width:1000px){ #helpBtn{order:9} }
 </style>
 </head>
 <body>
@@ -399,6 +417,7 @@
   <h1>לאיזה ספק להזמין?</h1>
   <p>בחר ספק. הטלפון זוכר את הספק האחרון ומציג אותו ראשון.</p>
   <div id="pickList"></div>
+  <button type="button" class="hmini" id="pickHelp">? איך עובדים עם דף ההזמנה</button>
 </div>
 
 <div id="gate" class="hide">
@@ -425,6 +444,7 @@
       <span id="queueBadge" class="hide">0</span>
       <span id="upd"></span>
       <button id="refreshBtn" title="רענון">⟳</button>
+      <button id="helpBtn" type="button" title="עזרה" aria-label="עזרה" aria-haspopup="dialog">?</button>
     </div>
     <div id="tabs"></div>
     <div id="supMenu" class="hide" role="menu" aria-label="ספק"></div>
@@ -434,6 +454,56 @@
     <div id="view"></div>
     <div id="pnote"></div>
     <div id="foot"></div>
+  </div>
+</div>
+
+<!-- SCR-26: the screen's help. Opened by the "?" in the top bar at the part of the tab on screen. Text only: nothing here writes or sends. -->
+<div id="helpOv" class="hide" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="hbox">
+    <div class="hhead"><h2 id="helpTitle">עזרה: דף ההזמנה</h2><button type="button" id="helpX">סגור</button></div>
+    <div class="hlinks"><a href="./order-quickstart.html">דף מהיר להזמנה</a><a href="./receive-quickstart.html">דף מהיר לקבלה</a><a href="./order-guide.html">המדריך המלא עם תמונות</a></div>
+    <div class="hjump"><button type="button" data-hlp="sup">ספק</button><button type="button" data-hlp="catalog">קטלוג</button><button type="button" data-hlp="mine">ההזמנה שלי</button><button type="button" data-hlp="summary">סיכום</button><button type="button" data-hlp="recv">קבלה</button><button type="button" data-hlp="net">בלי קליטה</button></div>
+    <section id="hlp-sup"><h3>בחירת ספק</h3><ol>
+      <li>נכנסים מהאפליקציה FREAK צוות ולוחצים על הספק ברשימה. הספק האחרון שפתחתם עומד ראשון.</li>
+      <li>כדי לעבור לספק אחר לוחצים למעלה על "ספק ▾" ובוחרים ספק מהרשימה.</li>
+      <li>כמות שעוד לא נשמרה נשלחת לפני המעבר. כשאין קליטה הדף שואל לפני שהוא עובר.</li>
+      <li>אם הדף שואל "מי ממלא את ההזמנה?", לוחצים על השם שלכם. הטלפון זוכר אותו אצל כל ספק.</li>
+    </ol></section>
+    <section id="hlp-catalog"><h3>קטלוג</h3><ol>
+      <li>מחפשים בשורת החיפוש לפי שם, מק״ט או ברקוד, או לוחצים על קבוצה. "סינון ▾" פותח עוד סינונים.</li>
+      <li>מקלידים במשבצת כמה להזמין, או לוחצים על + ועל −. הכמות נשמרת לבד. ליד המשבצת כתוב "שומר…" ואחר כך "נשמר".</li>
+      <li>התווית הצבעונית בכרטיס היא קצב המכירה אצלנו: מהיר, בינוני או איטי.</li>
+      <li>פריט אפור עם "אזל אצל הספק" אין כרגע אצל הספק. לכן אין בו משבצת.</li>
+      <li>בקופסה "המוח מציע" הכפתור "מלא את הכמויות" ממלא רק פריטים שעוד אין בהם כמות שלכם. אחר כך אפשר לשנות כל מספר.</li>
+    </ol></section>
+    <section id="hlp-mine"><h3>ההזמנה שלי</h3><ol>
+      <li>כאן כל מה שהקלדתם, עם מספר השורות, מספר היחידות והסכום במחיר הספק.</li>
+      <li>משנים כמות במשבצת שבשורה. בפריט שאזל אצל הספק יכול להופיע הכפתור "הסר".</li>
+      <li>"העתק כטקסט" מעתיק את הרשימה ו"הורד CSV" מוריד אותה כקובץ. נכנס לשם רק מה שכבר נשמר.</li>
+      <li>כשמנהל משנה כמות שלכם מופיעה כאן קופסה כתומה עם השינוי. אחרי שקראתם לוחצים "ראיתי את כל השינויים".</li>
+    </ol></section>
+    <section id="hlp-summary"><h3>סיכום</h3><ol>
+      <li>כאן ההזמנה של כולם, לפי פריט, לפי אדם ולפי חנות.</li>
+      <li>כשלספק יש מינימום, השורה האחרונה אומרת כמה פריטים מתחתיו. לחיצה עליה פותחת את הרשימה.</li>
+      <li>מנהל משנה כמות של מישהו אחר בלחיצה על השם שלו בפריט, ליד הסימן ✎. השינוי נשמר כשורה חדשה והוא רואה אותו אצלו.</li>
+      <li>כשההזמנה נשלחת לספק, מנהל לוחץ "סגור הזמנה". אחרי הסגירה אי אפשר לשנות כמויות. "פתח מחדש" מחזיר אותה.</li>
+      <li>הסגירה לא שולחת כלום לספק. את ההזמנה שולחים לו כמו היום, למשל עם "העתק כטקסט".</li>
+    </ol></section>
+    <section id="hlp-recv"><h3>קבלה</h3><ol>
+      <li>כשהמשלוח מגיע פותחים את הלשונית "קבלה". בכל שורה מקלידים במשבצת "הגיע" כמה באמת הגיע. המספר נשמר כשעוברים לשורה הבאה.</li>
+      <li>מפריט שלא הגיע בכלל מקלידים 0. מה שהגיע ולא היה בהזמנה מוסיפים ב"+ פריט שלא ברשימה".</li>
+      <li>בסוף לוחצים "קבלה הושלמה: לסיכום ולשמירה".</li>
+      <li>בסיכום עונים על כל שורה חסרה: "יגיע אחר כך" או "לא יגיע". אחר כך לוחצים "שמור ופתח הזמנה חדשה".</li>
+      <li>אחרי השמירה מופיעה הרשימה להקלדה בכספית, ביחידות ולא בקרטונים. "העתק רשימה לכספית" מעתיק אותה. בכספית מקלידים אותה כקבלת סחורה ולא כתיקון מלאי.</li>
+      <li>שורות שעוד לא הגיעו מחכות בראש הלשונית. כשהן מגיעות מקלידים כמה הגיע ולוחצים "הגיע". שורה שכבר לא תגיע מסמנים "לא יגיע".</li>
+      <li>כדי לבטל קבלה ששמרתם בטעות פותחים אותה ב"קבלות קודמות" ולוחצים "בטל את הקבלה". אפשר רק בשעה הראשונה ורק לפני שהוקלד משהו בהזמנה החדשה.</li>
+    </ol></section>
+    <section id="hlp-net"><h3>בלי קליטה</h3><ol>
+      <li>כשאין קליטה ממשיכים להקליד. מה שהקלדתם נשמר בטלפון ונשלח לבד כשהקליטה חוזרת.</li>
+      <li>המספר הכתום למעלה הוא כמה כמויות עוד מחכות לשליחה. הנקודה למעלה ירוקה כשיש חיבור ואדומה כשאין.</li>
+      <li>"עודכן" למעלה אומר מתי הדף קיבל נתונים בפעם האחרונה. "קטלוג מ-" הוא היום שממנו המחירים של הספק. הכפתור ⟳ מרענן.</li>
+    </ol></section>
+    <p class="hfoot">הדף לא שולח הזמנה לספק, לא כותב לכספית ולא שולח הודעות.</p>
   </div>
 </div>
 
@@ -2918,6 +2988,18 @@ async function start(){
   else if ($('app').classList.contains('hide')) showApp();
   sync();
 }
+/* SCR-26: the screen's help. The "?" opens it at the part of the tab on screen; "סגור" or Esc closes it. It writes and sends nothing. */
+function openHelp(part){
+  const o = $('helpOv'), p = $('hlp-' + part);
+  o.classList.remove('hide'); o.scrollTop = 0;
+  if (p) p.scrollIntoView({ block: 'start' });
+  $('helpX').focus({ preventScroll: true });
+}
+function closeHelp(){ $('helpOv').classList.add('hide'); const b = $('helpBtn'); if (b && b.offsetParent) b.focus({ preventScroll: true }); }
+$('helpBtn').addEventListener('click', ev => { ev.stopPropagation(); closeSupMenu(); openHelp(view); });
+$('helpOv').addEventListener('click', ev => { ev.stopPropagation(); const j = ev.target.closest('[data-hlp]'); if (j){ openHelp(j.dataset.hlp); return; } if (ev.target.closest('#helpX')) closeHelp(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('helpOv').classList.contains('hide')) closeHelp(); });
+$('pickHelp').addEventListener('click', ev => { ev.stopPropagation(); openHelp('sup'); });
 start();
 </script>
 </body>
