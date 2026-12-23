@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1a20">
+<title>FREAK · מדריך ניהול החוגים באפליקציית הצוות</title>
+<link rel="icon" href="./icon-192.png">
+<!--
+  Staff guide for the managers' part of the "🎲 חוגים" tab in the staff schedule app (guides/phone/groups.js, server 13_ManagerApi.gs). The pictures are the
+  real page at 390 px over the real server code and an invented week (guides/tools/make_shots.py grp). No web fonts, nothing outside this folder.
+-->
+<style>
+  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#3d7a94; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#8fa6b0 }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:17px; line-height:1.55}
+  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  header h1{margin:0; font-size:20px; color:var(--teal)}
+  header p{margin:4px 0 0; color:var(--dim); font-size:14px}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:15px}
+  nav a{color:var(--teal); text-decoration:none; display:inline-block; margin:3px 0 3px 14px; min-height:32px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
+  h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
+  h2 .n{background:var(--teal); color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
+  figure{margin:10px 0 14px; text-align:center}
+  figure img{max-width:100%; width:330px; border:1px solid var(--line); border-radius:14px; background:#000}
+  figcaption{font-size:13px; color:var(--dim); margin-top:6px}
+  ol,ul{padding-inline-start:22px; margin:8px 0}
+  li{margin:6px 0}
+  b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
+  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
+  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
+  a{color:var(--teal)}
+  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} }
+</style>
+</head>
+<body>
+<header>
+  <h1>מדריך למנהלים · ניהול החוגים באפליקציית הצוות</h1>
+  <p>הלשונית 🎲 חוגים באפליקציית הסידור · דף מהיר: <a href="./groups-tab-quickstart.html">groups-tab-quickstart.html</a></p>
+  <p>בתמונות מופיעים קודים במקום שמות של מנחים ושל שחקנים.</p>
+</header>
+<main>
+<nav>
+  <a href="#s1">1 מי רואה מה</a><a href="#s2">2 היום</a><a href="#s3">3 קבוצות</a><a href="#s4">4 קבוצה אחת</a><a href="#s5">5 שיבוץ</a><a href="#s6">6 ממתין אחד</a><a href="#s7">7 ניסיונות ושחקן חדש</a><a href="#s8">8 שחקנים</a><a href="#s9">9 עוד: מנחים, גיגים, קישורים</a><a href="#s10">10 בלי קליטה</a><a href="#s11">11 עזרה</a>
+</nav>
+
+<section id="s1">
+  <h2><span class="n">1</span>מי רואה מה</h2>
+  <ul>
+    <li>מנהל ומאשר משמרות רואים את כל החוגים ויכולים לפעול.</li>
+    <li>מי שמסומן בעלים בלבד רואה הכול וכתוב לו "צפייה בלבד". אין לו כפתורים שכותבים.</li>
+    <li>מנהל שהוא גם מנחה רואה למעלה "הקבוצות שלי", שמחזיר למסך המנחים (<a href="./guides-tab-guide.html">guides-tab-guide.html</a>).</li>
+    <li>השרת בודק כל פעולה. מה שהמסך לא מציג, אי אפשר לעשות.</li>
+  </ul>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>היום</h2>
+  <figure><img src="./guide/grp-01-today.jpg" alt="המסך היום של ניהול החוגים"><figcaption>היום</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>השבוע, יום בכל פעם בטלפון. ליד כל יום כתוב אם הכול דווח או כמה חסר. לוחצים על יום כדי לראות את הקבוצות שלו.</li>
+    <li><b class="mark">2</b>"מחכה לטיפול": דיווח חסר, מפגש ראשון היום, למי לחזור היום, ניסיון שצריך להחליט עליו, שעון שנשאר פתוח, גיג דחוף ומי שמחכה לשיבוץ. לחיצה על שם פותחת אותו במקום שלו.</li>
+    <li>ליד דיווח חסר: "לתזכר" פותח וואטסאפ למנחה עם הודעה מוכנה ו"לדווח" פותח את הקבוצה לדיווח.</li>
+    <li>מתחת: "מקום בקבוצות", מחולק ל"כמעט ריקות", "יש מקום" ו"מלאות".</li>
+    <li><b class="mark">3</b>הלשוניות. בטלפון ארבע הראשונות ו"עוד". <b class="mark">4</b>? על החלק שמולך. <b class="mark">5</b>"↻ רענון" ושעת העדכון האחרון.</li>
+  </ol>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>קבוצות</h2>
+  <figure><img src="./guide/grp-02-groups.jpg" alt="רשימת הקבוצות"><figcaption>קבוצות</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"סינון": הכול, יש מקום, כמעט ריקות, חסר דיווח. המספר בכל כפתור הוא כמה קבוצות.</li>
+    <li><b class="mark">2</b>קבוצה בשורה: שעה, מקום, מקומות פנויים ומה חסר. לוחצים כדי לפתוח.</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>קבוצה אחת</h2>
+  <figure><img src="./guide/grp-03-group.jpg" alt="קבוצה עם טבלת הנוכחות של החודש"><figcaption>קבוצה</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>"לדווח או לתקן נוכחות" פותח את מסך הדיווח של המנחים, אותו מסך ואותם תאים. "לתזכר את המנחה" ו"הוואטסאפ של הקבוצה" לידו.</li>
+    <li><b class="mark">2</b>הנוכחות של החודש, ילד ילד. מעל כל תאריך: דווח, חסר או היום. לחיצה על שם פותחת את השחקן.</li>
+    <li><b class="mark">3</b>"שעה, מקום ומנחה": משנים ולוחצים "לשמור שעה ומקום". מנחה אחר: בוחרים ברשימה, "להעביר ל..." ולחיצה נוספת. גם שם הקבוצה משתנה.</li>
+  </ol>
+  <p>יום, קהל, מחיר ומספר המפגשים משנים בגיליון.</p>
+  <h3>כשזה לא עובד</h3>
+  <p>מישהו שינה שעה או מקום בזמן שערכת? השמירה נעצרת ואומרת את זה. מרעננים ובודקים.</p>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>שיבוץ</h2>
+  <figure><img src="./guide/grp-04-place.jpg" alt="רשימת הממתינים"><figcaption>שיבוץ</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>שלושה חלקים: "ממתינים", "בניסיון" ו"שחקן חדש".</li>
+    <li><b class="mark">2</b>ממתין בשורה: גיל, כמה ימים בתור וסימון "לחזור היום" או "יש המלצה". מי שנרשם באתר מופיע כאן לבד.</li>
+  </ul>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>ממתין אחד</h2>
+  <figure><img src="./guide/grp-05-person.jpg" alt="כרטיס של ממתין עם הקבוצות שמתאימות"><figcaption>ממתין</figcaption></figure>
+  <ol>
+    <li>למעלה מה שהמשפחה ביקשה: ימים, שעות והערות.</li>
+    <li><b class="mark">1</b>"לאן לשבץ": קודם הקבוצות שמתאימות לגיל ולימים ויש בהן מקום ואחריהן שאר הקבוצות עם מקום.</li>
+    <li><b class="mark">2</b>בוחרים קבוצה ולוחצים "לשבץ למפגש ניסיון". <b class="mark">3</b>"רק להמליץ" שומר את הקבוצה ליד השם בלי לשבץ.</li>
+    <li>אחרי שיבוץ מופיע כרטיס ירוק עם "הודעה למשפחה" ו"עדכון למנחה". הכרטיס נשאר עד ששתיהן נפתחו בוואטסאפ או עד שסוגרים אותו.</li>
+    <li><b class="mark">4</b>תחת "לרשום שיחה" בוחרים מה היה ותאריך לחזרה אם צריך. בסוף לוחצים "לרשום". "לשאול בוואטסאפ אם עדיין רלוונטי" נרשם ביומן השיחות לבד.</li>
+    <li>"הערת צוות" נשארת ליד השם בתור. <b class="mark">5</b>"לא רלוונטי, להוריד מהתור" ולחיצה נוספת מוציאים מהתור. הפרטים נשמרים באנשי קשר לשעבר.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <p>שני אנשים בתור עם אותו שם ובלי טלפון: המסך לא משבץ ואומר מה לעשות. תשובה שמגיעה אחרי שעברת למסך אחר מופיעה במסך שפתוח עכשיו ולא מזיזה אותו.</p>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>ניסיונות ושחקן חדש</h2>
+  <ul>
+    <li>"בניסיון", "מחכים להחלטה": מי שהגיע לכמה מפגשים. "להפוך לפעיל" ולחיצה נוספת מכניסים לחיוב החודש. "לא ממשיכים" ולחיצה נוספת מוציאים מהקבוצה.</li>
+    <li>"מפגש ראשון היום": "להזכיר למשפחה" ו"להזכיר למנחה". "הגיעו פעם אחת": "לשאול איך היה". "עוד לא הגיעו": "לתאם מפגש ראשון".</li>
+    <li>"שחקן חדש": מי שהגיע לדלת או התקשר. ממלאים שם פרטי, משפחה, גיל או קהל, טלפון וקבוצה. בסוף לוחצים "לשבץ". "המפגש הראשון הוא ניסיון" מסומן מראש.</li>
+  </ul>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>שחקנים</h2>
+  <figure><img src="./guide/grp-06-players.jpg" alt="חיפוש שחקנים"><figcaption>שחקנים</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>מקלידים שם של שחקן, של הורה או כמה ספרות מהטלפון. <b class="mark">2</b>הכפתורים מסננים: כולם, פעילים, בניסיון, בהקפאה.</li>
+    <li><b class="mark">3</b>לוחצים על שחקן: קבוצות, מפגשים החודש, טלפונים וכפתור וואטסאפ.</li>
+    <li>"להקפיא", "להחזיר לפעיל" ו"עזיבה" מבקשים לחיצה נוספת. "עדכון טלפון": של מי, מספר חדש, "לשמור טלפון".</li>
+  </ol>
+  <p>חיוב ותשלומים: באפליקציית השיבוץ.</p>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>עוד: מנחים, גיגים, קישורים</h2>
+  <figure><img src="./guide/grp-07-more.jpg" alt="הרשימה עוד"><figcaption>עוד</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>מנחים, גיגים וקישורים. <b class="mark">2</b>"גיליון החוגים ↗" ו"אפליקציית השיבוץ ↗" לגבייה, לתשלומים, למחירים, לקבוצה חדשה ולמנחה חדש.</li>
+  </ul>
+  <figure><img src="./guide/grp-08-guides.jpg" alt="רשימת המנחים"><figcaption>מנחים</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>כל מנחה: קבוצות ושעות החודש. "שעון פתוח": "לסגור ולרשום" עם מספר השעות, או "למחוק בלי שעות" ולחיצה נוספת.</li>
+    <li>"עדכון פרטים": טלפון, מייל וכישורים. מנחה חדש מוסיפים באפליקציית השיבוץ, כי צריך לקבוע לו תעריף.</li>
+  </ul>
+  <figure><img src="./guide/grp-09-gigs.jpg" alt="רשימת הגיגים"><figcaption>גיגים</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"+ גיג חדש": ממלאים סוג, שם, תאריך, שעות, כמה מנחים, מקום, מה צריך לדעת ואילו כישורים נדרשים. בסוף לוחצים "לפרסם למנחים".</li>
+    <li><b class="mark">2</b>בגיג קיים: "לערוך את הגיג", "לבטל את הגיג", שמוריד אותו גם מהיומן, או "להוריד" מנחה ולחיצה נוספת.</li>
+    <li>בונוס למנחה קובעים באפליקציית השיבוץ.</li>
+  </ul>
+  <p>קישורים: אותה רשימה שהמנחים רואים. כותרת, כתובת, הערה וקטגוריה ואז "להוסיף".</p>
+</section>
+
+<section id="s10">
+  <h2><span class="n">10</span>בלי קליטה</h2>
+  <ul>
+    <li>"לא התעדכן" עם השעה: מה שעל המסך נכון לשעה הזאת. "↻ רענון" כשחוזרת קליטה.</li>
+    <li>פתחת בלי קליטה? רואים את הקבוצות כמו בפעם הקודמת, בלי שמות של ילדים ובלי כפתורים שכותבים.</li>
+    <li>יציאה מהאפליקציה מוחקת מהטלפון את מה שנשמר בו.</li>
+  </ul>
+</section>
+
+<section id="s11">
+  <h2><span class="n">11</span>עזרה</h2>
+  <figure><img src="./guide/grp-10-help.jpg" alt="חלון העזרה"><figcaption>העזרה בתוך המסך</figcaption></figure>
+  <ul>
+    <li>? בשורה העליונה פותח את העזרה בחלק שמולך. <b class="mark">1</b>הכפתורים למעלה עוברים לחלק אחר. <b class="mark">2</b>"סגור" חוזר למסך.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

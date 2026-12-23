@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1a20">
+<title>FREAK · מדריך אפליקציית המנחים</title>
+<link rel="icon" href="./icon-192.png">
+<!--
+  Staff guide for the guides' app of the groups ("FREAK 🎲 מדריכים", reference/chugim/07_DmApp.gs). The pictures are the real page at 390 px over the real
+  server code and an invented week (guides/tools/make_shots.py dm); sums are hidden in them. No web fonts, nothing outside this folder.
+-->
+<style>
+  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#3d7a94; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#8fa6b0 }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:17px; line-height:1.55}
+  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  header h1{margin:0; font-size:20px; color:var(--teal)}
+  header p{margin:4px 0 0; color:var(--dim); font-size:14px}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:15px}
+  nav a{color:var(--teal); text-decoration:none; display:inline-block; margin:3px 0 3px 14px; min-height:32px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
+  h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
+  h2 .n{background:var(--teal); color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
+  figure{margin:10px 0 14px; text-align:center}
+  figure img{max-width:100%; width:330px; border:1px solid var(--line); border-radius:14px; background:#000}
+  figcaption{font-size:13px; color:var(--dim); margin-top:6px}
+  ol,ul{padding-inline-start:22px; margin:8px 0}
+  li{margin:6px 0}
+  b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
+  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
+  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
+  a{color:var(--teal)}
+  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} }
+</style>
+</head>
+<body>
+<header>
+  <h1>מדריך לצוות · אפליקציית המנחים</h1>
+  <p>המסך "FREAK 🎲 מדריכים" שנפתח מהקישור של המנחים · דף מהיר: <a href="./dm-app-quickstart.html">dm-app-quickstart.html</a></p>
+  <p>בתמונות מופיעים קודים במקום שמות ושלוש נקודות במקום סכומים.</p>
+</header>
+<main>
+<nav>
+  <a href="#s1">1 פתיחה</a><a href="#s2">2 כניסה</a><a href="#s3">3 המסך הראשי</a><a href="#s4">4 קבצים וקישורים</a><a href="#s5">5 דיווח מפגש</a><a href="#s6">6 הערה ושחקן שעזב</a><a href="#s7">7 מפגש שנשכח</a><a href="#s8">8 נשמר או לא נשמר</a><a href="#s9">9 השעות שלי</a><a href="#s10">10 גיגים</a><a href="#s11">11 עזרה ושפה</a>
+</nav>
+
+<section id="s1">
+  <h2><span class="n">1</span>פתיחה בטלפון</h2>
+  <p>באפליקציה מדווחים נוכחות בכל מפגש של קבוצה. לפי הדיווח נקבע החיוב של המשפחות ונרשמות השעות שלך.</p>
+  <ol>
+    <li>את הקישור מקבלים מהמנהל.</li>
+    <li>פותחים אותו בדפדפן. אייפון: שיתוף ואז "הוסף למסך הבית". אנדרואיד: תפריט ⋮ ואז "הוסף למסך הבית".</li>
+    <li>מעכשיו פותחים מהאייקון. צריך קליטה: בלי רשת שום דבר לא נשמר.</li>
+  </ol>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>כניסה</h2>
+  <figure><img src="./guide/dm-01-login.jpg" alt="מסך הכניסה של אפליקציית המנחים"><figcaption>מסך הכניסה</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>מקלידים את קוד הגישה שקיבלת מהמנהל.</li>
+    <li><b class="mark">2</b>אחרי הקוד נטענת רשימת השמות. בוחרים את השם שלך.</li>
+    <li><b class="mark">3</b>לוחצים "כניסה".</li>
+    <li><b class="mark">4</b>EN מחליף את הכפתורים לאנגלית. <b class="mark">5</b>? פותח עזרה על המסך שמולך.</li>
+  </ol>
+  <h3>כשזה עובד</h3>
+  <p>נפתח המסך הראשי והשם שלך מופיע בפס העליון. בפעם הבאה הטלפון נכנס לבד.</p>
+  <h3>כשזה לא עובד</h3>
+  <p>"קוד גישה שגוי": בודקים את הקוד מול המנהל. השם שלך לא ברשימה? מבקשים מהמנהל להוסיף אותך לרשימת המדריכים.</p>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>המסך הראשי</h2>
+  <figure><img src="./guide/dm-02-home.jpg" alt="המסך הראשי עם הקבוצות של המנחה"><figcaption>הקבוצות שלי</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>הקבוצות שעל שמך: יום, שעה ומקום. לוחצים על קבוצה כדי לדווח.</li>
+    <li><b class="mark">2</b>"▸ כל הקבוצות (מחליף?)": מחליפים מנחה אחר? פותחים ובוחרים את הקבוצה שלו.</li>
+    <li><b class="mark">3</b>"▸ קבצים וקישורים 📎": דפי דמות, הוראות וקבצים לכל המנחים. ההסבר בפרק 4.</li>
+    <li><b class="mark">4</b>הלשוניות: הקבוצות שלי, השעות שלי, גיגים 🎪. המספר ליד גיגים הוא כמה גיגים פתוחים. <b class="mark">5</b>? על הלשונית הפתוחה.</li>
+    <li><b class="mark">6</b>השם שלך והחודש. לחיצה עליו מחליפה אדם, למשל בטלפון של החנות.</li>
+  </ul>
+  <div class="tip">מעל הלשוניות יכולים להופיע כרטיסים: "התראות עבורך 📣", "🎪 גיג מתקרב" ו"חסרים לנו פרטים עליך 👋". התראה קוראים ולוחצים "ראיתי ✓". פרטים חסרים ממלאים ולוחצים "שמור ✓".</div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>קבצים וקישורים</h2>
+  <figure><img src="./guide/dm-03-links.jpg" alt="רשימת הקבצים והקישורים וטופס הוספה"><figcaption>קבצים וקישורים</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>לוחצים על קישור כדי לפתוח אותו. יש קטגוריות? הכפתורים שמעל הרשימה מסננים.</li>
+    <li><b class="mark">2</b>מוסיפים קישור: כותרת, כתובת, הערה אם צריך וקטגוריה.</li>
+    <li><b class="mark">3</b>לוחצים "שמור ✓". הקישור מופיע אצל כל המנחים.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <p>"מלאו כותרת וקישור": חסר אחד מהשניים. מחיקה של קישור עושה מנהל.</p>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>דיווח מפגש</h2>
+  <figure><img src="./guide/dm-04-group.jpg" alt="מסך הדיווח של קבוצה"><figcaption>הדיווח של קבוצה</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>ביום עם קוד Companion הקוד מופיע כאן. השחקנים מקלידים אותו באפליקציה שלהם.</li>
+    <li><b class="mark">2</b>"סטטוס המפגש": התקיים, בוטל - פיצוי בשעות, או חופשה.</li>
+    <li><b class="mark">3</b>"משך בפועל": כמה שעות נמשך המפגש.</li>
+    <li><b class="mark">4</b>לוחצים על המתג ליד כל שחקן שהגיע. ירוק אומר שהגיע. שחקן חדש מסומן "🆕 ניסיון".</li>
+    <li><b class="mark">5</b>"📝 הערה" על שחקן. ההסבר בפרק 6.</li>
+    <li><b class="mark">6</b>לוחצים "סיימתי! שמור הכל ✅".</li>
+    <li><b class="mark">7</b>"▸ כל החודש" לתיקון מפגשים קודמים. ההסבר בפרק 7. <b class="mark">8</b>? על הדיווח.</li>
+  </ol>
+  <div class="warn">מפגש שלא ידווח עד סוף החודש נספר כאילו התקיים והמשפחות מחויבות עליו. לכן מדווחים בסוף כל מפגש, גם כשהוא בוטל.</div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>הערה ושחקן שעזב</h2>
+  <figure><img src="./guide/dm-05-note.jpg" alt="שדה הערה פתוח ליד שחקן"><figcaption>הערה על שחקן</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>שחקנים שסומנו כנוכחים.</li>
+    <li><b class="mark">2</b>"📝 הערה" פותח שדה. כותבים מה שההנהלה צריכה לדעת. הכפתור נצבע צהוב כשיש הערה. ההערה נשמרת עם הדיווח.</li>
+    <li><b class="mark">3</b>שחקן שעזב: לוחצים "🚪 השחקן עזב את הקבוצה - סמן כעזב" ושוב לאישור. הוא יורד מהקבוצה וחוב פתוח שלו נשאר בגבייה.</li>
+  </ol>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>מפגש שנשכח</h2>
+  <figure><img src="./guide/dm-06-grid.jpg" alt="טבלת החודש לתיקון מפגשים"><figcaption>כל החודש</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>הטבלה: שורה לכל שחקן ועמודה לכל מפגש. לוחצים על משבצת כדי לסמן ✓ או לבטל.</li>
+    <li><b class="mark">2</b>בשורה "סטטוס" בוחרים מה היה בכל מפגש.</li>
+    <li><b class="mark">3</b>לוחצים "שמור שינויים ברשת". כל מפגש נשמר לחוד.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <p>"אין שינויים": לא סימנת כלום. פס אדום עם "נשמרו:" אומר אילו מפגשים נשמרו ואילו לא. מתקנים את מה שכתוב ושומרים שוב.</p>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>נשמר או לא נשמר</h2>
+  <figure><img src="./guide/dm-07-saved.jpg" alt="הודעה ירוקה אחרי שמירה"><figcaption>הדיווח נשמר</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>הודעה ירוקה עם "חוזר...": הדיווח נשמר והשעות נרשמו. המסך חוזר לקבוצות לבד.</li>
+    <li>פס אדום "לא נשמר ❌" בראש המסך: הסימונים נשארים על המסך. מתקנים לפי מה שכתוב בפס ולוחצים שוב.</li>
+    <li>כתוב לרענן את הדף? רושמים את הסימונים בצד, מושכים את הדף למטה ומדווחים שוב.</li>
+    <li>"קבוצה לא נמצאה" או הודעה על חודש שנסגר: מרעננים ומדווחים שוב. זה חוזר? מצלמים מסך ושולחים למנהל.</li>
+  </ul>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>השעות שלי</h2>
+  <figure><img src="./guide/dm-08-hours.jpg" alt="שעון לאירוע ורשימת השעות"><figcaption>השעות שלי</figcaption></figure>
+  <ol>
+    <li>שעות של קבוצה נרשמות לבד כששומרים דיווח. את השעון מפעילים רק לאירוע או לוואן-שוט.</li>
+    <li><b class="mark">1</b>בוחרים סוג: אירוע, וואן-שוט או אחר. <b class="mark">2</b>תיאור קצר.</li>
+    <li><b class="mark">3</b>"כניסה ▶" כשמתחילים. בסוף לוחצים "יציאה ⏹" בכרטיס "משמרת פתוחה ▶". השעות נרשמות לפי השעון.</li>
+    <li><b class="mark">4</b>כל השעות שנרשמו לך החודש.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <p>"כבר רשומה כניסה": שכחת לצאת בפעם הקודמת. לוחצים "יציאה ⏹" ומספרים למנהל כמה שעות היו באמת.</p>
+</section>
+
+<section id="s10">
+  <h2><span class="n">10</span>גיגים</h2>
+  <figure><img src="./guide/dm-09-gigs.jpg" alt="רשימת הגיגים והכישורים"><figcaption>גיגים 🎪</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>"הכישורים שלי 🎓": לוחצים "עריכה ✎", מסמנים ולוחצים "שמור כישורים ✓". גיג שדורש כישור נפתח רק למי שסימן אותו.</li>
+    <li>בגיג פתוח: "אני לוקח ✋" ולחיצה נוספת. בגיג עם דרישות, הלחיצה השנייה אומרת שקראת אותן.</li>
+    <li><b class="mark">3</b>חסר לך כישור? הגיג חיוור ויש בו "מעוניין בהכשרה 🎓".</li>
+    <li>לצאת מגיג: "ביטול השתתפות" ולחיצה נוספת. <b class="mark">2</b>פחות משבוע לפני הגיג יש במקומו כפתור וואטסאפ לחנות, "פחות משבוע לאירוע - פנה לבירור 💬".</li>
+  </ol>
+</section>
+
+<section id="s11">
+  <h2><span class="n">11</span>עזרה ושפה</h2>
+  <figure><img src="./guide/dm-10-help.jpg" alt="חלון העזרה בתוך האפליקציה"><figcaption>העזרה בתוך האפליקציה</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>? בפס העליון, ליד הלשוניות ובדיווח פותח את העזרה בחלק של המסך שמולך. הכפתורים למעלה עוברים לחלק אחר.</li>
+    <li><b class="mark">2</b>"סגור" חוזר בדיוק לאותו מקום. שום דבר לא נמחק.</li>
+    <li>EN בפס העליון מחליף את הכפתורים ואת העזרה לאנגלית. עב מחזיר.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>
