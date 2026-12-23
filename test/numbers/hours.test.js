@@ -32,6 +32,7 @@ test('the year: every month, every person by month, what waits beside, an unread
     persons: [{ name: 'דנה לוי', total: 160, byMonth: { '2026-11': 100, '2026-12': 60 }, waiting: 0 }, { name: 'רון גל', total: 0, byMonth: {}, waiting: 12.25 }, { name: 'גיל בר', total: 0, byMonth: {}, waiting: 0 }, { name: 'שם זר (לא ברשימת העובדים)', total: 3, byMonth: { '2026-11': 3 }, waiting: 0 }] };
   const t = words(at('year', ans({ year }))); assert(/השנה, 2026: 1,?100.5 שעות/.test(t), t.slice(0, 300)); assert(t.includes('אוקטוברלא נקרא')); assert(t.includes('דנה 160 שעותנובמבר 100, דצמבר 60')); assert(t.includes('עוד 12.25 שעות מחכות לאישור'));
   assert(t.includes('שם זר (לא ברשימת העובדים) 3')); assert(!t.includes('גיל')); assert(t.includes('נובמבר: מקור הקופה')); assert(t.includes('דצמבר: מקור קופה, שעון'));
+  { const x = ans({ year }); x.month.notes = ['לא נספרו כאן']; assert(words(at('year', x)).includes('דצמבר: לא נספרו כאן')); }
   assert(words(at('year', ans())).includes('השעות של השנה לא נקראו.')); assert(!/[—–]|, ו|שכר/.test(t));
 });
 test('nothing counted yet but hours wait: said as empty, with the waiting hours', () => { const t = words(at('month', ans({ month: month({ total: 0, weeks: WEEKS.map(w => week(w.from, w.to, {})), persons: [] }) }))); assert(t.includes('עוד אין שעות שנספרו החודש.')); assert(t.includes('12.25')); });
