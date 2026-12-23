@@ -15,7 +15,7 @@
   var SIGN_IN = 'למסך הניהול נכנסים פעם אחת דרך FREAK צוות עם חשבון הגוגל ואז חוזרים לכאן.';
   var MIN = 60000, REFRESH = 5 * MIN;
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg');
-  var S = { who: '', trnOn: L.TRN_ON === true, refused: false, refusedWhy: '', now: Date.now(), today: '', schedKey: false, ui: { hr: 'month', tr: 'month', open: {} }, hw: null, clock: null, trn: null };
+  var S = { who: '', trnOn: L.TRN_ON === true, refused: false, refusedWhy: '', now: Date.now(), today: '', schedKey: false, ui: { hr: 'month', tr: 'month', open: {} }, hw: null, trn: null };
   var busy = {}, keyRefused = false, closed = false, DAY = 24 * 60 * MIN;
   var gen = { s: 0, t: 0 }, ctrls = { s: [], t: [] };      // gen: a request that began before a refusal, a shut screen or another person's sign-in is dropped when it answers
 
@@ -35,14 +35,13 @@
   function keep(slot) { return slot && slot.data ? { data: slot.data, at: slot.at, asText: slot.asText || '' } : null; }
   function saveView() {
     if (closed) return;
-    if (get(KEY) || appSid()) put(VIEW, JSON.stringify({ v: 1, who: who(), hw: keep(S.hw), clock: keep(S.clock), trn: S.trn && S.trn.data ? { state: 'ok', data: S.trn.data, at: S.trn.at, asText: S.trn.asText || '' } : null }));
+    if (get(KEY) || appSid()) put(VIEW, JSON.stringify({ v: 2, who: who(), hw: keep(S.hw), trn: S.trn && S.trn.data ? { state: 'ok', data: S.trn.data, at: S.trn.at, asText: S.trn.asText || '' } : null }));
   }
   function loadView() {
     var o = json(VIEW);
-    if (!o || o.v !== 1 || !o.who || o.who !== who()) return;
-    { S.hw = o.hw ? { data: o.hw.data, at: o.hw.at, asText: o.hw.asText, err: '' } : null; S.clock = o.clock ? { data: o.clock.data, at: o.clock.at, asText: '', err: '' } : null; }
+    if (!o || o.v !== 2 || !o.who || o.who !== who()) return;
+    { S.hw = o.hw ? { data: o.hw.data, at: o.hw.at, asText: o.hw.asText, err: '' } : null; }
     if (!young(S.hw)) S.hw = null;
-    if (!young(S.clock)) S.clock = null;
     if (o.trn && Date.now() - (o.trn.at || 0) < DAY) S.trn = { state: 'ok', data: o.trn.data, at: o.trn.at, asText: o.trn.asText, err: '' };
   }
 
@@ -52,14 +51,14 @@
     if (who() !== S.who) { relogin(); return; }
     S.now = Date.now(); S.today = L.wall(S.now).iso; S.schedKey = !!schedKey() && !S.refused;
     var old = false;                                // numbers older than 24 hours are never shown, with an error or without one
-    ['hw', 'clock', 'trn'].forEach(function (k) { if (S[k] && S[k].data && !young(S[k])) { S[k] = null; old = true; } });
+    ['hw', 'trn'].forEach(function (k) { if (S[k] && S[k].data && !young(S[k])) { S[k] = null; old = true; } });
     if (old) saveView();
     var y = window.scrollY, f = document.activeElement, sel = '';
     if (f && host.contains(f) && f.dataset && f.dataset.act) sel = '[data-act="' + f.dataset.act + '"]' + (f.dataset.box ? '[data-box="' + f.dataset.box + '"]' : '') + (f.dataset.v ? '[data-v="' + f.dataset.v + '"]' : '');
     try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא הצליח להצטייר. לרענן את הדף.'); return; }
     if (sel) { var again = host.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
     window.scrollTo(0, y);
-    $('refresh').disabled = !!(busy.hw || busy.clock || busy.trn);
+    $('refresh').disabled = !!(busy.hw || busy.trn);
   }
   function say(text, link) {
     msg.textContent = text || '';
@@ -68,7 +67,7 @@
     clearTimeout(say.t); if (text && !link) say.t = setTimeout(function () { msg.hidden = true; }, 7000);
   }
   function shut(text) {                             // no right, or not signed in: nothing of the shop stays on the screen or on the phone
-    closed = true; gen.s++; gen.t++; abortAll(); put(VIEW, null); S.hw = S.clock = S.trn = null;
+    closed = true; gen.s++; gen.t++; abortAll(); put(VIEW, null); S.hw = S.trn = null;
     host.textContent = ''; $('refresh').hidden = true; say(text, IN);
   }
 
@@ -119,7 +118,7 @@
    *  from memory and from the saved view, until the person signs in again. Only a lost connection may show the saved view. */
   var NO_RIGHT = /הרשאה|הרשאת|קישור|מפתח|לא תקף|לא נמצא בטאב/;
   function refuse(why) {
-    S.refused = true; S.refusedWhy = /[א-ת]/.test(String(why || '')) ? String(why).slice(0, 160) : ''; S.hw = S.clock = null; gen.s++;
+    S.refused = true; S.refusedWhy = /[א-ת]/.test(String(why || '')) ? String(why).slice(0, 160) : ''; S.hw = null; gen.s++;
     (ctrls.s || []).forEach(function (c) { try { c.abort(); } catch (e) { /* already done */ } }); ctrls.s = [];
     saveView();
   }
@@ -164,7 +163,6 @@
   function loadHours() {
     if (!schedKey()) return;
     fromSchedule('hw', 'mgrHoursWeeks', {}, L.slimWeeks, function (d) { return d.asOf; });
-    fromSchedule('clock', 'mgrClock', {}, L.slimClock);
   }
   function loadAll() {
     if (closed) return;
@@ -174,7 +172,7 @@
   }
   /** another person (or no one) is signed in now: nothing of the earlier person stays, in memory or on the phone, and everything is asked again */
   function relogin() {
-    gen.s++; gen.t++; abortAll(); busy = {}; keyRefused = false; closed = false; S.refused = false; S.refusedWhy = ''; S.hw = S.clock = S.trn = null; S.who = who();
+    gen.s++; gen.t++; abortAll(); busy = {}; keyRefused = false; closed = false; S.refused = false; S.refusedWhy = ''; S.hw = S.trn = null; S.who = who();
     put(VIEW, null); say(''); $('refresh').hidden = false; draw(); loadAll();
   }
 
