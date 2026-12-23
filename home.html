@@ -125,7 +125,7 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 'h1.3';
+const BUILD = 'h1.4';
 // The backend is the F-3 alarm's Apps Script with the L1 files (web app, doPost only). ?api=test is the TEST deployment
 // (the TEST copy), ?api=local only on this PC (the bench). LIVE_API stays empty until the release.
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbxUnoCfolEzKVkRRD2X3iBxc1BKUc29vn-f_rfxCN3M0POOv_tY34iJFrXAHjLwFAWiuQ/exec';   // LIVE deployment @1 (20/10, L1 LIVE h1.0)
@@ -156,6 +156,12 @@ async function askPass(sid){
   }
 }
 let VIA_APP = false;
+// h1.4: whoever is signed in to the app comes first. A code saved in this browser is one person's: it is used only when nobody is signed in, or when it was
+// given now (its own link was opened, or it was typed here). Another person signs in while the page is open: it opens again from the start.
+const WHOSE = appSid();
+let given = '';
+const never = () => new Promise(() => {});
+function moved(){ if (appSid() === WHOSE) return false; location.reload(); return true; }
 
 /* ================= UTIL ================= */
 const $ = id => document.getElementById(id);
@@ -178,8 +184,10 @@ function fetchT(url, opts, ms){ const c = new AbortController(); const t = setTi
 async function post(body, ms=30000, key=KEY){   // key: the gate's ping passes the typed code, so KEY changes only after it was accepted
   // Google sometimes turns the POST into a bare GET (doPost never runs; the backend answers GET_NOT_POST): send it again
   for (let i = 0; ; i++){
+    if (moved()) return never();
     const r = await fetchT(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ k: key, build: BUILD, ...body }) }, ms);
     const js = await r.json();
+    if (moved()) return never();
     if (!(js && js.error === 'GET_NOT_POST') || i >= 3) return js;
   }
 }
@@ -232,7 +240,7 @@ async function freshen(ask){
   return null;
 }
 async function load(){
-  if (loading || !API) return;
+  if (loading || !API || moved()) return;
   // h1.1: a tab that was opened before the code was saved has no code in memory. It never asks the server without one
   // (the answer is BAD_KEY, and that used to erase the code another tab had saved); it takes the saved code instead.
   if (!KEY && VIA_APP) return loadViaApp();
@@ -250,7 +258,7 @@ async function load(){
       // erase only the code that was refused; a newer one saved by another tab is used instead
       const now = savedKey();
       if (now && now !== sent) again = true;
-      else { try{ localStorage.removeItem(LS.key); localStorage.removeItem(LS.snap); }catch(e){} KEY = ''; $('boxes').innerHTML = ''; showGate('הקוד לא מתאים יותר. צריך להכניס אותו מחדש.'); }
+      else { try{ localStorage.removeItem(LS.key); localStorage.removeItem(LS.snap); }catch(e){} KEY = given = ''; $('boxes').innerHTML = ''; showGate('הקוד לא מתאים יותר. צריך להכניס אותו מחדש.'); }
     }
     else showBanner('אין תשובה מהשרת. מוצג המצב האחרון שנשמר בטלפון.');
   }catch(e){ showBanner('אין חיבור. מוצג המצב האחרון שנשמר בטלפון.'); }
@@ -285,7 +293,7 @@ function showBanner(t){ const b = $('banner'); b.className = 'warn'; b.textConte
 /* ================= KEY ================= */
 function takeKeyFromHash(){
   const m = /[#&]k=([\w\-]{24,100})/.exec(location.hash);
-  if (m){ try{ localStorage.setItem(LS.key, m[1]); }catch(e){} history.replaceState(null, '', location.pathname + location.search); }
+  if (m){ given = m[1]; try{ localStorage.setItem(LS.key, m[1]); }catch(e){} history.replaceState(null, '', location.pathname + location.search); }
 }
 function showGate(msg){ $('app').classList.add('hide'); $('gate').classList.remove('hide'); $('gateMsg').textContent = msg || ''; }
 $('keyBtn').onclick = async ()=>{
@@ -294,7 +302,7 @@ $('keyBtn').onclick = async ()=>{
   $('gateMsg').textContent = 'בודק…';
   let js = null;
   try{ js = await post({ action:'ping' }, 30000, k); }catch(e){ js = { ok:false, error:'NET' }; }
-  if (js && js.ok){ try{ localStorage.setItem(LS.key, k); }catch(e){} $('keyIn').value = ''; start(); }
+  if (js && js.ok){ given = k; VIA_APP = false; try{ localStorage.setItem(LS.key, k); }catch(e){} $('keyIn').value = ''; start(); }
   else $('gateMsg').textContent = js && js.error === 'BAD_KEY' ? 'הקוד לא מתאים.' : 'אין חיבור לשרת. לנסות שוב.';
 };
 $('refresh').onclick = () => load();
@@ -304,11 +312,11 @@ addEventListener('offline', () => $('dot').classList.remove('on'));
 
 /* ================= START ================= */
 function start(){
-  KEY = (()=>{ try{ return localStorage.getItem(LS.key) || ''; }catch(e){ return ''; } })();
+  KEY = given || (appSid() ? '' : savedKey());
   if (!KEY && appSid()) VIA_APP = true;
   if (!KEY && !VIA_APP){ showGate('כדי לראות את מסך הבית נכנסים פעם אחת ל-FREAK צוות עם חשבון הגוגל, ואז חוזרים לכאן.'); return; }
   $('gate').classList.add('hide'); $('app').classList.remove('hide');
-  const cached = MODE === 'live' ? loadLS(LS.snap, null) : null;
+  const cached = MODE === 'live' && KEY ? loadLS(LS.snap, null) : null;
   if (cached && cached.snap) render(cached);
   load();
   if (!timer) timer = setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
