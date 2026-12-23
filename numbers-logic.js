@@ -79,7 +79,7 @@
         weeks: m.weeks.map(function (w) { return { from: str(w.from), to: str(w.to), byGroup: w.byGroup || {}, total: num(w.total) ? w.total : 0, people: num(w.people) ? w.people : 0 }; }) };
     }
     var cur = month(j && j.month);
-    return cur ? { asOf: asText(j.asOf), month: cur, prev: month(j.prev), notes: (Array.isArray(j.notes) ? j.notes : []).map(str).filter(Boolean).slice(0, 5) } : null;
+    return cur ? { asOf: asText(j.asOf), month: cur, prev: month(j.prev), notes: (Array.isArray(j.notes) ? j.notes : []).map(str).filter(Boolean) } : null;
   }
   /** the tournaments' answer → { ok, at, weeks, months } or null */
   function slimTrn(j) {
