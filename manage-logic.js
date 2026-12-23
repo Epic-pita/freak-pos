@@ -157,7 +157,7 @@
     var f = s.srv && s.srv.fails, a = s.srv && s.srv.arrive, L = (f && f.list) || [], D = (a && a.list) || [], G = groupFaults(s), out = '';
     out += list(L.map(function (x) { return failLine(x, s.now); })) + D.map(function (d) { return arriveLine(d, s); }).join('') +
       (G.unread.length ? '<div class="t">' + para('<b>קבוצות בסידור</b>: גיליון החוגים לא נקרא. לא צריך לתקן בו כלום, הקריאה תנסה שוב לבד.') + list(G.unread.map(esc)) + '</div>' : '') +
-      (G.fix.length ? '<div class="t">' + para('<b>קבוצות בסידור</b>: לתקן בגיליון, והסידור יתעדכן לבד בבוקר.') + list(G.fix.map(esc)) + '</div>' : '');
+      (G.fix.length ? '<div class="t">' + para('<b>קבוצות בסידור</b>: לתקן בגיליון. הסידור יתעדכן לבד בבוקר.') + list(G.fix.map(esc)) + '</div>' : '');
     if (a && (a.error || a.stale)) out += para(late(esc(a.error || a.stale)));
     if (f && f.error) out += para('רשימת הכישלונות: ' + esc(f.error), 'dim');
     return out ? '<section class="row fails" id="r-fails"><div class="more"><h2>' + (L.length || D.length || G.fix.length || G.unread.length ? late('יש מה לטפל') : 'כישלונות') + '</h2>' + out + (L.length ? asOf(f.at, f.stale, s.now) : '') + '</div></section>' : '';
