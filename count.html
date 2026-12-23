@@ -361,7 +361,7 @@
 <!-- ============ SEARCH / HISTORY ============ -->
 <div id="searchOverlay" class="overlay">
   <div class="row">
-    <input id="searchInput" placeholder="שם / ברקוד / קוד פריט" oninput="runSearch()">
+    <input id="searchInput" placeholder="שם / ברקוד / קוד פריט" oninput="searchN=50;runSearch()">
     <button class="btn-secondary" style="flex:0 0 80px" onclick="closeSearch()">סגור</button>
   </div>
   <div id="searchList"></div>
@@ -770,7 +770,8 @@ function updateProgress(){
 function histPush(it, counted){
   const h = JSON.parse(localStorage.getItem(LS.hist)||'[]');
   h.unshift({code: it.code, name: it.name, counted: counted, ts: Date.now()});
-  localStorage.setItem(LS.hist, JSON.stringify(h.slice(0,100)));
+  // a full phone never stops a count: only this phone's own list gets shorter, the counts themselves are in the sheet
+  while(h.length) try{ localStorage.setItem(LS.hist, JSON.stringify(h)); break; }catch(e){ h.length=Math.floor(h.length/2); }
 }
 
 /* ================= LOOKUP UIs ================= */
@@ -1743,7 +1744,7 @@ function openSearch(){
   pauseScan();
   $('searchOverlay').style.display='block';
   $('searchInput').value='';
-  renderHist();
+  searchN=50; renderHist();
   $('searchInput').focus();
 }
 function closeSearch(){
@@ -1757,7 +1758,7 @@ function renderHist(){
   const t=document.createElement('div'); t.className='histTitle';
   t.textContent='נספרו לאחרונה בטלפון הזה ('+h.length+')';
   box.appendChild(t);
-  h.slice(0,50).forEach(x=>{
+  h.slice(0,searchN).forEach(x=>{
     const d=document.createElement('div'); d.className='sr';
     const tm=new Date(x.ts);
     d.innerHTML='<div class="nm">✓ '+esc(x.name||'(ללא שם)')+'</div>'+
@@ -1765,6 +1766,15 @@ function renderHist(){
     d.onclick=()=>{ const it=items.get(x.code); if(it){ closeSearch(); openItem(it); } };
     box.appendChild(d);
   });
+  moreRow(box, h.length, renderHist);
+}
+/* GOL-24: every line can be reached; the row at the end draws the next hundred */
+let searchN = 50;
+function moreRow(box, total, again){
+  if(total<=searchN) return;
+  const d=document.createElement('div'); d.className='sr more'; d.textContent='להציג עוד ('+(total-searchN)+')';
+  d.onclick=()=>{ searchN+=100; again(); };
+  box.appendChild(d);
 }
 function runSearch(){
   const q=$('searchInput').value.trim().toLowerCase();
@@ -1774,10 +1784,9 @@ function runSearch(){
   for(const it of items.values()){
     if((it.name && it.name.toLowerCase().includes(q)) || it.code===q || it.barcodes.some(b=>b.startsWith(q)))
       hits.push(it);
-    if(hits.length>=40) break;
   }
   const today=todayStr();
-  for(const it of hits){
+  for(const it of hits.slice(0,searchN)){
     const lt=latest[it.code]; const done = lt && dayOf(lt.at)===today;
     const d=document.createElement('div'); d.className='sr';
     d.innerHTML='<div class="nm">'+(done?'✓ ':'')+esc(it.name||'(ללא שם)')+'</div>'+
@@ -1785,6 +1794,7 @@ function runSearch(){
     d.onclick=()=>{ closeSearch(); openItem(it); };
     box.appendChild(d);
   }
+  moreRow(box, hits.length, runSearch);
   if(!hits.length) box.innerHTML='<div class="sr" style="color:var(--dim)">לא נמצא בכספית. סורקים את הברקוד ופותחים פריט לטיפול.</div>';
 }
 

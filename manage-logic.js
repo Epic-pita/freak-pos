@@ -8,7 +8,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   var VERSION = 'mg0.3', LET = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
-  var OPEN_MAX = 30, BOXES = ['month', 'coming', 'team', 'wait', 'doors', 'owner', 'fails', 'arrive', 'repeat'], AHEAD = 35;
+  var BOXES = ['month', 'coming', 'team', 'wait', 'doors', 'owner', 'fails', 'arrive', 'repeat'], AHEAD = 35;
   var SCHEDULE = 'https://epic-pita.github.io/freak-schedule/';
 
   // ---------- words and days ----------
@@ -132,6 +132,7 @@
     if (f.id === 'PC') return '<b>המחשב בחנות</b> לא מדווח' + since + '. לבדוק שהוא דלוק ומחובר לאינטרנט.';
     if (f.id === 'BOARD') return '<b>הלוח</b> לא התעדכן' + since + ' ולכן גם הרשימה הזאת לא מעודכנת.' + tell;
     if (f.id === 'CHECK') return '<b>הבדיקה של העבודות האוטומטיות</b> לא עבדה בשעה האחרונה. היא תנסה שוב לבד, לא צריך לעשות כלום.';
+    if (f.nofit) return '<b>' + esc(f.name) + '</b>: משהו לא נכנס' + since + '. מה בדיוק כתוב שם בלשונית "לוג סנכרון".' + tell;
     if (f.unread) return '<b>' + esc(f.name) + '</b>: לא ידוע אם זה עובד' + (f.at ? ', הפעם האחרונה שידועה היא ' + ltr(whenAt(f.at, now)) : '') + '. הבדיקה תנסה שוב לבד, לא צריך לעשות כלום.';
     return '<b>' + esc(f.name) + '</b>: אין ריצה תקינה' + since + (f.ran ? ' והניסיון האחרון נכשל.' : '.') +
       (!f.daily && f.at && now - f.at < 86400000 ? ' זה ינסה שוב לבד בשעה הקרובה, לא צריך לעשות כלום.' : tell);
@@ -144,12 +145,23 @@
         on ? btn('kingYes', 'כן, הגיע לממלכה', { id: id }) + btn('kingNo', 'לא', { id: id, quiet: true }) + dim('לא נשאל על הפריט הזה שוב.') : btn('king', 'הגיע לממלכה', { id: id, quiet: true, off: s.kingBusy })) + '</div></div>';
     }).join('') + (d.more ? para('ועוד ' + count(d.more, 'פריט אחד', 'פריטים') + ' בלוח הבקרה של המלאי.', 'dim') : '') + '</div>';
   }
+  /** what the schedule could not put on the board as it should: a group with no instructor, a bad hour, an unknown day or place (GOL-23). Each is said once, whatever week it came with. */
+  function groupFaults(s) {
+    var w = s.weeks || {}, fix = Object.create(null), unread = Object.create(null);
+    Object.keys(w).sort().forEach(function (k) {
+      var d = w[k].data || {};
+      (d.chugWarnings || []).forEach(function (t) { if (str(t).trim()) (d.chugsUnread ? unread : fix)[str(t).trim()] = true; });
+    });
+    return { fix: Object.keys(fix), unread: Object.keys(unread) };
+  }
   function failsHtml(s) {
-    var f = s.srv && s.srv.fails, a = s.srv && s.srv.arrive, L = (f && f.list) || [], D = (a && a.list) || [], out = '';
-    out += list(L.map(function (x) { return failLine(x, s.now); })) + D.map(function (d) { return arriveLine(d, s); }).join('');
+    var f = s.srv && s.srv.fails, a = s.srv && s.srv.arrive, L = (f && f.list) || [], D = (a && a.list) || [], G = groupFaults(s), out = '';
+    out += list(L.map(function (x) { return failLine(x, s.now); })) + D.map(function (d) { return arriveLine(d, s); }).join('') +
+      (G.unread.length ? '<div class="t">' + para('<b>קבוצות בסידור</b>: גיליון החוגים לא נקרא. לא צריך לתקן בו כלום, הקריאה תנסה שוב לבד.') + list(G.unread.map(esc)) + '</div>' : '') +
+      (G.fix.length ? '<div class="t">' + para('<b>קבוצות בסידור</b>: לתקן בגיליון. הסידור יתעדכן לבד בבוקר.') + list(G.fix.map(esc)) + '</div>' : '');
     if (a && (a.error || a.stale)) out += para(late(esc(a.error || a.stale)));
     if (f && f.error) out += para('רשימת הכישלונות: ' + esc(f.error), 'dim');
-    return out ? '<section class="row fails" id="r-fails"><div class="more"><h2>' + (L.length || D.length ? late('יש מה לטפל') : 'כישלונות') + '</h2>' + out + (L.length ? asOf(f.at, f.stale, s.now) : '') + '</div></section>' : '';
+    return out ? '<section class="row fails" id="r-fails"><div class="more"><h2>' + (L.length || D.length || G.fix.length || G.unread.length ? late('יש מה לטפל') : 'כישלונות') + '</h2>' + out + (L.length ? asOf(f.at, f.stale, s.now) : '') + '</div></section>' : '';
   }
 
   // ---------- 1. the month ----------
@@ -228,7 +240,7 @@
     if (!s.schedKey) notes += para('כדי לראות גם את יומני החנות צריך ' + schedLink() + '.');
     else if (s.weekErr) notes += para(late('היומנים של החנות לא נקראו: ' + esc(s.weekErr)));
     else if (!weeks.length) notes += para('היומנים של החנות נטענים…', 'dim');
-    weeks.forEach(function (k) { (s.weeks[k].data.warnings || []).slice(0, 2).forEach(function (w) { notes += para(late(esc(w))); }); });
+    weeks.forEach(function (k) { (s.weeks[k].data.warnings || []).forEach(function (w) { notes += para(late(esc(w))); }); });
     if (weeks.length) notes += para('היומנים נקראו עד ' + ltr(dm(add(weeks[weeks.length - 1], 5))) + '. אירועים של שבת לא מופיעים בהם.', 'dim');
     var body = list(all.map(function (e) { return eventLine(e, true); }));
     if (s.schedKey && weeks.length && weeks.length < 6) body += btn('weeks', s.weeksLoading ? 'נטען…' : 'להביא את כל החודש', { off: s.weeksLoading });
@@ -280,13 +292,12 @@
   /** the open tasks as rows with a fixed place under their heading. prev = the rows on the screen while the box is open: they keep their order, a row that is no
    *  longer in the list stays where it was (gone), and new tasks come last, so nothing moves under a finger. prev = null: the list as it is now. */
   function arrange(prev, T, me) {
-    var open = [], by = Object.create(null), out = [], seen = Object.create(null), n = 0, today = (T && T.today) || '';
+    var open = [], by = Object.create(null), out = [], seen = Object.create(null), today = (T && T.today) || '';
     ((T && T.openByPerson) || []).forEach(function (g) { g.items.forEach(function (t) { by[t.id] = t; if (!t.overdue) open.push(t); }); });
     ((T && T.overdue) || []).forEach(function (t) { by[t.id] = t; });
     (prev || []).forEach(function (r) { seen[r.t.id] = true; out.push({ sec: r.sec, t: r.t, gone: !by[r.t.id] }); });
     ((T && T.overdue) || []).concat(open).forEach(function (t) {
       var sec = secOf(t, me, today);
-      if (sec === 'open' && ++n > OPEN_MAX) return;
       if (!seen[t.id]) out.push({ sec: prev ? 'open' : sec, t: t, gone: false });
     });
     return out;
@@ -366,13 +377,12 @@
         var add = x[0] === 'left' ? shiftLeft(T, s.today) : '', l = sec(x[0]);
         if (l.length || add) body += '<h3>' + x[1] + '</h3>' + l.map(line).join('') + add;
       });
-      if ((T.openByPerson || []).reduce(function (a, g) { return a + g.items.filter(function (t) { return secOf(t, s.who && s.who.id, T.today) === 'open'; }).length; }, 0) > OPEN_MAX) body += para('יש עוד משימות במסך של הסידור.', 'dim');
       body += waiting;
-      if (s.me) { var g = (s.me.tasks && s.me.tasks.given) || []; body += '<h3>מה שנתתי</h3>' + (g.length ? g.slice(0, 15).map(function (t) { return taskLine(t, s); }).join('') : para('עוד אין משימות שנתת.', 'dim')); }
+      if (s.me) { var g = (s.me.tasks && s.me.tasks.given) || []; body += '<h3>מה שנתתי</h3>' + (g.length ? g.map(function (t) { return taskLine(t, s); }).join('') : para('עוד אין משימות שנתת.', 'dim')); }
       else body += btn('mine', s.meLoading ? 'נטען…' : 'מה שנתתי ומה מצבו', { quiet: true, off: s.meLoading });
-      if (T.doneCount) body += '<details class="sub" data-row="done"' + (s.ui.open.done ? ' open' : '') + '><summary class="link">בוצעו בשבוע האחרון: ' + T.doneCount + '</summary>' + T.done.slice(0, 15).map(function (t) { return taskLine(t, s); }).join('') + '</details>';
+      if (T.doneCount) body += '<details class="sub" data-row="done"' + (s.ui.open.done ? ' open' : '') + '><summary class="link">בוצעו בשבוע האחרון: ' + T.doneCount + '</summary>' + T.done.map(function (t) { return taskLine(t, s); }).join('') + '</details>';
       body += paceLine(T) + repeatHtml(s);
-      (T.notes || []).slice(0, 2).forEach(function (x) { body += para(esc(x), 'dim'); });
+      (T.notes || []).forEach(function (x) { body += para(esc(x), 'dim'); });
       body += asOf(s.tasks.at, s.tasks.err, s.now);
     }
     if (out.length) head += '<br>' + late(count(out.length, 'משימה אחת עוד לא נשמרה', 'משימות עוד לא נשמרו'));
@@ -480,5 +490,5 @@
   /** a short hash that says whose stored view and presses these are (never the key itself; the schedule app does the same) */
   function tag(k) { var s = str(k), h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return s ? 'o' + h.toString(16) : ''; }
 
-  return { VERSION: VERSION, render: render, merge: merge, arrange: arrange, IDEAS: IDEAS, REP_TO: REP_TO, everyText: everyText, boardDay: boardDay, placeOf: placeOf, dates: dates, wall: wall, add: add, sunday: sunday, amount: amount, tag: tag, dow: dow, esc: esc, dm: dm, whenAt: whenAt, LET: LET };
+  return { VERSION: VERSION, render: render, failsHtml: failsHtml, merge: merge, arrange: arrange, IDEAS: IDEAS, REP_TO: REP_TO, everyText: everyText, boardDay: boardDay, placeOf: placeOf, dates: dates, wall: wall, add: add, sunday: sunday, amount: amount, tag: tag, dow: dow, esc: esc, dm: dm, whenAt: whenAt, LET: LET };
 });
