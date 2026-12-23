@@ -6,9 +6,9 @@ const week = (from, to, g, w) => ({ from, to, byGroup: g, total: Object.values(g
 const WEEKS = [week('2026-12-01', '2026-12-05', { 'משמרת חנות': 20.5, 'חוגים': 4 }), week('2026-12-06', '2026-12-12', { 'משמרת חנות': 31 }), week('2026-12-13', '2026-12-19', { 'חוגים': 8 }),
   week('2026-12-20', '2026-12-26', { 'משמרת חנות': 9, 'אחר': 1 }, { rows: 2, hours: 7.5 }), week('2026-12-27', '2026-12-31', {})];
 const person = (name, total, g, w) => ({ name, total, byGroup: g, waiting: w || none });
-const month = o => Object.assign({ ym: '2026-12', groups: GROUPS, weeks: WEEKS, total: 73.5, decided: true, till: '2026-12-22 06:40', waiting: { rows: 3, hours: 12.25 },
+const month = o => Object.assign({ ym: '2026-12', groups: GROUPS, weeks: WEEKS, total: 73.5, source: 'all', notes: [], till: '2026-12-22 06:40', waiting: { rows: 3, hours: 12.25 },
   persons: [person('דנה לוי', 60, { 'משמרת חנות': 50, 'חוגים': 10 }), person('דנה כהן', 13.5, { 'חוגים': 13.5 }), person('רון גל', 0, {}, { rows: 3, hours: 12.25 }), person('גיל בר', 0, {})] }, o);
-const ans = o => Object.assign({ success: true, asOf: '2026-12-22 15:09', month: month(), prev: { ym: '2026-11', groups: GROUPS, weeks: [week('2026-11-01', '2026-11-07', { 'משמרת חנות': 5 })], total: 5, waiting: none, persons: [] }, notes: [] }, o);
+const ans = o => Object.assign({ success: true, asOf: '2026-12-22 15:09', month: month(), prev: { ym: '2026-11', groups: GROUPS, weeks: [week('2026-11-01', '2026-11-07', { 'משמרת חנות': 5 })], total: 5, source: 'till', till: '2026-12-22 06:40', notes: ['החלוקה משוערת'], waiting: none, persons: [] }, notes: [] }, o);
 const S = o => Object.assign({ now: NOW, today: TODAY, schedKey: true, trnOn: false, ui: { hr: 'month', tr: 'month', open: { people: true } }, hw: null, trn: null }, o);
 const slot = (j, o) => { const d = N.slimWeeks(j); return Object.assign({ data: d, at: NOW, asText: d.asOf, err: '' }, o); };
 const at = (r, j, o) => N.render(S({ hw: slot(j || ans(), o), ui: { hr: r, tr: 'month', open: { people: true } } })), words = h => h.replace(/<[^>]*>/g, '');
@@ -19,7 +19,11 @@ test('the month: the total, what waits beside it, the source and the time of the
   assert(t.includes('מקור: קופה, שעון, דיווחי מנחים ותיקונים שאושרו, נכון ל-22/12 15:09')); assert(t.includes('הקופה נקראה ב-22/12 06:40'));
 });
 test('this week holds its own total and its own waiting hours', () => { const t = words(at('week')); assert(t.includes(': 10 שעות')); assert(t.includes('עוד 7.5 שעות מחכות לאישור')); assert(!t.includes('73.5')); });
-test('the month before the app decided: the clock is named as the source, nothing waits', () => { const t = words(at('prev')); assert(t.includes('נובמבר 2026: 5 שעות')); assert(t.includes('מקור: השעון של הסידור')); assert(!t.includes('מחכות')); assert(!t.includes('הקופה נקראה')); });
+test('the month before: decided by the till and says so, with its own note; only the clock when the till holds nothing; not read is a failure and the month stays', () => {
+  const t = words(at('prev')); assert(t.includes('נובמבר 2026: 5 שעות')); assert(t.includes('מקור: הקופה, נכון')); assert(t.includes('החלוקה משוערת')); assert(!t.includes('מחכות')); assert(!words(at('month')).includes('החלוקה משוערת'));
+  const j = ans(); j.prev.source = 'clock'; assert(words(at('prev', j)).includes('מקור: השעון של הסידור'));
+  const gone = ans({ prev: null, prevNote: 'x' }); assert(words(at('prev', gone)).includes('השעות לא נקראו.')); assert(words(at('month', gone)).includes('73.5'));
+});
 test('by person: first names, the whole name when shared, who only waits is there, who has nothing is not', () => {
   const t = words(at('month')); assert(t.includes('דנה לוי 60 שעות: משמרת חנות 50, חוגים 10')); assert(t.includes('דנה כהן')); assert(/רון 0 שעותעוד 12.25 שעות מחכות לאישור/.test(t)); assert(!t.includes('גיל'));
 });

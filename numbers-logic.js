@@ -65,7 +65,7 @@
     function wait(x) { x = x || {}; return { rows: num(x.rows) ? x.rows : 0, hours: num(x.hours) ? x.hours : 0 }; }
     function month(m) {
       if (!m || typeof m !== 'object' || !Array.isArray(m.weeks) || !Array.isArray(m.groups)) return null;
-      return { ym: str(m.ym), groups: m.groups.map(str), total: num(m.total) ? m.total : 0, decided: m.decided === true, till: asText(m.till), waiting: wait(m.waiting),
+      return { ym: str(m.ym), groups: m.groups.map(str), total: num(m.total) ? m.total : 0, source: str(m.source), notes: (Array.isArray(m.notes) ? m.notes : []).map(str).filter(Boolean), till: asText(m.till), waiting: wait(m.waiting),
         persons: Array.isArray(m.persons) ? m.persons.map(function (p) { return { name: str(p.name), total: num(p.total) ? p.total : 0, byGroup: p.byGroup || {}, waiting: wait(p.waiting) }; }) : null,
         weeks: m.weeks.map(function (w) { return { from: str(w.from), to: str(w.to), byGroup: w.byGroup || {}, total: num(w.total) ? w.total : 0, waiting: wait(w.waiting) }; }) };
     }
@@ -144,11 +144,11 @@
     var r = s.ui.hr, hw = s.hw, open = '<section class="box" id="hours" aria-labelledby="h-hours">', out = open + head('hours', 'שעות לפי מטרה', 'hours') + seg('hours', r);
     if (!s.schedKey) return out + (s.refusedWhy ? para(late('הסידור לא נתן את השעות: ' + esc(s.refusedWhy))) : '') + para('כדי לראות שעות צריך ' + schedLink() + '.') + '</section>';
     if (!hw) return out + para('<span class="wait">נטען…</span>') + '</section>';
-    var f = hoursFor(s, r), what = f.m && f.m.decided ? 'קופה, שעון, דיווחי מנחים ותיקונים שאושרו' : 'השעון של הסידור';
+    var f = hoursFor(s, r), src = f.m ? f.m.source : '', what = src === 'all' ? 'קופה, שעון, דיווחי מנחים ותיקונים שאושרו' : src === 'till' ? 'הקופה' : 'השעון של הסידור';
     if (f.state === 'fail') return out + failBox('hours', f.why, hw.err) + sourceLine(hw.data ? hw : null, s.now, 'הסידור') + '</section>';
     var m = f.m, label = r === 'week' ? 'השבוע, ' + span(f.from, f.to) : r === 'prev' ? 'החודש הקודם, ' + monthName(m.ym) : 'החודש, ' + monthName(m.ym);
     out += '<div class="cols"><div>';
-    if (r !== 'prev') (hw.data.notes || []).forEach(function (n) { out += para(late(esc(n)), 'note'); });   // the server's own warnings
+    (hw.data.notes || []).concat(m.notes).forEach(function (n) { out += para(late(esc(n)), 'note'); });   // the server's own warnings, on the answer and on this month
     if (f.state === 'empty') out += para(label, 'dim') + para(EMPTY[r]);
     else {
       out += para('<b>' + label + ': ' + hrs(f.total) + ' שעות</b>');
