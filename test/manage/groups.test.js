@@ -8,5 +8,9 @@ test('the faults of the groups are listed once, escaped; none: no section', () =
   assert.equal(html.split('G90').length, 2);
   assert.match(html, /&lt;b&gt;/);
   assert.match(html, /G91/);
+  const w = week(['קובץ החוגים לא נקרא']); w.data.chugsUnread = true;
+  const un = L.failsHtml({ now: 1, srv: {}, weeks: { '2026-12-27': w } });
+  assert.match(un, /גיליון החוגים לא נקרא/);
+  assert.doesNotMatch(un, /לתקן בגיליון/);
   assert.equal(L.failsHtml({ now: 1, srv: {}, weeks: { '2026-12-20': week([]), '2026-12-27': { data: { days: [] } } } }), '');
 });

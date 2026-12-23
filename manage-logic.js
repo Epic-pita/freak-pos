@@ -146,17 +146,21 @@
   }
   /** what the schedule could not put on the board as it should: a group with no instructor, a bad hour, an unknown day or place (GOL-23). Each is said once, whatever week it came with. */
   function groupFaults(s) {
-    var w = s.weeks || {}, seen = Object.create(null);
-    Object.keys(w).sort().forEach(function (k) { ((w[k].data && w[k].data.chugWarnings) || []).forEach(function (t) { if (str(t).trim()) seen[str(t).trim()] = true; }); });
-    return Object.keys(seen);
+    var w = s.weeks || {}, fix = Object.create(null), unread = Object.create(null);
+    Object.keys(w).sort().forEach(function (k) {
+      var d = w[k].data || {};
+      (d.chugWarnings || []).forEach(function (t) { if (str(t).trim()) (d.chugsUnread ? unread : fix)[str(t).trim()] = true; });
+    });
+    return { fix: Object.keys(fix), unread: Object.keys(unread) };
   }
   function failsHtml(s) {
     var f = s.srv && s.srv.fails, a = s.srv && s.srv.arrive, L = (f && f.list) || [], D = (a && a.list) || [], G = groupFaults(s), out = '';
     out += list(L.map(function (x) { return failLine(x, s.now); })) + D.map(function (d) { return arriveLine(d, s); }).join('') +
-      (G.length ? '<div class="t">' + para('<b>קבוצות בסידור</b>: לתקן בגיליון, והסידור יתעדכן לבד בבוקר.') + list(G.map(esc)) + '</div>' : '');
+      (G.unread.length ? '<div class="t">' + para('<b>קבוצות בסידור</b>: גיליון החוגים לא נקרא. לא צריך לתקן בו כלום, הקריאה תנסה שוב לבד.') + list(G.unread.map(esc)) + '</div>' : '') +
+      (G.fix.length ? '<div class="t">' + para('<b>קבוצות בסידור</b>: לתקן בגיליון, והסידור יתעדכן לבד בבוקר.') + list(G.fix.map(esc)) + '</div>' : '');
     if (a && (a.error || a.stale)) out += para(late(esc(a.error || a.stale)));
     if (f && f.error) out += para('רשימת הכישלונות: ' + esc(f.error), 'dim');
-    return out ? '<section class="row fails" id="r-fails"><div class="more"><h2>' + (L.length || D.length || G.length ? late('יש מה לטפל') : 'כישלונות') + '</h2>' + out + (L.length ? asOf(f.at, f.stale, s.now) : '') + '</div></section>' : '';
+    return out ? '<section class="row fails" id="r-fails"><div class="more"><h2>' + (L.length || D.length || G.fix.length || G.unread.length ? late('יש מה לטפל') : 'כישלונות') + '</h2>' + out + (L.length ? asOf(f.at, f.stale, s.now) : '') + '</div></section>' : '';
   }
 
   // ---------- 1. the month ----------
