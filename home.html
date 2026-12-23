@@ -257,7 +257,7 @@ async function load(){
     else if (js && js.error === 'BAD_KEY'){
       // erase only the code that was refused; a newer one saved by another tab is used instead
       const now = savedKey();
-      if (now && now !== sent) again = true;
+      if (now && now !== sent) { again = true; given = ''; }        // the refused code of this visit is dropped: otherwise start() takes it again without end
       else { try{ localStorage.removeItem(LS.key); localStorage.removeItem(LS.snap); }catch(e){} KEY = given = ''; $('boxes').innerHTML = ''; showGate('הקוד לא מתאים יותר. צריך להכניס אותו מחדש.'); }
     }
     else showBanner('אין תשובה מהשרת. מוצג המצב האחרון שנשמר בטלפון.');

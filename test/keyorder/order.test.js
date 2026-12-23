@@ -61,3 +61,11 @@ test('home.html: what the phone kept for the code is not shown to the person sig
 for (const f of ['board.html', 'home.html']) test(f + ': a personal link that was opened now is used now', async () => {
   const link = 'invented-code-from-a-link-now', w = await open(f, { freak_app_session: JSON.stringify(A) }, '#k=' + link); await w.until(() => w.got.length, 'a request'); assert.equal(w.got[0].k, link); await w.context.close();
 });
+test('home.html: a refused code of a link, with a new code saved in another tab: the new one is asked once, no loop', async () => {
+  const old = 'invented-code-cancelled-by-now', fresh = 'invented-code-saved-later', w = await open('home.html', {}, '#k=' + old);
+  await w.until(() => w.got.length, 'a request'); await sleep(300); const n = w.got.length;
+  w.answer = (b) => (b.k === old ? { ok: false, error: 'BAD_KEY' } : { ok: false, error: 'FAILED' });
+  await w.page.evaluate((k) => localStorage.setItem('l1_key', k), fresh);
+  await w.page.evaluate(() => load()); await sleep(1500);
+  const after = w.got.slice(n); assert.ok(after.length <= 4, 'requests: ' + after.length); assert.equal(after[after.length - 1].k, fresh); await w.context.close();
+});
