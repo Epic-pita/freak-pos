@@ -1,4 +1,4 @@
-/* FREAK board — the page around the frame (bp0.3). It asks the home screen's backend for the board with the personal
+/* FREAK board — the page around the frame (bp0.5). It asks the home screen's backend for the board with the personal
  * code this browser already holds (saved once by home.html), draws it with the frame (board.js) and refreshes it.
  * It holds no data and keeps none: nothing of the board is stored on the device. It never asks without a code and
  * never erases the saved code (the home screen owns it). ?api=test reads the TEST copy.
@@ -14,7 +14,9 @@
  * the page takes the app's session id from this browser (same site; read once per load, never written, removed, stored,
  * logged or put in an address), sends it only to the app's service of its own copy (live or TEST) and gets a fresh 5-minute
  * pass, which goes to the board only in the body of a POST and is then forgotten. Not signed in to the app: a sentence and
- * a link to it. The first request of each page load says `open: true` (the board's opening counter); refreshes do not. */
+ * a link to it. The first request of each page load says `open: true` (the board's opening counter); refreshes do not.
+ * bp0.5: whoever is signed in to the app comes first: a code saved in this browser is one person's and is used only when nobody is
+ * signed in, or when its own link was opened now. Another person signs in while the page is open: it opens again from the start. */
 (function () {
   'use strict';
   var LIVE_API = 'https://script.google.com/macros/s/AKfycbxUnoCfolEzKVkRRD2X3iBxc1BKUc29vn-f_rfxCN3M0POOv_tY34iJFrXAHjLwFAWiuQ/exec';
@@ -24,12 +26,12 @@
   var MODE = /[?&]api=test(&|$)/.test(location.search) ? 'test' : 'live';
   var API = MODE === 'test' ? TEST_API : LIVE_API;
   var KEY_NAME = MODE === 'live' ? 'l1_key' : 'l1_key_test';
-  var REFRESH_MS = 5 * 60000, TIMEOUT_MS = 90000, BUILD = 'bp0.4';
+  var REFRESH_MS = 5 * 60000, TIMEOUT_MS = 90000, BUILD = 'bp0.5';
   // bp0.4: the app FREAK צוות (its pages' public config.js): its service per copy, its session slot, the page to sign in on
   var APP_API = MODE === 'test' ? 'https://script.google.com/macros/s/AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw/exec' : 'https://script.google.com/macros/s/AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA/exec';
   var APP_PAGE = MODE === 'test' ? 'https://epic-pita.github.io/freak-app/t1/' : 'https://epic-pita.github.io/freak-app/';
   var APP_SID = 'freak_app_session', APP_MS = 30000;
-  var keyRefused = false, opened = false;            // in memory only: a saved code the board refused on this visit; an opening counted
+  var whose = appSid(), keyRefused = false, opened = false;            // in memory only: a saved code the board refused on this visit; an opening counted
   // bp0.3: a personal link (#k=...): the code is saved once (kept in memory too, if storage is refused) and the address
   // bar drops it, so it stays neither in the address nor in the history
   var linkKey = '';
@@ -113,8 +115,11 @@
   }
   /** Google sometimes hands a POST over as a bare GET (the server then never saw the body): the same POST again, a few times */
   function again(js) { return !!js && (js.error === 'GET_NOT_POST' || js.code === 'GET_NOT_POST'); }
+  function moved() { if (appSid() === whose) return false; location.reload(); return true; }
+  function never() { return new Promise(function () { /* the page is opening again */ }); }
   function post(body, tries) {
-    return send(API, body, TIMEOUT_MS).then(function (js) { return again(js) && (tries || 0) < 3 ? post(body, (tries || 0) + 1) : js; });
+    if (moved()) return never();
+    return send(API, body, TIMEOUT_MS).then(function (js) { return moved() ? never() : again(js) && (tries || 0) < 3 ? post(body, (tries || 0) + 1) : js; });
   }
   /** bp0.4: a fresh pass from the app's service (null when it does not answer); the session id goes nowhere else */
   function askPass(sid, tries) {
@@ -146,8 +151,8 @@
     } catch (e) { say('הלוח הגיע אבל לא הצליח להצטייר. לרענן את הדף.'); }   // review: a failed draw must not leave the page stuck
   }
   function load() {
-    if (loading) return;
-    var k = keyRefused ? '' : savedKey(), sid = k ? '' : appSid();
+    if (loading || moved()) return;
+    var k = keyRefused ? '' : linkKey || (appSid() ? '' : savedKey()), sid = k ? '' : appSid();
     if (!k && !sid) { if (keyRefused) say('הקוד השמור בדפדפן הזה לא התקבל. נכנסים מחדש דרך מסך הבית.', true); else signIn(); return; }
     loading = true;
     if (!last) say('טוען את הלוח…');

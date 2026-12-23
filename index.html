@@ -1141,28 +1141,31 @@ $('q').addEventListener('keydown', e => {
   handleCode(v);
 });
 
-$('q').addEventListener('input', e => {
-  const q = e.target.value.trim().toLowerCase();
+let hitsShown = 40;   // GOL-24: every match can be reached; the button at the end draws the next ones
+$('q').addEventListener('input', () => { hitsShown = 40; drawHits(); });
+function drawHits() {
+  const q = $('q').value.trim().toLowerCase();
   const box = $('results');
   if (q.length < 2) return box.innerHTML = '';
 
   const hits = [];
-  for (let n = 0; n < flat.length && hits.length < 12; n++) {
+  for (let n = 0; n < flat.length; n++) {
     const i = flat[n];
     if (i.name.toLowerCase().includes(q) || String(i.barcode).includes(q) || String(i.item_id).includes(q) || i.category.toLowerCase().includes(q)) {
       hits.push({ i, n });
     }
   }
   box.innerHTML = hits.length
-    ? hits.map(({ i, n }) => `<div class="line" data-hit="${n}">
+    ? hits.slice(0, hitsShown).map(({ i, n }) => `<div class="line" data-hit="${n}">
          <div class="info"><b>${esc(i.name)}</b><small>${esc(i.category)}${i.item_id ? ' · קוד ' + esc(i.item_id) : ''} · ${money(i.price)}</small></div>
-       </div>`).join('')
+       </div>`).join('') + (hits.length > hitsShown ? `<button type="button" class="btn ghost small" id="hitsMore">להציג עוד (${hits.length - hitsShown})</button>` : '')
     : `<div class="line"><div class="info"><b>לא נמצא</b><small>לחץ Enter כדי להוסיף ידנית</small></div></div>`;
 
   box.querySelectorAll('[data-hit]').forEach(el => {
     el.onclick = () => { $('q').value = ''; box.innerHTML = ''; openItem(flat[+el.dataset.hit]); };
   });
-});
+  if ($('hitsMore')) $('hitsMore').onclick = () => { hitsShown += 100; drawHits(); };
+}
 
 function handleCode(code) {
   // An open sheet means someone is mid-decision. The camera keeps decoding

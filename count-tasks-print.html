@@ -48,12 +48,14 @@
     h2.block{background:#eee; -webkit-print-color-adjust:exact; print-color-adjust:exact}
   }
 </style>
+<link rel="stylesheet" href="./help.css">
 </head>
 <body>
 <div id="bar">
   <h1>משימות לצוות — להדפסה</h1>
   <button class="primary" onclick="window.print()">🖨 הדפס</button>
   <button id="reload" onclick="load(true)">⟳ רענן</button>
+  <button type="button" class="help-open" data-help="" aria-label="עזרה: איך מדפיסים">?</button>
   <input id="q" placeholder="חיפוש: שם / ברקוד / קוד / מיקום" oninput="render()">
   <label class="sw"><input type="checkbox" id="bcFirst" checked onchange="render()"> ברקודים קודם, אחר כך בלי ברקוד</label>
   <label class="sw"><input type="checkbox" id="withTouched" onchange="render()"> כולל משימות שמישהו כבר כתב עליהן</label>
@@ -65,6 +67,17 @@
   <div class="grid" id="grid"></div>
   <div id="empty" class="hide"></div>
 </div>
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">איך מדפיסים את משימות הצוות</h2><button type="button" data-help-close>לסגור</button></div>
+  <p class="help-links"><a href="./count-guide.html#s13">המדריך המלא: משימות לצוות</a><a href="./count-quickstart.html">הדף המהיר של הספירה</a></p>
+  <section id="help-print" tabindex="-1"><h3>הדף להדפסה</h3><ol>
+    <li>אלה אותן משימות כמו ב-📋 בטלפון, באותו סדר, עם ברקוד ליד כל פריט. סורק הקופה לא קורא מסך, לכן מדפיסים.</li>
+    <li>בוחרים סוג משימה בכפתורים, או מחפשים לפי שם, ברקוד, קוד או מיקום.</li>
+    <li>"ברקודים קודם, אחר כך בלי ברקוד" מסדר את הרשימה. "כולל משימות שמישהו כבר כתב עליהן" מוסיף גם אותן.</li>
+    <li>"🖨 הדפס" מדפיס. "⟳ רענן" קורא שוב מהגיליון.</li>
+    <li>סורקים מהנייר בקופה ומסמנים בטלפון. מה שמסמנים בטלפון נכתב לגיליון "לצוות".</li>
+  </ol></section>
+</div></dialog>
 <script>
 const BUILD = 'p2';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';
@@ -137,5 +150,6 @@ function render(){
 }
 load(false);
 </script>
+<script src="./help.js"></script>
 </body>
 </html>

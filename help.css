@@ -1,0 +1,26 @@
+/* The "?" help inside a staff screen (SCR-26): one look on every screen, the shop's colours (G_LOOK: page #0f1a20, card #16262e, teal).
+   Every rule is scoped to .help-open, .help-q or #help, so a screen's own styles stay as they are. Touch targets 44 px; text contrast AA. */
+.help-open,.help-q{box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;width:44px;height:44px;
+  padding:0;margin:0;border-radius:50%;border:1px solid #6b8793;background:#16262e;color:#e8eef1;font:700 19px/1 -apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif;cursor:pointer}
+.help-open:focus-visible,.help-q:focus-visible{outline:2px solid #5aa3c2;outline-offset:2px}
+.help-at{display:flex;justify-content:flex-end;margin:10px 0 2px}
+#help{box-sizing:border-box;border:1px solid #2a4450;border-radius:14px;background:#16262e;color:#e8eef1;padding:0;margin:auto;
+  width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;
+  font:400 17px/1.55 -apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif;text-align:right;direction:rtl}
+#help::backdrop{background:#000b}
+#help .help-in{padding:0 16px 18px}
+#help .help-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:10px;background:#16262e;border-bottom:1px solid #2a4450;padding:10px 0;margin-bottom:6px}
+#help .help-head h2{flex:1;margin:0;font-size:19px;font-weight:700;color:#e8eef1}
+#help .help-head button{box-sizing:border-box;min-height:44px;min-width:72px;padding:8px 14px;border-radius:10px;border:1px solid #6b8793;background:transparent;color:#e8eef1;font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;cursor:pointer}
+#help .help-links{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0 8px}
+#help .help-links a,#help a{color:#7cc4e2}
+#help .help-links a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+#help section{border-top:1px solid #2a4450;padding:10px 0 4px;outline:none}
+#help section:focus-visible{outline:2px solid #5aa3c2;outline-offset:2px}
+#help h3{margin:0 0 4px;font-size:17px;font-weight:700;color:#ffd479}
+#help ol,#help ul{margin:4px 0 6px;padding-inline-start:24px}
+#help li{margin:5px 0}
+#help p{margin:6px 0}
+#help .help-dim{color:#a9bcc5;font-size:15px}
+#help b{color:#fff}
+@media print{.help-open,.help-q,.help-at,#help{display:none !important}}

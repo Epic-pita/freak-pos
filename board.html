@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Frank+Ruhl+Libre:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./board.css">
+<link rel="stylesheet" href="./help.css">
 <style>
 /* the page around the frame: a message line and the theme switch. The frame itself is board.css / board.js. */
 html,body{margin:0;min-height:100%}
@@ -30,14 +31,57 @@ body.is-dark #tools button[aria-pressed="true"]{background:#3B3A37;color:#FAF9F5
   body:not(.is-light) #tools{color:#9C9A92} body:not(.is-light) #tools button{border-color:#5A5953;color:#C2C0B6}
   body:not(.is-light) #tools button[aria-pressed="true"]{background:#3B3A37;color:#FAF9F5}
 }
+#helpbar{max-width:1120px;margin:0 auto;padding:10px 20px 0;display:flex;justify-content:flex-end}
 </style>
 </head>
 <body>
+<div id="helpbar"><button type="button" class="help-open" data-help="" aria-label="עזרה: איך קוראים את הלוח">?</button></div>
 <p id="msg" role="status">טוען את הלוח…</p>
 <div id="board"></div>
 <div id="tools"></div>
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">איך קוראים את לוח הבקרה</h2><button type="button" data-help-close>לסגור</button></div>
+  <p class="help-links"><a href="./board-quickstart.html">הדף המהיר</a><a href="./board-guide.html">המדריך המלא</a><a href="./manage.html">מסך הניהול</a></p>
+  <section id="help-start" tabindex="-1"><h3>כניסה ועדכון</h3><ol>
+    <li>נכנסים פעם אחת ל-FREAK צוות עם חשבון הגוגל. את הלוח פותחים מ"לוח הבקרה המלא" בתחתית מסך הניהול.</li>
+    <li>הלוח מתעדכן לבד כל חמש דקות ובכל פעם שחוזרים אליו. אין בו כפתור רענון.</li>
+    <li>הלוח רק מראה. משנים דברים במקום שהכרטיס פותח.</li>
+  </ol></section>
+  <section id="help-top" tabindex="-1"><h3>הראש של הלוח</h3><ol>
+    <li>מתחת לכותרת כתוב התאריך ומשפט קצר על מה שדחוף עכשיו.</li>
+    <li>שורת המספרים מתחת היא הכרטיסים בקיצור. לוחצים על מספר ונפתח המקום שלו.</li>
+  </ol></section>
+  <section id="help-cards" tabindex="-1"><h3>כרטיס</h3><ol>
+    <li>לכל כרטיס כותרת, מספר ומשפט קצר שאומר מה המספר סופר.</li>
+    <li>מספר גדול מאפס בכרטיס של דבר שמחכה לטיפול מופיע בצבע בולט. אפס או מספר לידיעה מופיעים רגיל.</li>
+    <li>הכפתור בתחתית הכרטיס פותח את הגיליון או הדף שלו. גיליון שלא פתוח לכם יבקש גישה. זה בסדר.</li>
+    <li>"לא נקרא בריצה האחרונה" בכרטיס: הקריאה האחרונה לא הצליחה. אין מה לתקן מהלוח.</li>
+  </ol></section>
+  <section id="help-list" tabindex="-1"><h3>הכרטיסים</h3><ul>
+    <li>"היום": משמרות ופעילויות של היום ומה מהן בלי כיסוי.</li>
+    <li>"מלאי והזמנות": פריטים שאזלו או שייגמרו לפני שהזמנה תגיע.</li>
+    <li>"משלוחים בדרך": מה הוזמן ומתי הוא צפוי, בערך.</li>
+    <li>"האתר": הזמנות ששולמו באתר החודש. הסכום לא נוסף לקופה.</li>
+    <li>"קבוצות": סימוני הנוכחות בחוגים בשבוע האחרון.</li>
+    <li>"גבייה": משפחות שחייבות לימי הכיף ולחוגים.</li>
+    <li>"הכנסות מפעילויות החודש": ימי כיף, חוגים ואשראי בדוכן, כל שורה לבד.</li>
+    <li>"ספירה" ו"דיוק המלאי": מה נשאר לספור וכמה ספירות היו זהות לכרטיס בכספית.</li>
+    <li>"החודש מול חודשים קודמים": פדיון הקופה לפי הדוחות החודשיים.</li>
+    <li>"שאלות ומשימות" ו"מייל" הם כרטיסים אישיים של מי שמנהל את המערכות.</li>
+  </ul></section>
+  <section id="help-look" tabindex="-1"><h3>בהיר או כהה</h3><ol>
+    <li>בתחתית הלוח יש "לפי המכשיר", "בהיר" ו"כהה". הבחירה נשמרת בדפדפן הזה.</li>
+  </ol></section>
+  <section id="help-fail" tabindex="-1"><h3>כשמשהו לא נטען</h3><ul>
+    <li>"אין תשובה מהשרת. מוצג המצב האחרון": מחכים דקה. הלוח ינסה שוב לבד.</li>
+    <li>"הבנייה האחרונה של הלוח נכשלה": רואים את הלוח הקודם.</li>
+    <li>"הלוח עוד לא פתוח לך": החשבון שלכם לא מסומן לראות את הלוח.</li>
+  </ul></section>
+  <p class="help-dim">מסך הניהול מראה את אותם דברים בקצרה, עם משימות וצוות.</p>
+</div></dialog>
 <script src="./board.js"></script>
 <script src="./board-names.js"></script>
 <script src="./board-page.js"></script>
+<script src="./help.js"></script>
 </body>
 </html>

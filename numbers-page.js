@@ -1,5 +1,5 @@
-/* FREAK numbers: the page around numbers-logic.js (np0.2, 22/12/2026). It asks, keeps and draws; every word of the screen is made in the logic file.
- * Ways in, as the management screen: the personal code this browser already holds, or the session of FREAK צוות (a fresh five-minute pass for every
+/* FREAK numbers: the page around numbers-logic.js (np0.3, 23/12/2026). It asks, keeps and draws; every word of the screen is made in the logic file.
+ * Ways in, as the management screen: the session of FREAK צוות, or the personal code this browser holds when nobody is signed in (a fresh five-minute pass for every
  * request, in the body of a POST, then forgotten). Hours come from the schedule's web app with the schedule key this browser already keeps (same site;
  * read here, never written, logged or put in an address). The tournaments come through the door of the management server, only while L.TRN_ON is on.
  * Kept on the phone: the last answers, under a short hash of whose they are, so a screen with no signal says "as of" and not "nothing".
@@ -24,7 +24,7 @@
   function put(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } }
   function json(k) { try { return JSON.parse(get(k) || 'null'); } catch (e) { return null; } }
   function appSid() { var s = json(SID); return typeof s === 'string' && /^[A-Za-z0-9_-]{40,64}$/.test(s) ? s : ''; }
-  function ownKey() { return keyRefused ? '' : get(KEY); }
+  function ownKey() { return keyRefused || appSid() ? '' : get(KEY); }   // a code is one person's: it never speaks for whoever is signed in
   function schedKey() { var k = get(SCHED_KEY); return /^[0-9a-fA-F]{32}$/.test(k) ? k : ''; }
   /** whose screen this is: one value made of EVERY credential that can fetch data here (the personal code, the app's sign-in, the schedule key), as short hashes and never
    *  the keys themselves. Used for what a request began under, for drawing, and for the saved view. Any change of any of the three is another person or none. */

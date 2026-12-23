@@ -1,5 +1,5 @@
-/* FREAK management: the page around manage-logic.js (mp0.3, 23/12/2026). It asks, keeps and sends; every word of the screen is made in the logic file.
- * Ways in, as the control board's page: the personal code this browser already holds, or the session of FREAK צוות (a fresh five-minute pass for every
+/* FREAK management: the page around manage-logic.js (mp0.4, 23/12/2026). It asks, keeps and sends; every word of the screen is made in the logic file.
+ * Ways in, as the control board's page: the session of FREAK צוות, or the personal code this browser holds when nobody is signed in (a fresh five-minute pass for every
  * request, in the body of a POST, then forgotten). Tasks, names and calendars come from the schedule's web app with the schedule key this browser
  * already keeps (same site; read here, never written, logged or put in an address).
  * Kept on the phone: the last view, for opening with no signal, under a short hash of whose it is; and presses the schedule has not answered yet, each
@@ -15,18 +15,21 @@
   var MIN = 60000, REFRESH = 5 * MIN, BOARD_MS = 15 * MIN, WEEK_MS = 30 * MIN, HOLD = 5000;
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg');
   var S = { now: Date.now(), today: '', srv: null, srvErr: '', tasks: null, board: null, weeks: {}, weekErr: '', me: null, who: null, clock: null, schedKey: false, outbox: [], pending: {}, kept: {}, rows: null, ui: { open: {} } };
-  var busy = {}, again = {}, fixing = '', repTap = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false;
+  var busy = {}, again = {}, fixing = '', repTap = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false, whose = '';
 
   // ---------- this browser's storage ----------
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function put(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } }
   function json(k) { try { return JSON.parse(get(k) || 'null'); } catch (e) { return null; } }
   function appSid() { var s = json(SID); return typeof s === 'string' && /^[A-Za-z0-9_-]{40,64}$/.test(s) ? s : ''; }
-  function ownKey() { return keyRefused ? '' : get(KEY); }
+  function ownKey() { return keyRefused || appSid() ? '' : get(KEY); }   // a code is one person's: it never speaks for whoever is signed in
   function schedKey() { var k = get(SCHED_KEY); return /^[0-9a-fA-F]{32}$/.test(k) ? k : ''; }
   function meTag() { return L.tag(appSid() || get(KEY)); }
+  /** another person (or nobody) is signed in now: the page opens again from the start, and nothing of the person before is shown, kept or sent */
+  function moved() { if (meTag() === whose) return false; location.reload(); return true; }
+  function never() { return new Promise(function () { /* the page is opening again */ }); }
   function saveView() {
-    if (S.srv && meTag()) put(VIEW, JSON.stringify({ v: 1, who: meTag(), sched: L.tag(schedKey()), srv: S.srv, tasks: S.tasks, board: S.board, weeks: S.weeks, me: S.who }));
+    if (S.srv && meTag() && meTag() === whose) put(VIEW, JSON.stringify({ v: 1, who: meTag(), sched: L.tag(schedKey()), srv: S.srv, tasks: S.tasks, board: S.board, weeks: S.weeks, me: S.who }));
   }
   function loadView() {
     var o = json(VIEW);
@@ -80,11 +83,16 @@
   /** Google sometimes hands a POST over as a bare GET (the server never saw the body): the same request again, a few times */
   function ask(url, body, ms, n, keep) { return send(url, body, ms, keep).then(function (j) { return j && (j.error === 'GET_NOT_POST' || j.code === 'GET_NOT_POST') && (n || 0) < 3 ? ask(url, body, ms, (n || 0) + 1, keep) : j; }); }
   function plus(a, b) { var o = {}, k; for (k in a) o[k] = a[k]; for (k in b || {}) o[k] = b[k]; return o; }
-  /** one request to the management server by whichever way in this browser has */
+  /** one request to the management server. An answer that comes after another person signed in is thrown away. */
   function server(body) {
+    if (moved()) return never();
+    return way(body).then(function (j) { return moved() ? never() : j; }, function (e) { if (moved()) return never(); throw e; });
+  }
+  /** by whichever way in this browser has */
+  function way(body) {
     var k = ownKey(), sid = appSid();
     if (k) return ask(API, plus(body, { k: k }), 60000).then(function (j) {
-      if (j && (j.error === 'BAD_KEY' || j.error === 'NOT_ALLOWED') && sid) { keyRefused = true; return server(body); }   // a code of another kind: the app's sign-in decides
+      if (j && (j.error === 'BAD_KEY' || j.error === 'NOT_ALLOWED') && sid) { keyRefused = true; return way(body); }   // a code of another kind: the app's sign-in decides
       return j;
     });
     if (!sid) return Promise.resolve({ ok: false, error: 'SIGNED_OUT' });
@@ -139,7 +147,7 @@
       return sched('mgrWeekEvents', { week: w }).then(function (j) {
         if (!j || !j.success) { S.weekErr = String((j && j.error) || down('הסידור')).slice(0, 160); return false; }
         S.weekErr = '';
-        S.weeks[w] = { at: Date.now(), data: { warnings: j.warnings || [], days: j.days.map(function (d) {
+        S.weeks[w] = { at: Date.now(), data: { warnings: j.warnings || [], chugWarnings: j.chugWarnings || [], chugsUnread: j.chugsUnread === true, days: j.days.map(function (d) {
           return { iso: d.iso, closed: d.closed, closedWhy: d.closedWhy, events: (d.events || []).map(function (e) { return { title: e.title, time: e.time }; }) }; }) } };
         draw(); return true;
       });
@@ -363,7 +371,7 @@
   $('refresh').addEventListener('click', function () { S.clock = null; Object.keys(S.weeks).forEach(function (k) { S.weeks[k].at = 0; }); loadAll(true); flush(); draw(); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
 
-  loadView(); outLoad(); arm(); draw();
+  whose = meTag(); loadView(); outLoad(); arm(); draw();
   loadAll(false); flush();
   setInterval(function () { if (!document.hidden) loadAll(false); }, REFRESH);
   setInterval(flush, MIN);

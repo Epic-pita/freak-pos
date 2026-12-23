@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1a20">
+<title>FREAK · מדריך אפליקציית השיבוץ והגבייה</title>
+<link rel="icon" href="./icon-192.png">
+<!--
+  Staff guide for the managers' app of the groups ("FREAK ניהול 🎯", reference/chugim/09_ManagerApp.gs). The pictures are the real page at 390 px over the real
+  server code and an invented week (guides/tools/make_shots.py mgr). Every sum on a picture is hidden; this page names no sum.
+-->
+<style>
+  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#3d7a94; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#8fa6b0 }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:17px; line-height:1.55}
+  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  header h1{margin:0; font-size:20px; color:var(--teal)}
+  header p{margin:4px 0 0; color:var(--dim); font-size:14px}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:15px}
+  nav a{color:var(--teal); text-decoration:none; display:inline-block; margin:3px 0 3px 14px; min-height:32px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
+  h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
+  h2 .n{background:var(--teal); color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
+  figure{margin:10px 0 14px; text-align:center}
+  figure img{max-width:100%; width:330px; border:1px solid var(--line); border-radius:14px; background:#000}
+  figcaption{font-size:13px; color:var(--dim); margin-top:6px}
+  ol,ul{padding-inline-start:22px; margin:8px 0}
+  li{margin:6px 0}
+  b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
+  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
+  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
+  a{color:var(--teal)}
+  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} }
+</style>
+</head>
+<body>
+<header>
+  <h1>מדריך לצוות · אפליקציית השיבוץ והגבייה</h1>
+  <p>המסך "FREAK ניהול 🎯" של החוגים · דף מהיר: <a href="./mgr-app-quickstart.html">mgr-app-quickstart.html</a></p>
+  <p>בתמונות מופיעים קודים במקום שמות ושלוש נקודות במקום סכומים.</p>
+</header>
+<main>
+<nav>
+  <a href="#s1">1 כניסה</a><a href="#s2">2 התפריט</a><a href="#s3">3 גבייה</a><a href="#s4">4 רשום תשלום</a><a href="#s5">5 שיבוץ</a><a href="#s6">6 ניסיונות</a><a href="#s7">7 שחקנים</a><a href="#s8">8 דיווחים חסרים</a><a href="#s9">9 גיגים</a><a href="#s10">10 קבצים והתראות</a><a href="#s11">11 ניהול</a><a href="#s12">12 עזרה</a>
+</nav>
+
+<section id="s1">
+  <h2><span class="n">1</span>כניסה</h2>
+  <figure><img src="./guide/mgr-01-login.jpg" alt="מסך הכניסה של אפליקציית השיבוץ"><figcaption>כניסת צוות</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>מקלידים את קוד הגישה. לצוות יש קוד אחד ולמנהלים קוד אחר.</li>
+    <li><b class="mark">2</b>בוחרים את השם שלך. לא ברשימה? "אחר (הקלדה חופשית)" ומקלידים שם מלא.</li>
+    <li><b class="mark">3</b>לוחצים "כניסה". <b class="mark">4</b>? פותח עזרה.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <p>"קוד גישה שגוי": בודקים את הקוד מול המנהל. השם נרשם ליד כל פעולה, לכן בוחרים את השם הנכון.</p>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>התפריט</h2>
+  <figure><img src="./guide/mgr-02-home.jpg" alt="אריחי התפריט"><figcaption>התפריט</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>גבייה של החודש: כמה משפחות חייבות ולמי לחזור היום.</li>
+    <li><b class="mark">2</b>רשום תשלום. <b class="mark">3</b>שיבוץ: כמה ממתינים.</li>
+    <li>שאר האריחים: ניסיונות, שחקנים, דיווחים חסרים, גיגים, קבצים וקישורים, התראות. עם קוד המנהלים יש גם "ניהול".</li>
+    <li><b class="mark">4</b>השם שלך. לחיצה מחליפה אדם. <b class="mark">5</b>? על המסך שמולך.</li>
+  </ul>
+  <div class="tip">"מתעדכן מונים..." מתחת לפס: המספרים נקראים מחדש ברקע אחרי כל חזרה לתפריט. אפשר להמשיך לעבוד.</div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>גבייה</h2>
+  <figure><img src="./guide/mgr-03-debt.jpg" alt="רשימת המשפחות לגבייה, הסכומים מוסתרים"><figcaption>גבייה. הסכומים בתמונה מוסתרים</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>חיפוש לפי שם, ילד או טלפון. משפחה אחת בכל כרטיס ושיחה אחת להורה גם כשיש כמה ילדים.</li>
+    <li>"לחזור היום!" ו"מגיע לשלם היום 💰" אומרים עם מי מדברים קודם.</li>
+    <li><b class="mark">2</b>"וואטסאפ 💬" או "חייג 📞". "פירוט נוכחות 📋" שולח להורה את המפגשים של החודש.</li>
+    <li><b class="mark">3</b>אחרי השיחה לוחצים "רשום תוצאה ✎", בוחרים מה היה ותאריך לחזרה אם צריך. בסוף לוחצים "שמור ✓". "היסטוריה" מראה את השיחות הקודמות.</li>
+    <li>"תור וואטסאפ + קישורי תשלום 📤" עובר על המשפחות אחת אחרי השנייה. "פתח וואטסאפ 💬" פותח הודעה עם קישור תשלום ו"דלג / הבא ←" עובר לבאה.</li>
+    <li>קישור תשלום שנתקע: "קישור חדש 🔁" ולחיצה נוספת.</li>
+    <li><b class="mark">4</b>? על הגבייה.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <p>"⚠ קישור לא נוצר": ההודעה תצא בלי קישור. לוחצים "נסה שוב". חובות עבר של מי שעזב מופיעים בסוף המסך בלי קישור ומעדכנים אותם בגיליון.</p>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>רשום תשלום</h2>
+  <figure><img src="./guide/mgr-04-pay.jpg" alt="טופס רישום תשלום"><figcaption>רשום תשלום</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>מקלידים שם ובוחרים את השחקן מהרשימה.</li>
+    <li>סכום ו<b class="mark">2</b>אמצעי תשלום: קישור תשלום, העברה בנקאית, מסוף בחנות, מזומן או אחר.</li>
+    <li>מספר קבלה והחודש שעליו משלמים.</li>
+    <li><b class="mark">3</b>"שמור תשלום ✓".</li>
+  </ol>
+  <div class="warn">"אין קבלה - אין שמירה!": בלי מספר קבלה התשלום לא נרשם.</div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>שיבוץ</h2>
+  <figure><img src="./guide/mgr-05-place.jpg" alt="רשימת הממתינים לשיבוץ"><figcaption>שיבוץ 🎯</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>חיפוש לפי שם או טלפון. "לחזור היום!" מסמן למי מתקשרים היום.</li>
+    <li><b class="mark">2</b>בוחרים קבוצה ברשימה "שבץ / המלץ לקבוצה...". הקבוצות שמתאימות לבקשה של המשפחה מסומנות ✓ ומופיעות ראשונות.</li>
+    <li><b class="mark">3</b>"שבץ ✓" רושם מפגש ניסיון חינם. "המלץ ⭐" רק שומר את הקבוצה, כדי שהמשמרת הבאה תתקשר.</li>
+    <li>אחרי שיבוץ נפתחות שתי הודעות: "הודעה למשפחה 💬" ו"עדכן את המדריך 💬". שולחים את שתיהן ולוחצים "סגור ✓".</li>
+    <li>"עדיין רלוונטי? 💬" שואל את המשפחה בוואטסאפ. "רשום תוצאה ✎" רושם שיחה. "דיברנו - לחזור ביום" צריך תאריך.</li>
+    <li>"לא רלוונטי ✗" ולחיצה נוספת מוציאים מהתור.</li>
+    <li><b class="mark">4</b>"+ שחקן חדש ידני (בדלת/טלפון)": ממלאים שם, גיל או קהל, טלפון וקבוצה. בסוף לוחצים "שבץ ✓".</li>
+  </ol>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>ניסיונות</h2>
+  <figure><img src="./guide/mgr-06-trials.jpg" alt="מעקב שחקני ניסיון"><figcaption>מעקב ניסיונות 👀</figcaption></figure>
+  <ul>
+    <li>"מעקב ניסיונות 👀": מי בניסיון ועוד לא הגיע, או הגיע פעם אחת. "מפגש ראשון היום 🔔" למעלה.</li>
+    <li><b class="mark">1</b>"וואטסאפ למשפחה 💬" להזכיר או לשאול איך היה ו"עדכן מדריך 👤".</li>
+    <li>"ניסיונות שהבשילו 🎓": מי שהגיע לשני מפגשים או יותר. "הפוך לפעיל ✓" מכניס לחיוב לפי המפגשים שהגיע אליהם והמפגש הראשון לא נספר.</li>
+  </ul>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>שחקנים</h2>
+  <figure><img src="./guide/mgr-07-players.jpg" alt="חיפוש שחקנים"><figcaption>שחקנים 👥</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>מקלידים לפחות שני תווים של שם או טלפון.</li>
+    <li><b class="mark">2</b>"עזב 🚪", "הקפא ❄" או "לפעיל ✓". הלחיצה הראשונה מסבירה מה יקרה לחיוב והשנייה מבצעת.</li>
+    <li>"פירוט חיוב 💬" מכין הודעה להורה. "עדכן טלפון" מחליף טלפון של הורה או של שחקן.</li>
+    <li>אחרי עזיבה מופיע "עדכן את המדריך 💬".</li>
+  </ol>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>דיווחים חסרים</h2>
+  <figure><img src="./guide/mgr-08-missing.jpg" alt="מפגשים שלא דווחו"><figcaption>דיווחים חסרים ⏰</figcaption></figure>
+  <ul>
+    <li>המפגשים של החודש שכבר עברו ואין להם דיווח, לפי קבוצה.</li>
+    <li><b class="mark">1</b>"תזכורת 💬" פותח וואטסאפ למדריך עם הודעה מוכנה. "אין טלפון למדריך": מעדכנים טלפון בניהול.</li>
+  </ul>
+  <div class="warn">מפגש שעוד לא דווח לא מחויב והחודש לא נסגר בלעדיו.</div>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>גיגים</h2>
+  <figure><img src="./guide/mgr-09-gigs.jpg" alt="רשימת הגיגים"><figcaption>גיגים 🎪</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>"גיג חדש ➕": סוג, שם, תאריך, שעות, כמה מדריכים, מקום, דרישות וכישורים. "פרסם גיג ✓" מציג אותו לכל המדריכים.</li>
+    <li><b class="mark">2</b>בגיג קיים: "ערוך ✎", "בטל גיג", או "הסר מדריך ✗", לוחצים על השם ושוב לאישור.</li>
+    <li>"הצג הכל (גם שבוטלו / עברו)" מראה גם גיגים ישנים.</li>
+  </ol>
+  <div class="tip">גיג שמפרסמים או משנים מתעדכן ביומן הגיגים והמדריכים שנרשמו אליו מופיעים בו כאורחים.</div>
+</section>
+
+<section id="s10">
+  <h2><span class="n">10</span>קבצים וקישורים, התראות</h2>
+  <ul>
+    <li>"קבצים וקישורים 📎": ממלאים כותרת, כתובת, קטגוריה ושיוך לגיג אם צריך. בסוף לוחצים "שמור ✓". קובץ עד 10MB: בוחרים ו"העלה קובץ ⬆". קובץ גדול יותר מעלים לתיקייה ומדביקים קישור. מנהלים מוחקים ב"מחק ✖".</li>
+    <li>"התראות 📣": הודעות שמחכות למדריכים. לוחצים על מדריך, וואטסאפ נפתח עם הודעה מוכנה. אחרי ששלחת: "סמן נשלח ✓".</li>
+  </ul>
+</section>
+
+<section id="s11">
+  <h2><span class="n">11</span>ניהול, עם קוד המנהלים</h2>
+  <figure><img src="./guide/mgr-10-manage.jpg" alt="מסך הניהול"><figcaption>ניהול ⚙️</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"מדריכים ומשמרות 👥": משמרת שנשארה פתוחה סוגרים ב"רשום שעות ✓" או ב"מחק בלי שעות ✖". "ערוך ✎" לטלפון, מייל וכישורים. "הוסף מדריך ➕".</li>
+    <li>"קבוצות 🎲": שעות ומיקום נערכים כאן. "העבר 🔁" לקבוצה שעוברת למדריך אחר. "הוסף קבוצה ➕". "מחק 🗑" רק לקבוצה ריקה.</li>
+    <li>"הוסף איש צוות לרשימה": שם חדש ברשימת הכניסה.</li>
+  </ul>
+  <div class="warn">סגירת חודש, תיקון יתרה ושינוי מחירים נעשים רק בגיליון החוגים.</div>
+</section>
+
+<section id="s12">
+  <h2><span class="n">12</span>עזרה</h2>
+  <figure><img src="./guide/mgr-11-help.jpg" alt="חלון העזרה"><figcaption>העזרה בתוך האפליקציה</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>? בפס העליון וליד "→ חזרה לתפריט" פותח את העזרה בחלק של המסך שמולך. הכפתורים למעלה עוברים לחלק אחר.</li>
+    <li><b class="mark">2</b>"סגור" חוזר בדיוק לאותו מקום. שום דבר לא נמחק.</li>
+  </ul>
+</section>
+</main>
+</body>
+</html>

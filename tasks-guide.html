@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1a20">
+<meta name="robots" content="noindex">
+<title>FREAK · מדריך משימות ספקים</title>
+<link rel="icon" href="./icon-192.png">
+<!-- Staff guide for the supplier tasks screen (tasks.html), SCR-26. The pictures are the real page at phone size with every request answered on the PC (invented items, sums and orders) and numbered red marks: guide/t*.jpg, made by supplier-tasks/test/tasks_guide_shots.py in catalog-v4. -->
+<style>
+  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#a9bcc5 }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
+  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  header h1{margin:0; font-size:20px; color:var(--teal)}
+  header p{margin:4px 0 0; color:var(--dim); font-size:15px}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:16px}
+  nav a{color:var(--teal); text-decoration:none; display:inline-block; margin:3px 0 3px 14px; min-height:32px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
+  h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
+  h2 .n{background:#33687e; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
+  figure{margin:10px 0 14px; text-align:center}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:14px; background:#000}
+  figure.wide img{width:100%}
+  figcaption{font-size:14px; color:var(--dim); margin-top:6px}
+  ol,ul{padding-inline-start:22px; margin:8px 0}
+  li{margin:6px 0}
+  b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
+  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  a{color:var(--teal)}
+  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
+</style>
+</head>
+<body>
+<header>
+  <h1>מדריך למנהלים · משימות ספקים</h1>
+  <p>המסך: <a href="./tasks.html">tasks.html</a> · דף מהיר: <a href="./tasks-quickstart.html">tasks-quickstart.html</a></p>
+  <p>בתמונות יש שלוש נקודות במקום סכום.</p>
+</header>
+<main>
+<nav>
+  <a href="#s1">1 כניסה</a><a href="#s2">2 הרשימה</a><a href="#s3">3 סינון וחיפוש</a><a href="#s4">4 אחרי תשובה</a><a href="#s5">5 בלי ספק</a><a href="#s6">6 בלי מחיר</a><a href="#s7">7 אזל אצל הספק</a><a href="#s8">8 הזמנה בדרך</a><a href="#s9">9 בקשת קטלוג ומחירי שילוח</a><a href="#s10">10 ההודעות שמעל הרשימה</a><a href="#s11">11 בלי קליטה</a><a href="#s12">12 במחשב</a><a href="#s13">13 העזרה שבתוך המסך</a><a href="#s14">14 מפתח אישי</a>
+</nav>
+
+<section id="s1">
+  <h2><span class="n">1</span>כניסה</h2>
+  <p>המסך פתוח למנהלים. אין לו סיסמה משלו: הוא סומך על הכניסה ל-FREAK צוות.</p>
+  <ol>
+    <li>פותחים את <a href="https://epic-pita.github.io/freak-app/">FREAK צוות</a> ונכנסים עם חשבון הגוגל. עושים את זה פעם אחת בכל טלפון.</li>
+    <li>לוחצים שם "משימות הספקים".</li>
+    <li>כשהכניסה הצליחה כתוב מעל הרשימה "נכנסת דרך FREAK צוות".</li>
+  </ol>
+  <figure><img src="./guide/t01-signin.jpg" alt="המסך בלי כניסה"><figcaption>בלי כניסה ל-FREAK צוות</figcaption></figure>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li><b class="mark">1</b>המסך מבקש להיכנס. לוחצים "ל-FREAK צוות", נכנסים וחוזרים. את התיבה "מפתח" משאירים ריקה.</li>
+    <li>כתוב "שאלות הספקים פתוחות למנהלים בלבד": החשבון שלכם לא מסומן כמנהל. פונים למי שמנהל את המערכות.</li>
+    <li>כתוב "אין תשובה מ-FREAK צוות": מנסים שוב בעוד דקה.</li>
+  </ul>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>הרשימה</h2>
+  <p>כל מה שמחכה לתשובה על ספקים, במקום אחד. הדחוף למעלה.</p>
+  <figure><img src="./guide/t02-list.jpg" alt="הרשימה בטלפון"><figcaption>מה שרואים כשפותחים את המסך</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>מספר המשימות לפי הסינון שבחרתם.</li>
+    <li><b class="mark">2</b>"עודכן" היא השעה שבה המסך קרא את הרשימה. "הרשימה נבנתה" היא השעה שבה המחשב הכין אותה.</li>
+    <li><b class="mark">3</b>⟳ קורא את הרשימה שוב. המסך עושה את זה לבד כל 20 שניות.</li>
+    <li><b class="mark">4</b>? פותח את העזרה בתוך המסך.</li>
+    <li><b class="mark">5</b>סוגי המשימות. המספר ליד כל סוג אומר כמה כאלה יש.</li>
+    <li><b class="mark">6</b>"סינון". <b class="mark">7</b>כרטיס של משימה אחת. ה-? שבו פותח את ההסבר של הסוג שלו.</li>
+  </ul>
+  <p>המסך מראה עשרה כרטיסים. הכפתור "עוד" בסוף הרשימה מביא את הבאים.</p>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>כתוב "לא הצלחתי לקרוא את הרשימה": לוחצים ⟳ אחרי דקה.</li>
+    <li>"עודכן" בצבע צהוב: המסך לא קרא את הרשימה כבר עשר דקות. בודקים שיש קליטה ולוחצים ⟳.</li>
+  </ul>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>סינון וחיפוש</h2>
+  <figure><img src="./guide/t03-filter.jpg" alt="הסינון פתוח"><figcaption>"סינון" פתוח</figcaption></figure>
+  <ol>
+    <li>בוחרים סוג בכפתורים שלמעלה. "הכול" מראה את כל הסוגים.</li>
+    <li>לוחצים "סינון". במחשב הוא פתוח תמיד.</li>
+    <li><b class="mark">1</b>בוחרים ספק אחד או "כל הספקים".</li>
+    <li><b class="mark">2</b>"רק משימות על שורת הזמנה פתוחה" דולק בהתחלה. כשהוא דולק רואים מתוך "בלי ספק", "בלי מחיר" ו"אזל אצל הספק" רק פריטים שמחכים בהזמנה פתוחה. לוחצים עליו כדי לראות גם את השאר.</li>
+    <li><b class="mark">3</b>מחפשים לפי שם, קוד או ספק.</li>
+    <li>"נקה סינון" מחזיר את הרשימה הרגילה.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>כתוב "אין משימות לפי הסינון הזה": לוחצים "נקה סינון" או "להראות גם משימות בלי שורת הזמנה".</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>אחרי תשובה</h2>
+  <figure><img src="./guide/t04-undo.jpg" alt="הודעה עם הכפתור בטל"><figcaption>5 שניות לחזור בכם</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>ברוב התשובות הכרטיס יורד מהרשימה ולמטה כתוב מה נרשם.</li>
+    <li><b class="mark">2</b>"בטל" בתוך 5 שניות מחזיר את הכרטיס. שום דבר לא נשלח.</li>
+    <li>אחרי 5 שניות התשובה נשלחת ומופיעה ההודעה "נשמר".</li>
+  </ul>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>כתוב "מישהו כבר ענה על זה": התשובה שלו נשמרה ושלכם לא נשלחה.</li>
+    <li>כתוב "בגיליון כבר כתוב משהו אחר. לא דרסתי": מישהו כבר מילא את התא. המסך השאיר את מה שהיה.</li>
+  </ul>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>בלי ספק</h2>
+  <p>פריט שלא רשום אצלנו ממי קונים אותו. בלי זה לא יודעים ממי להזמין אותו.</p>
+  <figure><img src="./guide/t05-nosup.jpg" alt="כרטיס בלי ספק"><figcaption>"אחר…" פתוח</figcaption></figure>
+  <ol>
+    <li>לוחצים על שם הספק אם הוא מופיע <b class="mark">1</b>. זה הכול.</li>
+    <li><b class="mark">2</b>אם הוא לא מופיע לוחצים "אחר…".</li>
+    <li><b class="mark">3</b>בוחרים ספק מהרשימה. אפשר להוסיף הערה.</li>
+    <li><b class="mark">4</b>"שמור". כתוב למטה "ספק:" והשם שבחרתם.</li>
+    <li><b class="mark">5</b>"לא יודע" מוריד את השאלה לחודש.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>"לבחור ספק": לחצתם "שמור" בלי לבחור.</li>
+    <li>כתוב "כבר כתוב" עם שם של ספק: מישהו כבר רשם אותו. אם הוא לא נכון פונים למי שמנהל את המערכות.</li>
+  </ul>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>בלי מחיר</h2>
+  <p>פריט שיש לו ספק ואין לו אצלנו מחיר קנייה.</p>
+  <figure><img src="./guide/t06-noprice.jpg" alt="כרטיס בלי מחיר"><figcaption>כרטיס לצפייה</figcaption></figure>
+  <p>למנהלים הכרטיס הוא לצפייה בלבד. את המחיר מקליד מי שמזמין, בדף הספקים. אם יש לכם חשבונית עם המחיר מעבירים אותה אליו.</p>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>אזל אצל הספק</h2>
+  <p>פריט שצריך להזמין וכרגע אין אצל הספק שממנו אנחנו קונים.</p>
+  <figure><img src="./guide/t07-out.jpg" alt="כרטיס של פריט שאזל"><figcaption>פריט שאזל אצל הספק</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>תחת "אפשר במקום" רשומים ספקים אחרים, עם המחיר, ימי האספקה והמלאי שלהם. מנהלים רואים אותם ולא מחליפים. ספק מחליפים בדף הספקים.</li>
+    <li><b class="mark">2</b>"לחכות שיחזור" מוריד את הכרטיס לשבועיים.</li>
+    <li><b class="mark">3</b>"לא להביא יותר" מבקש אישור. הכפתור משתנה ל"בטוח? ללא הבאה נוספת". לוחצים עליו שוב בתוך 4 שניות והכרטיס יורד לחצי שנה.</li>
+  </ol>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>לחצתם "לא להביא יותר" ושום דבר לא קרה: עברו 4 שניות. לוחצים שוב פעמיים.</li>
+  </ul>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>הזמנה בדרך</h2>
+  <p>הזמנה שנשלחה לספק ועוד לא הגיעה כולה. כאן מסמנים מה הגיע.</p>
+  <figure><img src="./guide/t09-transit.jpg" alt="כרטיס של הזמנה בדרך"><figcaption>הזמנה בדרך</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>מתי נשלחה, לפני כמה ימים ומתי היא צפויה. ההזמנה הזאת מאחרת ולכן יש לה פס אדום.</li>
+    <li><b class="mark">2</b>שלוש השורות הראשונות. "✓ הגיע" ליד שורה אומר שכבר סימנו אותה.</li>
+    <li><b class="mark">3</b>כשהסחורה מגיעה לוחצים "הגיע".</li>
+    <li><b class="mark">4</b>"בדקתי, עדיין בדרך": ביררתם והסחורה עוד לא הגיעה. הכרטיס יורד לשבוע.</li>
+    <li><b class="mark">5</b>"הערה" מוסיף משפט לכרטיס. כל מי שפותח את המסך רואה אותו.</li>
+    <li><b class="mark">6</b>"סימנתי בטעות" מבטל את סימון השורות בהזמנה הזאת. הוא מופיע רק בשעה הראשונה אחרי הסימון.</li>
+  </ul>
+  <p>אם יש בהזמנה כמה שורות, "הגיע" פותח רשימה וכולן מסומנות:</p>
+  <figure><img src="./guide/t10-arrived.jpg" alt="רשימת השורות של ההזמנה"><figcaption>"הגיע" פתוח</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>מורידים את הסימון ממה שלא הגיע.</li>
+    <li><b class="mark">2</b>"סמן שהגיעו". השורות שהגיעו מקבלות "✓ הגיע" והשאר ממשיכות לחכות.</li>
+  </ul>
+  <div class="warn">הסימון לא מכניס את הסחורה לכספית. את הקבלה מקלידים בכספית כמו תמיד.</div>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>"לא סומנה אף שורה": הורדתם את הסימון מכולן. מסמנים לפחות אחת או לוחצים "סגור".</li>
+    <li>כתוב "עברה יותר משעה מהסימון": אי אפשר לבטל מכאן. פונים למי שמנהל את המערכות.</li>
+  </ul>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>בקשת קטלוג ומחירי שילוח</h2>
+  <p>"בקשת קטלוג" היא בקשה מספק לקטלוג מעודכן. "מחירי שילוח" היא בקשה מחברת שילוח למחירים שלה. הטקסט כבר מוכן.</p>
+  <figure><img src="./guide/t12-request.jpg" alt="כרטיס של בקשת קטלוג"><figcaption>בקשת קטלוג</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>קוראים למה צריך לבקש ולאיזו כתובת.</li>
+    <li><b class="mark">2</b>"פתח מייל" פותח את המייל עם הטקסט. שולחים מהמייל של החנות, כדי שהקובץ שיחזור ייקלט אצלנו לבד.</li>
+    <li><b class="mark">3</b>"פתח וואטסאפ" או "העתק את הטקסט" למי שעונה מהר יותר שם.</li>
+    <li><b class="mark">4</b>אחרי ששלחתם חוזרים למסך ולוחצים "שלחתי". הבקשה תחזור בעוד שבועיים אם עדיין צריך.</li>
+    <li><b class="mark">5</b>"לא עכשיו" מחזיר אותה בעוד 3 ימים.</li>
+  </ol>
+  <div class="warn">"שלחתי" רק רושם ששלחתם. הוא לא שולח את המייל.</div>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li>כתוב "אין אצלנו כתובת": כותבים את הכתובת של הספק בעצמכם במייל שנפתח.</li>
+  </ul>
+</section>
+
+<section id="s10">
+  <h2><span class="n">10</span>ההודעות שמעל הרשימה</h2>
+  <figure><img src="./guide/t13-notices.jpg" alt="ההודעות מעל הרשימה"><figcaption>הודעות</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"קפיצת מחיר אצל" ספק: מחירי הקנייה שלו עלו. "הרשימה" פותחת את הפריטים, עם המחיר הישן והחדש. בודקים את מחיר המדף לפני ההזמנה הבאה.</li>
+    <li><b class="mark">2</b>"הכניסה לאתר של" ספק פגה: המחירים והמלאי שלו לא מתעדכנים. צריך להתחבר לאתר שלו פעם אחת במחשב בחנות.</li>
+    <li>"הקטלוג מתעדכן עכשיו": ממשיכים לענות. התשובות נשלחות לבד כשהעדכון נגמר.</li>
+  </ul>
+</section>
+
+<section id="s11">
+  <h2><span class="n">11</span>בלי קליטה</h2>
+  <figure><img src="./guide/t14-nosignal.jpg" alt="המסך בלי קליטה"><figcaption>תשובה שמחכה לקליטה</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>הנקודה אדומה כשאין חיבור וירוקה כשיש.</li>
+    <li><b class="mark">2</b>המספר הכתום הוא מספר התשובות שמחכות בטלפון. ממשיכים לענות כרגיל.</li>
+    <li>כשהקליטה חוזרת התשובות נשלחות לבד והמספר נעלם. לא צריך ללחוץ שוב.</li>
+  </ul>
+  <figure><img src="./guide/t15-notsaved.jpg" alt="תשובה שלא נשמרה"><figcaption>תשובות שלא נשמרו</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>הקופסה האדומה אומרת איזו תשובה לא נשמרה ולמה.</li>
+    <li><b class="mark">2</b>"לשלוח שוב" מנסה שוב. התשובה לא תירשם פעמיים.</li>
+    <li><b class="mark">3</b>"למחוק" מוותר על התשובה. כשאין טעם לשלוח שוב מופיע רק "סגור".</li>
+  </ul>
+</section>
+
+<section id="s12">
+  <h2><span class="n">12</span>במחשב</h2>
+  <figure class="wide"><img src="./guide/t17-computer.jpg" alt="המסך במחשב"><figcaption>במחשב: הסינון בצד והכרטיסים בשני טורים</figcaption></figure>
+  <p>הכול עובד אותו דבר. הסינון פתוח תמיד.</p>
+</section>
+
+<section id="s13">
+  <h2><span class="n">13</span>העזרה שבתוך המסך</h2>
+  <figure><img src="./guide/t16-help.jpg" alt="העזרה פתוחה"><figcaption>העזרה פתוחה</figcaption></figure>
+  <ul>
+    <li>ה-? שלמעלה פותח את העזרה מההתחלה. ה-? שבכרטיס פותח אותה בחלק של אותו כרטיס.</li>
+    <li><b class="mark">1</b>"הדף המהיר" ו"המדריך המלא עם תמונות".</li>
+    <li><b class="mark">2</b>"סגור" חוזר למסך.</li>
+  </ul>
+</section>
+
+<section id="s14">
+  <h2><span class="n">14</span>מפתח אישי</h2>
+  <p>רוב המנהלים לא צריכים את זה. מי שקיבל קישור אישי לדף הספקים רואה כאן עוד כפתורים, למשל "להקליד מחיר" או "ספק אחר…".</p>
+  <ul>
+    <li>מעל הרשימה כתוב "תצוגה לניסיון". תשובות על "בלי ספק", "בלי מחיר" ו"אזל אצל הספק" לא נשמרות מהמסך הזה. נותנים אותן בדף הספקים.</li>
+    <li>תשובות על הזמנה בדרך ועל בקשות נשמרות גם כאן.</li>
+  </ul>
+</section>
+
+<p style="color:var(--dim);font-size:15px">המסך לא מזמין מהספק, לא שולח הודעות ולא משנה כלום בכספית.</p>
+</main>
+</body>
+</html>

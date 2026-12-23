@@ -63,6 +63,7 @@
   #status{padding:30px 14px; text-align:center; color:var(--dim)}
   .act{font-size:12px; color:var(--amber-hi); display:block; margin-top:2px}
 </style>
+<link rel="stylesheet" href="./help.css">
 </head>
 <body>
 <header>
@@ -71,6 +72,7 @@
   <span id="stamp"></span>
   <button id="reload" title="לרענן">⟳ רענון</button>
   <span id="ver"></span>
+  <button type="button" class="help-open" data-help="" aria-label="עזרה: איך קוראים את הדוח">?</button>
 </header>
 <div id="net"></div>
 <div id="status">טוען דוח…</div>
@@ -91,6 +93,7 @@
     <table id="days"><thead><tr><th>יום</th><th class="num">פריטים</th><th class="num">ספירות</th></tr></thead><tbody></tbody></table>
     <h2 style="margin-top:14px">לפי סופר</h2>
     <table id="users"><thead><tr><th>מי</th><th class="num">פריטים</th><th class="num">ספירות</th></tr></thead><tbody></tbody></table>
+    <p class="help-at"><button type="button" class="help-q" data-help="progress" aria-label="עזרה: התקדמות הספירה">?</button></p>
   </section>
 
   <section class="card" id="varianceCard">
@@ -103,6 +106,7 @@
     </div>
     <table id="variance"><thead><tr><th>פריט</th><th class="num">נספר</th><th class="num">כרטיס אז</th><th class="num">פער</th><th class="num">₪</th></tr></thead><tbody></tbody></table>
     <button class="more hide" id="vMore">להציג עוד</button>
+    <p class="help-at"><button type="button" class="help-q" data-help="variance" aria-label="עזרה: מה הספירה מצאה">?</button></p>
   </section>
 
   <section class="card" id="fixCard">
@@ -117,6 +121,7 @@
     </div>
     <table id="fixlist"><thead><tr><th>פריט</th><th class="num">כרטיס</th><th class="num">אצלנו</th><th class="num">פער</th><th class="num">₪</th></tr></thead><tbody></tbody></table>
     <button class="more hide" id="fMore">להציג עוד</button>
+    <p class="help-at"><button type="button" class="help-q" data-help="fix" aria-label="עזרה: פערים מול כספית">?</button></p>
   </section>
 
   <section class="card" id="ghostCard">
@@ -129,12 +134,14 @@
     <table id="ghosts"><thead><tr><th>כרטיס</th><th class="num">כמות</th><th class="num">₪</th></tr></thead><tbody></tbody></table>
     <button class="more hide" id="gMore">להציג עוד</button>
     <div class="empty hide" id="ghostNone">לשונית "רפאים" עוד לא נכתבה בגיליון הספירה.</div>
+    <p class="help-at"><button type="button" class="help-q" data-help="ghost" aria-label="עזרה: רפאים">?</button></p>
   </section>
 
   <section class="card" id="noBarcodeCard">
     <h2>בלי ברקוד — לספירה ביד</h2>
     <div class="sub">פריטים במעקב בלי ברקוד, עם כמות בכרטיס או אצלנו, שלא נספרו מתחילת הספירה</div>
     <table id="noBarcode"><thead><tr><th>פריט</th><th class="num">כרטיס</th><th class="num">אצלנו</th></tr></thead><tbody></tbody></table>
+    <p class="help-at"><button type="button" class="help-q" data-help="nobarcode" aria-label="עזרה: בלי ברקוד">?</button></p>
   </section>
 
   <section class="card">
@@ -146,6 +153,31 @@
   </section>
 </main>
 
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">איך קוראים את דוח הספירה</h2><button type="button" data-help-close>לסגור</button></div>
+  <p class="help-links"><a href="./count-guide.html#s11">המדריך המלא: דוח הספירה</a><a href="./count-quickstart.html">הדף המהיר של הספירה</a><a href="./count-tasks-print.html">משימות להדפסה</a></p>
+  <section id="help-progress" tabindex="-1"><h3>התקדמות הספירה</h3><ol>
+    <li>כמה פריטים נספרו מתוך היעד ומה נשאר לספור ביד. הפס מתמלא עד 100%.</li>
+    <li>מתחת יש טבלה לפי יום וטבלה לפי סופר.</li>
+  </ol></section>
+  <section id="help-variance" tabindex="-1"><h3>מה הספירה מצאה</h3><ol>
+    <li>הספירה האחרונה של כל פריט מול מה שהכרטיס בכספית הראה באותו רגע.</li>
+    <li>"להציג עוד" פותח את שאר הרשימה.</li>
+  </ol></section>
+  <section id="help-fix" tabindex="-1"><h3>פערים מול כספית</h3><ol>
+    <li>הכרטיס בכספית היום מול המלאי שבגיליון, שמתעדכן בלילה.</li>
+    <li>יש פער? הולכים למדף וסופרים שוב. המלאי נקבע לפי הספירה. את הכרטיס בקופה לא מתקנים ביד.</li>
+    <li>"כרטיס גבוה" ו"כרטיס נמוך" מסננים את הרשימה.</li>
+  </ol></section>
+  <section id="help-ghost" tabindex="-1"><h3>רפאים</h3><ol>
+    <li>כרטיסים עם כמות בכספית שאף ספירה לא ראתה.</li>
+    <li>מחפשים אותם במדף וסופרים. את הכרטיס בקופה לא מתקנים ביד.</li>
+  </ol></section>
+  <section id="help-nobarcode" tabindex="-1"><h3>בלי ברקוד</h3><ol>
+    <li>פריטים בלי ברקוד שעוד לא נספרו מתחילת הספירה. סופרים אותם ביד.</li>
+  </ol></section>
+  <p class="help-dim">"⟳ רענון" קורא שוב את הגיליון. הדוח רק מראה ולא משנה כלום בכספית.</p>
+</div></dialog>
 <script>
 const BUILD = 'r6';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live" — count.html uses the same
@@ -304,5 +336,6 @@ const cached = API === LIVE_API ? cacheLoad() : null;
 if (cached) { report = cached.r; render(); $('stamp').textContent = `נתונים מ-${dayTime(cached.r.generatedAt)} (שמור במכשיר)`; }
 load();
 </script>
+<script src="./help.js"></script>
 </body>
 </html>

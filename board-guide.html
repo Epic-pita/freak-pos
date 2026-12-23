@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1a20">
+<meta name="robots" content="noindex">
+<title>FREAK · מדריך לוח הבקרה</title>
+<link rel="icon" href="./icon-192.png">
+<!--
+  Staff guide for the control board (board.html), SCR-26. Card titles from L1_Board.gs. The pictures are the real page at phone size
+  against its fake servers (invented world, EMP codes), with numbered red marks: guide/b*.jpg. Nothing outside this folder.
+-->
+<style>
+  :root{ --bg:#0f1a20; --surface:#16262e; --line:#2a4450; --teal:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#a9bcc5 }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
+  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  header h1{margin:0; font-size:20px; color:var(--teal)}
+  header p{margin:4px 0 0; color:var(--dim); font-size:15px}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:16px}
+  nav a{color:var(--teal); text-decoration:none; display:inline-flex; margin:3px 0 3px 14px; min-height:44px; align-items:center}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
+  h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
+  h2 .n{background:#33687e; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
+  figure{margin:10px 0 14px; text-align:center}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:14px; background:#000}
+  figcaption{font-size:14px; color:var(--dim); margin-top:6px}
+  ol,ul{padding-inline-start:22px; margin:8px 0}
+  li{margin:6px 0}
+  b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
+  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  a{color:var(--teal)}
+  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
+</style>
+</head>
+<body>
+<header>
+  <h1>מדריך למנהלים · לוח הבקרה</h1>
+  <p>הלוח: <a href="./board.html">board.html</a> · דף מהיר: <a href="./board-quickstart.html">board-quickstart.html</a> · <a href="./manage-guide.html">מדריך מסך הניהול</a></p>
+  <p>בתמונות יש שלוש נקודות במקום סכום.</p>
+</header>
+<main>
+<nav>
+  <a href="#s1">1 כניסה</a><a href="#s2">2 הראש של הלוח</a><a href="#s3">3 כרטיס</a><a href="#s4">4 הכרטיסים</a><a href="#s5">5 בהיר או כהה</a><a href="#s6">6 כשמשהו לא נטען</a><a href="#s7">7 העזרה בלוח</a>
+</nav>
+
+<section id="s1">
+  <h2><span class="n">1</span>כניסה</h2>
+  <p>הלוח מראה במקום אחד את מה שמחכה בחנות: מלאי, משלוחים, האתר, חוגים, גבייה וספירה. הוא לצפייה בלבד.</p>
+  <ol>
+    <li>פותחים את <a href="https://epic-pita.github.io/freak-app/">FREAK צוות</a> ונכנסים עם חשבון הגוגל, פעם אחת בכל טלפון.</li>
+    <li>פותחים את <a href="./manage.html">מסך הניהול</a>. בתחתית שלו לוחצים "לוח הבקרה המלא".</li>
+    <li>עד שהלוח מגיע כתוב "טוען את הלוח…". זה יכול לקחת כמה שניות.</li>
+  </ol>
+  <figure><img src="./guide/b05-signin.jpg" alt="הלוח בלי כניסה"><figcaption>בלי כניסה ל-FREAK צוות</figcaption></figure>
+  <h3>כשזה לא עובד</h3>
+  <ul>
+    <li><b class="mark">1</b>כתוב "כדי לראות את הלוח נכנסים פעם אחת ל-FREAK צוות": לוחצים על הקישור, נכנסים וחוזרים.</li>
+    <li>כתוב "הלוח עוד לא פתוח לך": החשבון שלכם לא מסומן לראות את הלוח. פונים למי שמנהל את המערכות.</li>
+    <li>כתוב "הקוד השמור בדפדפן הזה לא התקבל": לוחצים "למסך הבית" ונכנסים מחדש.</li>
+  </ul>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>הראש של הלוח</h2>
+  <figure><img src="./guide/b01-top.jpg" alt="הראש של הלוח"><figcaption>מה שרואים כשפותחים את הלוח</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>? פותח את העזרה בתוך הלוח.</li>
+    <li><b class="mark">2</b>התאריך ומשפט קצר על מה שדחוף עכשיו.</li>
+    <li><b class="mark">3</b>שורת המספרים היא הכרטיסים בקיצור. לוחצים על מספר ונפתח המקום שלו.</li>
+    <li>מתחת מופיע הכרטיס "שאלות ומשימות". הוא ו"מייל" הם כרטיסים אישיים של מי שמנהל את המערכות. מנהלים לא רואים אותם.</li>
+    <li>הלוח מתעדכן לבד כל חמש דקות ובכל פעם שחוזרים אליו. אין בו כפתור רענון.</li>
+  </ul>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>כרטיס</h2>
+  <figure><img src="./guide/b02-card.jpg" alt="כרטיס אחד"><figcaption>כרטיס אחד</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>הכותרת. לוחצים עליה ונפתח הגיליון או הדף של הכרטיס.</li>
+    <li><b class="mark">2</b>המספר. מתחתיו משפט שאומר מה הוא סופר. מספר גדול מאפס בכרטיס של דבר שמחכה לטיפול מופיע בצבע בולט.</li>
+    <li><b class="mark">3</b>השורות: הדברים הדחופים ראשונים.</li>
+    <li><b class="mark">4</b>הכפתור בתחתית פותח את הגיליון או הדף. גיליון שלא פתוח לכם יבקש גישה. זה בסדר: מבקשים ממי שמנהל את המערכות.</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>הכרטיסים</h2>
+  <ul>
+    <li>"היום": משמרות ופעילויות של היום. המספר סופר דברים בלי כיסוי, כמו משמרת בלי עובד או אירוע בלי מנחה.</li>
+    <li>"מלאי והזמנות": פריטים שאזלו או שייגמרו לפני שהזמנה תגיע.</li>
+    <li>"משלוחים בדרך": מה הוזמן ומתי. לספקים אין תאריך הגעה. לכן "בערך" הוא יום ההזמנה ועוד זמן האספקה הרגיל של הספק.</li>
+    <li>"האתר": הזמנות ששולמו באתר החודש, כולל מע״מ ומשלוח. הסכום לא נוסף לקופה.</li>
+    <li>"הכנסות מפעילויות החודש": ימי כיף, חוגים ואשראי בדוכן. כל שורה לבד ולא נוספת לקופה או לאתר.</li>
+    <li>"קבוצות": בכמה קבוצות סומנה נוכחות בשבוע האחרון.</li>
+    <li>"גבייה": משפחות שחייבות לימי הכיף ולחוגים.</li>
+    <li>"ספירה": כמה משימות ספירה פתוחות.</li>
+    <li>"דיוק המלאי": כמה מהספירות ב-28 הימים האחרונים היו זהות לכרטיס בכספית.</li>
+    <li>"החודש מול חודשים קודמים": פדיון הקופה לפי הדוחות החודשיים.</li>
+    <li>תחת "עוד לא מחובר" יש כרטיסים של מערכות שעוד לא מחוברות ללוח.</li>
+    <li>"שאלות ומשימות" ו"מייל" הם כרטיסים אישיים של מי שמנהל את המערכות. מנהלים לא רואים אותם.</li>
+  </ul>
+  <div class="tip">כל אחד רואה רק את הכרטיסים של המערכות שפתוחות לו.</div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>בהיר או כהה</h2>
+  <figure><img src="./guide/b03-look.jpg" alt="הכפתורים בהיר וכהה"><figcaption>בתחתית הלוח</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"לפי המכשיר", "בהיר" או "כהה". הבחירה נשמרת בדפדפן הזה.</li>
+  </ul>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>כשמשהו לא נטען</h2>
+  <ul>
+    <li>"אין תשובה מהשרת. מוצג המצב האחרון": מחכים דקה. הלוח ינסה שוב לבד.</li>
+    <li>"הבנייה האחרונה של הלוח נכשלה. מוצג המצב הקודם": רואים את הלוח הקודם עד הבנייה הבאה.</li>
+    <li>"לא נקרא בריצה האחרונה" בתוך כרטיס: הקריאה של הכרטיס הזה לא הצליחה. שאר הכרטיסים בסדר. אין מה לתקן מהלוח.</li>
+    <li>"הלוח הגיע אבל לא הצליח להצטייר": מרעננים את הדף בדפדפן.</li>
+  </ul>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>העזרה בלוח</h2>
+  <figure><img src="./guide/b04-help.jpg" alt="העזרה בתוך הלוח"><figcaption>ה-? פתח את העזרה</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>קישורים לדף המהיר, למדריך הזה ולמסך הניהול. <b class="mark">2</b>"לסגור" חוזר ללוח.</li>
+  </ul>
+  <div class="tip">מסך הניהול מראה את אותם דברים בקצרה, עם משימות וצוות: <a href="./manage.html">manage.html</a>.</div>
+</section>
+</main>
+</body>
+</html>

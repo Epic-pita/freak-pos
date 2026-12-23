@@ -1,5 +1,5 @@
-/* FREAK event card: the page around event-logic.js (ep0.3, 23/12/2026). It asks, keeps and sends; every word of the card is made in the logic file.
- * Ways in, as the management screen: the personal code this browser already holds, or the session of FREAK צוות (a fresh five-minute pass for every
+/* FREAK event card: the page around event-logic.js (ep0.4, 23/12/2026). It asks, keeps and sends; every word of the card is made in the logic file.
+ * Ways in, as the management screen: the session of FREAK צוות, or the personal code this browser holds when nobody is signed in (a fresh five-minute pass for every
  * request, in the body of a POST, then forgotten). The card comes from the board's server (L1x_Events.gs), which decides who sees what.
  * This page holds no key of the till and never asks the till's web app: the event's sales come from the same server (event.sales), which reads the
  * till's sheet itself and answers only what the asker's role may see. Whoever has no money right is sent no sum, so there is none here to hide.
@@ -31,8 +31,8 @@
   function put(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } }
   function json(k) { try { return JSON.parse(get(k) || 'null'); } catch (e) { return null; } }
   function appSid() { var s = json(SID); return typeof s === 'string' && /^[A-Za-z0-9_-]{40,64}$/.test(s) ? s : ''; }
-  /** his own code, unless the server refused this very code before (kept as its short hash, so a reload does not try it first again) */
-  function ownKey() { var k = get(KEY); return k && get(REFUSED) === L.tag(k) ? '' : k; }
+  /** his own code, only when nobody is signed in to the app (a code never speaks for whoever is signed in), and unless the server refused this very code before (kept as its short hash, so a reload does not try it first again) */
+  function ownKey() { var k = appSid() ? '' : get(KEY); return k && get(REFUSED) === L.tag(k) ? '' : k; }
   function schedKey() { var k = get(SCHED_KEY); return /^[0-9a-fA-F]{32}$/.test(k) ? k : ''; }
   /** a short hash of the sign-in the next request goes out with: the same order as server1 */
   function meTag() { return L.tag(ownKey() || appSid()); }

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1a20">
+<title>FREAK · מדריך הזמנה מספק וקבלת סחורה</title>
+<link rel="icon" href="./icon-192.png">
+<!--
+  SCR-26 (22/12/2026): the full staff guide of the order page (order.html, or1.28): ordering, closing, receiving, the list for Caspit.
+  The pictures are the real page at phone size against the fake backend of catalog-v4/joint-order/test (receipts-all-server.mts: invented
+  people, made-up keys), made by make_order_guide_shots.py (numbered red marks). Public page: no person's name, no key, no money figure.
+  No web fonts, no CDN, nothing outside this folder.
+-->
+<style>
+  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#3d7a94; --teal-hi:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#8fa6b0; --mono:'Roboto Mono',Consolas,monospace }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.55}
+  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  header h1{margin:0; font-size:20px; color:var(--teal-hi)}
+  header p{margin:4px 0 0; color:var(--dim); font-size:15px}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px 16px; margin-bottom:14px; font-size:16px}
+  nav a{color:var(--teal-hi); text-decoration:none; display:inline-flex; align-items:center; min-height:40px; margin:0 0 0 14px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px; scroll-margin-top:84px}
+  h2{font-size:19px; color:var(--teal-hi); margin:0 0 10px; display:flex; align-items:center; gap:10px}
+  h2 .n{background:var(--teal); color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h3{font-size:17px; margin:12px 0 4px; color:var(--ink)}
+  figure{margin:10px 0 14px; text-align:center}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:14px; background:#000}
+  figcaption{font-size:14px; color:var(--dim); margin-top:6px}
+  ol,ul{padding-inline-start:22px; margin:8px 0}
+  li{margin:6px 0}
+  b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
+  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  a{color:var(--teal-hi)}
+  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
+</style>
+</head>
+<body>
+<header>
+  <h1>מדריך לצוות · הזמנה מספק וקבלת סחורה</h1>
+  <p>הדף: <a href="./order.html">order.html</a> · דפים מהירים: <a href="./order-quickstart.html">הזמנה</a> · <a href="./receive-quickstart.html">קבלה</a></p>
+  <p>בתמונות יש שלוש נקודות במקום סכום.</p>
+</header>
+<main>
+<nav>
+  <a href="#s1">1 כניסה וספק</a><a href="#s2">2 הקטלוג</a><a href="#s3">3 הקלדת כמות</a><a href="#s4">4 המוח מציע</a><a href="#s5">5 ההזמנה שלי</a><a href="#s6">6 סיכום וסגירה</a><a href="#s7">7 ספירת המשלוח</a><a href="#s8">8 סיכום הקבלה</a><a href="#s9">9 הרשימה לכספית</a><a href="#s10">10 שורות שמחכות</a><a href="#s11">11 קבלות קודמות</a><a href="#s12">12 העזרה בדף</a><a href="#s13">13 בלי קליטה ותקלות</a>
+</nav>
+
+<section id="s1">
+  <h2><span class="n">1</span>כניסה ובחירת ספק</h2>
+  <p>הדף מרכז את ההזמנות מכל הספקים ואת קבלת הסחורה מהם.</p>
+  <figure><img src="./guide/o01-picker.jpg" alt="רשימת הספקים" width="390" height="844" loading="lazy"><figcaption>רשימת הספקים</figcaption></figure>
+  <ol>
+    <li>נכנסים לאפליקציה FREAK צוות ולוחצים "הזמנה מספק". מי שקיבל קישור אישי פותח אותו.</li>
+    <li><b class="mark">1</b>לוחצים על הספק. הספק האחרון שפתחתם עומד ראשון ומסומן "האחרון שפתחת".</li>
+    <li>אם הדף שואל "מי ממלא את ההזמנה?", לוחצים על השם שלכם. הטלפון זוכר אותו אצל כל ספק. "החלף" ליד השם פותח את הבחירה שוב.</li>
+    <li><b class="mark">2</b>"? איך עובדים עם דף ההזמנה" פותח את העזרה.</li>
+  </ol>
+  <figure><img src="./guide/o05-supmenu.jpg" alt="תפריט הספקים בראש הדף" width="390" height="844" loading="lazy"><figcaption>מעבר לספק אחר</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"ספק ▾" למעלה מראה את הספק שפתוח עכשיו. <b class="mark">2</b>לחיצה עליו פותחת את רשימת הספקים. לחיצה על ספק עוברת אליו.</li>
+    <li>כמות שעוד לא נשמרה נשלחת לפני המעבר. כשאין קליטה הדף שואל לפני שהוא עובר.</li>
+  </ul>
+  <div class="warn">כשכתוב "אין לך הרשאה לדפי ההזמנה", הדף סגור בפניכם. הדפים פתוחים רק למנהלים. כשכתוב "היכנס קודם ל-FREAK צוות", נכנסים לאפליקציה ופותחים שוב את הדף ממנה.</div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>הקטלוג</h2>
+  <p>כאן כל הפריטים של הספק, עם המחיר שלו וכמה הפריט נמכר אצלנו.</p>
+  <figure><img src="./guide/o02-catalog.jpg" alt="לשונית הקטלוג" width="390" height="844" loading="lazy"><figcaption>הלשונית "קטלוג"</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>הספק שפתוח. <b class="mark">2</b>שורת החיפוש לפי שם, מק״ט או ברקוד. אפשר כמה מילים.</li>
+    <li><b class="mark">3</b>הקבוצות. "הוזמן" מראה רק פריטים שכבר יש בהם כמות.</li>
+    <li><b class="mark">4</b>"סינון ▾" פותח עוד סינונים, כמו טווח מחיר וקצב מכירה. ליד הסינון אפשר לעבור בין תצוגת רשימה לתצוגת כרטיסים.</li>
+    <li><b class="mark">5</b>? פותח את העזרה של הלשונית. <b class="mark">6</b>הלשונית "קבלה" היא לספירת המשלוח, בסעיף 7.</li>
+    <li>פריט אפור עם "אזל אצל הספק" אין כרגע אצל הספק. לכן אין בו משבצת.</li>
+  </ul>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>הקלדת כמות</h2>
+  <figure><img src="./guide/o04-card.jpg" alt="כרטיס פריט עם כמות" width="390" height="844" loading="lazy"><figcaption>כרטיס עם כמות שנשמרה</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>מקלידים במשבצת כמה להזמין ולוחצים Enter, או לוחצים על + ועל −.</li>
+    <li><b class="mark">2</b>ליד המשבצת כתוב "שומר…" ואחר כך "נשמר". אין כפתור שמירה.</li>
+    <li>בפריט שכבר מכרנו יש תווית של קצב המכירה אצלנו: מהיר, בינוני או איטי. מתחתיה כתוב מתי הפריט התקבל לאחרונה וכמה יש במלאי.</li>
+    <li><b class="mark">3</b>מתחת לכרטיס רואים את הכמות של כל אחד ואת הסה״כ.</li>
+  </ol>
+  <div class="warn">כשכתוב "עוד לא נשמר, מנסה שוב", הכמות שמורה בטלפון והדף ממשיך לנסות. לא סוגרים את הדף עד שכתוב "נשמר".</div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>המוח מציע</h2>
+  <p>המוח של ההזמנות מחשב מה חסר מהספק ומציע כמויות. הקופסה מופיעה רק למנהלים.</p>
+  <figure><img src="./guide/o03-brain.jpg" alt="קופסת המוח מציע" width="390" height="844" loading="lazy"><figcaption>הקופסה בראש הקטלוג</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>כמה פריטים המוח מציע מהספק הזה. כשיש למוח הערכה של העלות היא כתובה בכותרת.</li>
+    <li><b class="mark">2</b>"מלא את הכמויות" ממלא רק פריטים שעוד אין בהם כמות שלכם. אחר כך אפשר לשנות כל מספר. שום דבר לא נשלח לספק.</li>
+    <li>"הצג רק אותם" משאיר בקטלוג רק את מה שהמוח מציע.</li>
+    <li>בכרטיס שהמוח מציע יש כפתור "המוח טועה — אין צורך להזמין". בוחרים סיבה והמוח מפסיק להציע את הפריט אצל הספק הזה. הכפתור לא משנה כמות של אף אחד. אפשר להחזיר את ההצעה בכל רגע.</li>
+  </ul>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>ההזמנה שלי</h2>
+  <figure><img src="./guide/o06-mine.jpg" alt="לשונית ההזמנה שלי" width="390" height="844" loading="lazy"><figcaption>הלשונית "ההזמנה שלי"</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"העתק כטקסט" מעתיק את הרשימה. <b class="mark">2</b>"הורד CSV" מוריד אותה כקובץ. בשניהם נכנס רק מה שכבר נשמר.</li>
+    <li><b class="mark">3</b>מספר השורות, מספר היחידות והסכום במחיר הספק.</li>
+    <li><b class="mark">4</b>משנים כמות ישר בשורה. בפריט שאזל אצל הספק יכול להופיע הכפתור "הסר".</li>
+  </ul>
+  <div class="tip">כשמנהל משנה כמות שלכם מופיעה כאן קופסה כתומה עם השינוי. אחרי שקראתם לוחצים "ראיתי את כל השינויים".</div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>סיכום וסגירת ההזמנה</h2>
+  <figure><img src="./guide/o07-summary.jpg" alt="לשונית הסיכום" width="390" height="844" loading="lazy"><figcaption>הלשונית "סיכום"</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>הסה״כ של כולם. מתחת יש פירוט לפי פריט, לפי אדם ולפי חנות.</li>
+    <li><b class="mark">2</b>"סגור הזמנה" לוחץ מנהל כשההזמנה נשלחת לספק. אחרי הסגירה אי אפשר לשנות כמויות. "פתח מחדש" מחזיר אותה.</li>
+    <li><b class="mark">3</b>מנהל משנה כמות של מישהו אחר בלחיצה על השם שלו בפריט, ליד הסימן ✎. השינוי נשמר כשורה חדשה והוא רואה אותו אצלו.</li>
+    <li>כשלספק יש מינימום, השורה האחרונה אומרת כמה פריטים מתחתיו. לחיצה עליה פותחת את הרשימה.</li>
+  </ul>
+  <div class="warn">הסגירה לא שולחת כלום לספק. את ההזמנה שולחים לו כמו היום, למשל עם "העתק כטקסט". כשכתוב "יש כמויות שעוד נשמרות", מחכים רגע ולוחצים שוב.</div>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>ספירת המשלוח</h2>
+  <p>כשהמשלוח מגיע סופרים אותו מול ההזמנה שנסגרה.</p>
+  <figure><img src="./guide/o09-recv-closed.jpg" alt="הזמנה סגורה שמחכה לקבלה" width="390" height="844" loading="lazy"><figcaption>הזמנה סגורה</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>הפס האדום אומר שההזמנה נסגרה. <b class="mark">2</b>הלשונית "קבלה" פותחת את הספירה.</li>
+    <li><b class="mark">3</b>בסוף הספירה לוחצים "קבלה הושלמה: לסיכום ולשמירה".</li>
+  </ul>
+  <figure><img src="./guide/o10-recv-count.jpg" alt="ספירת המשלוח" width="390" height="844" loading="lazy"><figcaption>באמצע הספירה</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>למעלה כתוב כמה שורות נספרו מתוך כמה וכמה הגיעו חסרות.</li>
+    <li><b class="mark">3</b>בכל שורה מקלידים במשבצת "הגיע" כמה באמת הגיע. המספר נשמר כשעוברים לשורה הבאה. מפריט שלא הגיע בכלל מקלידים 0.</li>
+    <li><b class="mark">2</b>מה שהגיע ולא היה בהזמנה מוסיפים ב"+ פריט שלא ברשימה". הדף שואל מה הגיע וכמה.</li>
+  </ol>
+  <figure><img src="./guide/o11-recv-done.jpg" alt="הכפתור קבלה הושלמה" width="390" height="844" loading="lazy"><figcaption>סוף הספירה</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"קבלה הושלמה: לסיכום ולשמירה" פותח את סיכום הקבלה. עוד לא נשמר כלום.</li>
+    <li>מסגרת המשבצת ירוקה כשהגיע כמו שהוזמן, צהובה כשהגיע פחות וכחולה כשהגיע יותר.</li>
+  </ul>
+  <div class="warn">כשכתוב "מערכת ההזמנות עוד לא רשמה את ההזמנה הזאת", מנסים שוב אחר כך. המערכת רושמת הזמנה פעם בשעה אחרי הסגירה והספירה שמורה בינתיים.</div>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>סיכום הקבלה ושמירה</h2>
+  <figure><img src="./guide/o12-recv-summary.jpg" alt="סיכום הקבלה" width="390" height="844" loading="lazy"><figcaption>סיכום הקבלה לפני השמירה</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>הסיכום: כמה שורות הגיעו כמו שהוזמן, כמה חסרות וכמה הגיעו יותר.</li>
+    <li><b class="mark">2</b>בכל שורה חסרה בוחרים "יגיע אחר כך" או "לא יגיע". כשחסרות כמה שורות, כפתור אחד עונה על כולן.</li>
+    <li><b class="mark">3</b>גם שורה שלא נספרה מחכה לתשובה. אם הפריט הגיע, לוחצים "חזרה לספירה" ומקלידים כמה.</li>
+    <li><b class="mark">4</b>כשכל שורה קיבלה תשובה לוחצים "שמור ופתח הזמנה חדשה". עד אז כתוב על הכפתור כמה תשובות חסרות.</li>
+  </ol>
+  <div class="warn">כשכתוב "מישהו ספר בינתיים מטלפון אחר", בודקים את המספרים שעודכנו ולוחצים שוב. "חזרה לספירה" מחזיר לספירה בלי לשמור.</div>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>הרשימה לכספית</h2>
+  <figure><img src="./guide/o13-recv-saved.jpg" alt="הקבלה נשמרה והרשימה לכספית" width="390" height="844" loading="lazy"><figcaption>אחרי השמירה</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>"הקבלה נשמרה." ההזמנה החדשה כבר פתוחה וריקה.</li>
+    <li><b class="mark">2</b>הרשימה להקלדה בכספית: קוד, שם וכמות ביחידות, לא בקרטונים.</li>
+    <li><b class="mark">3</b>"העתק רשימה לכספית" מעתיק אותה. בכספית מקלידים אותה כקבלת סחורה ולא כתיקון מלאי.</li>
+    <li><b class="mark">4</b>"להזמנה החדשה" חוזר לקטלוג. "בטל את הקבלה" מתואר בסעיף 11.</li>
+  </ol>
+  <div class="warn">כשכתוב "אין קוד בכספית: צריך לפתוח כרטיס", פותחים לפריט כרטיס בכספית לפני ההקלדה, או מעבירים למנהל.</div>
+</section>
+
+<section id="s10">
+  <h2><span class="n">10</span>שורות שמחכות</h2>
+  <p>שורה שסומנה "יגיע אחר כך" מחכה בראש הלשונית "קבלה" עד שהיא מגיעה.</p>
+  <figure><img src="./guide/o14-recv-waiting.jpg" alt="שורות שמחכות מהזמנה קודמת" width="390" height="844" loading="lazy"><figcaption>שורה שמחכה</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>מקלידים כמה הגיע. <b class="mark">2</b>"הגיע" שומר. אחר כך מופיעה הרשימה לכספית של מה שהגיע עכשיו.</li>
+    <li><b class="mark">3</b>"לא יגיע" מסמן שהשורה כבר לא תגיע. הדף שואל לפני כן.</li>
+  </ul>
+  <div class="warn">כשכתוב "לא ברור אם נשמר", לוחצים שוב. שום דבר לא נשמר פעמיים.</div>
+</section>
+
+<section id="s11">
+  <h2><span class="n">11</span>קבלות קודמות וביטול קבלה</h2>
+  <figure><img src="./guide/o15-recv-earlier.jpg" alt="קבלות קודמות" width="390" height="844" loading="lazy"><figcaption>קבלה פתוחה ברשימה</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"פתח" מראה את השורות של הקבלה: מה הגיע מתוך מה שהוזמן ומי ספר. "סגור" מקפל אותן.</li>
+    <li><b class="mark">2</b>"העתק רשימה לכספית" מעתיק שוב את הרשימה של הקבלה.</li>
+    <li><b class="mark">3</b>"בטל את הקבלה" מחזיר את ההזמנה הקודמת עם הספירה שלה. אפשר רק בקבלה האחרונה, רק בשעה הראשונה ורק לפני שהוקלד משהו בהזמנה החדשה.</li>
+  </ul>
+  <div class="warn">כשכתוב "עברה שעה, אי אפשר כבר לבטל", מעבירים למנהל מה צריך לתקן.</div>
+</section>
+
+<section id="s12">
+  <h2><span class="n">12</span>העזרה בתוך הדף</h2>
+  <figure><img src="./guide/o08-help.jpg" alt="חלון העזרה" width="390" height="844" loading="lazy"><figcaption>הכפתור ? למעלה</figcaption></figure>
+  <ul>
+    <li>הכפתור ? בפינה פותח את ההסבר של הלשונית שפתוחה.</li>
+    <li><b class="mark">1</b>קישורים לדפים המהירים ולמדריך הזה. <b class="mark">2</b>כפתור לכל חלק בדף. <b class="mark">3</b>"סגור" חוזר לדף.</li>
+  </ul>
+</section>
+
+<section id="s13">
+  <h2><span class="n">13</span>בלי קליטה ותקלות</h2>
+  <ul>
+    <li>כשאין קליטה ממשיכים להקליד ולספור. הכול נשמר בטלפון ונשלח לבד כשהקליטה חוזרת.</li>
+    <li>המספר הכתום למעלה הוא כמה כמויות עוד מחכות לשליחה. הנקודה למעלה ירוקה כשיש חיבור ואדומה כשאין.</li>
+    <li>"עודכן" למעלה אומר מתי הדף קיבל נתונים בפעם האחרונה. כשהשעה צהובה, הנתונים ישנים. ⟳ מרענן.</li>
+    <li>"קטלוג מ-" הוא היום שממנו מחירי הספק.</li>
+    <li>כשכתוב "המפתח לא מתאים", פותחים שוב את הדף מהאפליקציה או מהקישור שקיבלתם.</li>
+  </ul>
+  <div class="tip">הדף לא שולח הזמנה לספק, לא כותב לכספית ולא שולח הודעות.</div>
+</section>
+</main>
+</body>
+</html>

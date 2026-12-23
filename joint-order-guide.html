@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1a20">
+<title>FREAK · מדריך ההזמנה המשותפת</title>
+<link rel="icon" href="./icon-192.png">
+<!--
+  SCR-26 (22/12/2026): the full staff guide of the joint order page (joint-order.html, jo1.8): who fills it, the catalog, my order, the summary,
+  the manager's change of a line, closing, the file for the supplier, the way to the receiving. The pictures are the real page at phone size against
+  the fake backend of catalog-v4/joint-order/test (receipts-all-server.mts: invented people, made-up keys), made by make_order_guide_shots.py (numbered red marks). Public page: no person's name, no key, no money figure.
+  No web fonts, no CDN, nothing outside this folder.
+-->
+<style>
+  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#3d7a94; --teal-hi:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#8fa6b0; --mono:'Roboto Mono',Consolas,monospace }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.55}
+  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  header h1{margin:0; font-size:20px; color:var(--teal-hi)}
+  header p{margin:4px 0 0; color:var(--dim); font-size:15px}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px 16px; margin-bottom:14px; font-size:16px}
+  nav a{color:var(--teal-hi); text-decoration:none; display:inline-flex; align-items:center; min-height:40px; margin:0 0 0 14px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px; scroll-margin-top:84px}
+  h2{font-size:19px; color:var(--teal-hi); margin:0 0 10px; display:flex; align-items:center; gap:10px}
+  h2 .n{background:var(--teal); color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h3{font-size:17px; margin:12px 0 4px; color:var(--ink)}
+  figure{margin:10px 0 14px; text-align:center}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:14px; background:#000}
+  figcaption{font-size:14px; color:var(--dim); margin-top:6px}
+  ol,ul{padding-inline-start:22px; margin:8px 0}
+  li{margin:6px 0}
+  b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
+  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  a{color:var(--teal-hi)}
+  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
+</style>
+</head>
+<body>
+<header>
+  <h1>מדריך לצוות · ההזמנה המשותפת</h1>
+  <p>הדף: <a href="./joint-order.html">joint-order.html</a> · דף מהיר: <a href="./joint-order-quickstart.html">joint-order-quickstart.html</a></p>
+  <p>בתמונות יש שלוש נקודות במקום סכום.</p>
+</header>
+<main>
+<nav>
+  <a href="#s1">1 מה זה ומי נכנס</a><a href="#s2">2 הקטלוג</a><a href="#s3">3 ההזמנה שלי</a><a href="#s4">4 סיכום</a><a href="#s5">5 סגירה והקובץ לספק</a><a href="#s6">6 העזרה בדף</a><a href="#s7">7 בלי קליטה ותקלות</a>
+</nav>
+
+<section id="s1">
+  <h2><span class="n">1</span>מה זה ומי נכנס</h2>
+  <p>הזמנה אחת מאותו ספק, של שתי חנויות יחד. כל אחד רושם את הכמויות שלו וכולם רואים את כולם.</p>
+  <ol>
+    <li>מנהל אצלנו נכנס מהאפליקציה FREAK צוות.</li>
+    <li>מי שקיבל קישור אישי פותח אותו. הטלפון זוכר אותו מאז. לא מעבירים אותו לאחרים.</li>
+    <li><b class="mark">1</b>בפעם הראשונה הדף שואל "מי ממלא את ההזמנה?". לוחצים על הכפתור עם השם שלכם. הכמויות יופיעו לכולם תחת השם הזה. "החלף" למעלה מחליף שם.</li>
+  </ol>
+  <figure><img src="./guide/j00-names.jpg" alt="בחירת השם" width="390" height="844" loading="lazy"><figcaption>מי ממלא את ההזמנה</figcaption></figure>
+  <div class="warn">כשכתוב "ההתחברות מה-FREAK צוות לא התקבלה", סוגרים את הדף ופותחים אותו שוב מהאפליקציה.</div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>הקטלוג</h2>
+  <figure><img src="./guide/j01-catalog.jpg" alt="הקטלוג של ההזמנה המשותפת" width="390" height="844" loading="lazy"><figcaption>הלשונית "קטלוג"</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>שורת החיפוש. אפשר כמה מילים.</li>
+    <li><b class="mark">2</b>"סינון ▾" פותח עוד סינונים. "רשימה" מציג את הפריטים בשורות קצרות ו"כרטיסים" מחזיר.</li>
+    <li><b class="mark">3</b>מקלידים במשבצת כמה להזמין, או לוחצים על + ועל −. ליד המשבצת כתוב "שומר…" ואחר כך "נשמר".</li>
+    <li><b class="mark">4</b>הכמות של כל אחד והסה״כ של הפריט.</li>
+    <li><b class="mark">5</b>? פותח את העזרה של הלשונית.</li>
+    <li>לחיצה על התמונה מגדילה אותה. התווית הצבעונית היא קצב המכירה אצלנו, בפריט שכבר מכרנו.</li>
+  </ul>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>ההזמנה שלי</h2>
+  <figure><img src="./guide/j02-mine.jpg" alt="ההזמנה שלי בהזמנה המשותפת" width="390" height="844" loading="lazy"><figcaption>הלשונית "ההזמנה שלי"</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>מספר השורות, מספר היחידות והסכום במחיר הספק. משנים כמות ישר בשורה.</li>
+    <li>כשמנהל משנה כמות שלכם מופיעה כאן קופסה כתומה עם השינוי. אחרי שקראתם לוחצים "ראיתי את כל השינויים".</li>
+  </ul>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>סיכום ושינוי כמות של מישהו אחר</h2>
+  <figure><img src="./guide/j03-summary.jpg" alt="הסיכום של ההזמנה המשותפת" width="390" height="844" loading="lazy"><figcaption>הלשונית "סיכום" אצל מנהל</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"העתק כטקסט" ו"הורד CSV" לוקחים את ההזמנה של כולם, רק מה שכבר נשמר.</li>
+    <li><b class="mark">2</b>"סגור הזמנה" לוחץ מנהל כשכולם סיימו. אחרי הסגירה אי אפשר לשנות כמויות. "פתח מחדש" מחזיר אותה.</li>
+    <li><b class="mark">3</b>מנהל משנה כמות של מישהו אחר בלחיצה על השם שלו בפריט, ליד הסימן ✎. השינוי נשמר כשורה חדשה והוא רואה אותו אצלו.</li>
+    <li>מתחת יש פירוט לפי פריט, לפי אדם ולפי חנות. השורה האחרונה אומרת כמה פריטים מתחת למינימום של הספק.</li>
+  </ul>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>סגירה והקובץ לספק</h2>
+  <figure><img src="./guide/j04-closed.jpg" alt="הזמנה משותפת סגורה" width="390" height="844" loading="lazy"><figcaption>אחרי הסגירה</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>מנהל לוחץ "הורד קובץ ל-Glassstaff". הקובץ יורד לטלפון או למחשב.</li>
+    <li><b class="mark">2</b>הקופסה הירוקה אומרת מה עושים עם הקובץ: מעלים אותו באתר של הספק בעמוד ההזמנה המהירה כמו שהוא. אחר כך בודקים שבעגלה יש אותו מספר שורות ויחידות.</li>
+  </ol>
+  <div class="warn">פריט שכבר לא בקטלוג של הספק לא נכנס לקובץ. הקופסה כותבת את השם שלו. מזמינים אותו בנפרד.</div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>העזרה בתוך הדף</h2>
+  <figure><img src="./guide/j05-help.jpg" alt="חלון העזרה" width="390" height="844" loading="lazy"><figcaption>הכפתור ? למעלה</figcaption></figure>
+  <ul>
+    <li>הכפתור ? בסוף שורת הלשוניות פותח את ההסבר של הלשונית שפתוחה.</li>
+    <li><b class="mark">1</b>קישורים לדף המהיר ולמדריך הזה. <b class="mark">2</b>כפתור לכל חלק בדף. "סגור" חוזר לדף.</li>
+  </ul>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>בלי קליטה ותקלות</h2>
+  <ul>
+    <li>כשאין קליטה ממשיכים להקליד. הכמות נשמרת בטלפון ונשלחת לבד כשהקליטה חוזרת.</li>
+    <li>המספר הכתום למעלה הוא כמה כמויות עוד מחכות לשליחה. הנקודה למעלה ירוקה כשיש חיבור ואדומה כשאין. ⟳ מרענן.</li>
+    <li>כשכתוב "עוד לא נשמר, מנסה שוב", הכמות שמורה בטלפון. לא סוגרים את הדף עד שכתוב "נשמר".</li>
+    <li>כשכתוב "המפתח לא מתאים", פותחים שוב את הקישור שקיבלתם או את האפליקציה.</li>
+  </ul>
+  <div class="tip">הדף לא שולח הזמנה לספק, לא רושם מה הגיע, לא כותב לכספית ולא שולח הודעות.</div>
+</section>
+</main>
+</body>
+</html>

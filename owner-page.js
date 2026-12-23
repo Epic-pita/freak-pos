@@ -1,5 +1,5 @@
-/* FREAK owner's screen: the page around owner-logic.js (op0.3, 22/12/2026). It asks and draws; every word of the rows is made in the logic file.
- * Ways in, as the management screen: the personal code this browser already holds, or the session of FREAK צוות (a fresh five-minute pass for every
+/* FREAK owner's screen: the page around owner-logic.js (op0.4, 23/12/2026). It asks and draws; every word of the rows is made in the logic file.
+ * Ways in, as the management screen: the session of FREAK צוות, or the personal code this browser holds when nobody is signed in (a fresh five-minute pass for every
  * request, in the body of a POST, then forgotten). The server decides who sees the screen; a person with no right gets no number.
  * Nothing of the answer is kept on the phone or the computer: pay never rests in a browser. The open page keeps its last answer in memory, with its hour.
  * ?api=test asks the TEST copies. The "?" buttons open the help that owner.html carries. */
@@ -12,12 +12,15 @@
   var KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', MIN = 60000, REFRESH = 5 * MIN;
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg'), help = $('help');
   var S = { now: Date.now(), today: '', srv: null, srvErr: '', ui: { open: {} } };
-  var busy = false, keyRefused = false, closed = false, back = null;
+  var busy = false, keyRefused = false, closed = false, back = null, whose = '';
 
   // ---------- this browser's storage: read only ----------
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function appSid() { var s = null; try { s = JSON.parse(get(SID) || 'null'); } catch (e) { s = null; } return typeof s === 'string' && /^[A-Za-z0-9_-]{40,64}$/.test(s) ? s : ''; }
-  function ownKey() { return keyRefused ? '' : get(KEY); }
+  function ownKey() { return keyRefused || appSid() ? '' : get(KEY); }   // a code is one person's: it never speaks for whoever is signed in
+  /** another person (or nobody) is signed in now: the page opens again from the start, and nothing of the person before is shown, kept or sent */
+  function moved() { if ((appSid() || get(KEY)) === whose) return false; location.reload(); return true; }
+  function never() { return new Promise(function () { /* the page is opening again */ }); }
 
   // ---------- drawing ----------
   function draw() {
@@ -52,11 +55,16 @@
   }
   /** Google sometimes hands a POST over as a bare GET (the server never saw the body): the same request again, a few times */
   function ask(url, body, ms, n) { return send(url, body, ms).then(function (j) { return j && (j.error === 'GET_NOT_POST' || j.code === 'GET_NOT_POST') && (n || 0) < 3 ? ask(url, body, ms, (n || 0) + 1) : j; }); }
-  /** one request to the owner's answer by whichever way in this browser has */
+  /** one request to the owner's answer. An answer that comes after another person signed in is thrown away. */
   function server() {
+    if (moved()) return never();
+    return way().then(function (j) { return moved() ? never() : j; }, function (e) { if (moved()) return never(); throw e; });
+  }
+  /** by whichever way in this browser has */
+  function way() {
     var k = ownKey(), sid = appSid();
     if (k) return ask(API, { action: 'owner.view', k: k }, 60000).then(function (j) {
-      if (j && (j.error === 'BAD_KEY' || j.error === 'NOT_ALLOWED') && sid) { keyRefused = true; return server(); }   // a code of another kind: the app's sign-in decides
+      if (j && (j.error === 'BAD_KEY' || j.error === 'NOT_ALLOWED') && sid) { keyRefused = true; return way(); }   // a code of another kind: the app's sign-in decides
       return j;
     });
     if (!sid) return Promise.resolve({ ok: false, error: 'SIGNED_OUT' });
@@ -104,7 +112,7 @@
   host.addEventListener('toggle', function (e) { var r = e.target.dataset && e.target.dataset.row; if (r && host.contains(e.target)) S.ui.open[r] = e.target.open; }, true);
   $('refresh').addEventListener('click', load);
 
-  draw(); load();
+  whose = appSid() || get(KEY); draw(); load();
   setInterval(function () { if (!document.hidden) load(); }, REFRESH);
   window.addEventListener('online', load);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - ((S.srv && S.srv.at) || 0) > MIN) load(); });

@@ -8,6 +8,7 @@
 <link rel="manifest" href="./home.webmanifest">
 <link rel="icon" href="./icon-192.png">
 <title>FREAK — מסך הבית</title>
+<link rel="stylesheet" href="./help.css">
 <style>
   :root{
     --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450;
@@ -51,6 +52,8 @@
   #gate p{color:var(--dim)}
   #gateMsg{min-height:22px; color:#ffd166; margin-top:8px}
   .empty{color:var(--dim); text-align:center; padding:40px 0}
+  /* SCR-26: the box's "?" keeps a 44 px target but takes no height from the header: a 28 px ring drawn inside it */
+  .box h2 .help-q{margin:-12px -8px -12px -6px; border:0; background:radial-gradient(circle, #16262e 0 13px, #6b8793 13px 14px, transparent 14.5px); font-size:15px}
 </style>
 </head>
 <body>
@@ -60,10 +63,11 @@
   <input id="keyIn" type="password" autocomplete="off" placeholder="הקוד האישי">
   <button id="keyBtn" style="margin-top:10px; width:100%">כניסה</button>
   <div id="gateMsg"></div>
+  <p class="help-at"><button type="button" class="help-q" data-help="start" aria-label="עזרה: כניסה">?</button></p>
 </div>
 <div id="app" class="hide">
   <div id="top"><div id="topline">
-    <span id="dot"></span><span id="title">FREAK · הבית</span><span id="built"></span><button id="refresh" aria-label="לרענן">↻</button>
+    <span id="dot"></span><span id="title">FREAK · הבית</span><span id="built"></span><button id="refresh" aria-label="לרענן">↻</button><button type="button" class="help-open" data-help="" aria-label="עזרה: איך קוראים את המסך">?</button>
   </div></div>
   <div class="wrap">
     <div id="banner" class="hide"></div>
@@ -71,10 +75,57 @@
     <div id="foot"></div>
   </div>
 </div>
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">איך קוראים את מסך הבית</h2><button type="button" data-help-close>לסגור</button></div>
+  <p class="help-links"><a href="./home-quickstart.html">הדף המהיר</a><a href="./home-guide.html">המדריך המלא</a></p>
+  <section id="help-start" tabindex="-1"><h3>כניסה</h3><ol>
+    <li>במסך הכניסה "הקוד לא מתאים" אומר שהקוד שגוי. "מסך הבית עוד לא פתוח לך" אומר שהחשבון שלכם לא מסומן לראות את המסך.</li>
+    <li>נכנסים פעם אחת ל-FREAK צוות עם חשבון הגוגל ואז פותחים את מסך הבית.</li>
+    <li>אפשר להיכנס גם עם קוד אישי. סורקים את קוד ה-QR מהמחשב בחנות או מדביקים את הקוד ולוחצים "כניסה".</li>
+  </ol></section>
+  <section id="help-top" tabindex="-1"><h3>השורה העליונה</h3><ol>
+    <li>הנקודה ירוקה כשיש רשת ואדומה כשאין.</li>
+    <li>"נבנה" ושעה אומרים מתי נבנתה התמונה שעל המסך. "מתעדכן…" אומר שתמונה חדשה בדרך. זה יכול לקחת דקה.</li>
+    <li>↻ מביא תמונה חדשה. המסך מתעדכן לבד כל חמש דקות ובכל פעם שחוזרים אליו.</li>
+  </ol></section>
+  <section id="help-rows" tabindex="-1"><h3>שורה</h3><ol>
+    <li>הנקודה ליד שורה אומרת מה המצב. ירוק תקין, צהוב לשים לב, אדום לטפל, אפור לא נקרא.</li>
+    <li>מתחת לשם השורה כתוב מאיפה המספר ונכון לאיזו שעה.</li>
+    <li>שורה עם קישור פותחת את הגיליון או הדף שלה בלשונית חדשה.</li>
+  </ol></section>
+  <section id="help-till" tabindex="-1"><h3>הקופה</h3><ol>
+    <li>כמה נמכר בקופה היום וכמה מתחילת החודש, כולל מע״מ.</li>
+  </ol></section>
+  <section id="help-health" tabindex="-1"><h3>האם הכול רץ</h3><ol>
+    <li>העבודות שרצות לבד במחשב בחנות ומתי כל אחת רצה לאחרונה.</li>
+    <li>עבודה באדום לא רצה בזמן. מספרים למי שמנהל את המערכות.</li>
+  </ol></section>
+  <section id="help-month" tabindex="-1"><h3>החודש שעבר</h3><ol>
+    <li>המספרים של החודש שנסגר: ההכנסות, קניית קלפים, הכנסה לשעת עבודה ודברים שנשארו פתוחים מהסגירה.</li>
+  </ol></section>
+  <section id="help-money" tabindex="-1"><h3>כסף שמחכה</h3><ol>
+    <li>חוב פתוח של ימי כיף ויתרות פתוחות של חוגים.</li>
+  </ol></section>
+  <section id="help-today" tabindex="-1"><h3>מה מחכה היום</h3><ol>
+    <li>ימי כיף מעל התפוסה והרשמות שלא שובצו.</li>
+    <li>וואן-שוטים בלי מנחה, התראות של החוגים שמחכות לשליחה ומשימות הצוות.</li>
+  </ol></section>
+  <section id="help-stock" tabindex="-1"><h3>מלאי והזמנות</h3><ol>
+    <li>הזמנות שמחכות, משימות הספקים להזמין ומה אזל.</li>
+    <li>חריגים פתוחים ופריטים במינוס מהספירה.</li>
+  </ol></section>
+  <section id="help-fail" tabindex="-1"><h3>כשמשהו לא נטען</h3><ul>
+    <li>פס אדום "מסך הבית לא התעדכן מאז": התמונה ישנה. לוחצים ↻.</li>
+    <li>"אין תשובה מהשרת" או "אין חיבור": מי שנכנס עם קוד אישי רואה את המצב האחרון שנשמר בטלפון. מי שנכנס דרך FREAK צוות רואה "לנסות שוב בעוד דקה", כי הטלפון לא שומר בשבילו את המסך.</li>
+    <li>"הקוד לא מתאים יותר": נכנסים דרך FREAK צוות או מכניסים קוד חדש.</li>
+    <li>"מסך הבית עוד לא פתוח לך": החשבון שלכם לא מסומן לראות את המסך.</li>
+  </ul></section>
+  <p class="help-dim">המסך רק מראה. הוא לא משנה כלום ולא שולח הודעות.</p>
+</div></dialog>
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 'h1.3';
+const BUILD = 'h1.4';
 // The backend is the F-3 alarm's Apps Script with the L1 files (web app, doPost only). ?api=test is the TEST deployment
 // (the TEST copy), ?api=local only on this PC (the bench). LIVE_API stays empty until the release.
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbxUnoCfolEzKVkRRD2X3iBxc1BKUc29vn-f_rfxCN3M0POOv_tY34iJFrXAHjLwFAWiuQ/exec';   // LIVE deployment @1 (20/10, L1 LIVE h1.0)
@@ -105,6 +156,12 @@ async function askPass(sid){
   }
 }
 let VIA_APP = false;
+// h1.4: whoever is signed in to the app comes first. A code saved in this browser is one person's: it is used only when nobody is signed in, or when it was
+// given now (its own link was opened, or it was typed here). Another person signs in while the page is open: it opens again from the start.
+const WHOSE = appSid();
+let given = '';
+const never = () => new Promise(() => {});
+function moved(){ if (appSid() === WHOSE) return false; location.reload(); return true; }
 
 /* ================= UTIL ================= */
 const $ = id => document.getElementById(id);
@@ -127,13 +184,18 @@ function fetchT(url, opts, ms){ const c = new AbortController(); const t = setTi
 async function post(body, ms=30000, key=KEY){   // key: the gate's ping passes the typed code, so KEY changes only after it was accepted
   // Google sometimes turns the POST into a bare GET (doPost never runs; the backend answers GET_NOT_POST): send it again
   for (let i = 0; ; i++){
+    if (moved()) return never();
     const r = await fetchT(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ k: key, build: BUILD, ...body }) }, ms);
     const js = await r.json();
+    if (moved()) return never();
     if (!(js && js.error === 'GET_NOT_POST') || i >= 3) return js;
   }
 }
 function saveLS(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function loadLS(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
+
+// SCR-26: the boxes that have a part in the help dialog below; their small "?" opens it there (help.js)
+const HELP_PARTS = { till:1, health:1, month:1, money:1, today:1, stock:1 };
 
 /* ================= STATE ================= */
 let KEY = '', last = null, loading = false, timer = null;
@@ -158,7 +220,7 @@ function render(r){
         '<span class="st s-' + s + '"></span><div class="main"><div class="label">' + esc(it.label) + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div>' +
         '<div class="val' + (String(it.value).length > 24 ? ' long' : '') + '">' + esc(shortVal(it.value)) + '</div></' + tag + '>';
     }).join('');
-    return '<section class="box"><h2><span class="st s-' + st(box.state) + '"></span>' + esc(box.title) + (box.hint ? '<span class="hint">' + esc(box.hint) + '</span>' : '') + '</h2>' + rows + '</section>';
+    return '<section class="box"><h2><span class="st s-' + st(box.state) + '"></span>' + esc(box.title) + (box.hint ? '<span class="hint">' + esc(box.hint) + '</span>' : '') + (HELP_PARTS[box.id] ? '<button type="button" class="help-q" data-help="' + box.id + '" aria-label="עזרה: ' + esc(box.title) + '">?</button>' : '') + '</h2>' + rows + '</section>';
   }).join('');
   $('foot').textContent = [BUILD, snap.build, r && r.who ? r.who : '', MODE !== 'live' ? MODE : ''].filter(Boolean).join(' · ');
 }
@@ -178,7 +240,7 @@ async function freshen(ask){
   return null;
 }
 async function load(){
-  if (loading || !API) return;
+  if (loading || !API || moved()) return;
   // h1.1: a tab that was opened before the code was saved has no code in memory. It never asks the server without one
   // (the answer is BAD_KEY, and that used to erase the code another tab had saved); it takes the saved code instead.
   if (!KEY && VIA_APP) return loadViaApp();
@@ -195,8 +257,8 @@ async function load(){
     else if (js && js.error === 'BAD_KEY'){
       // erase only the code that was refused; a newer one saved by another tab is used instead
       const now = savedKey();
-      if (now && now !== sent) again = true;
-      else { try{ localStorage.removeItem(LS.key); localStorage.removeItem(LS.snap); }catch(e){} KEY = ''; $('boxes').innerHTML = ''; showGate('הקוד לא מתאים יותר. צריך להכניס אותו מחדש.'); }
+      if (now && now !== sent) { again = true; given = ''; }        // the refused code of this visit is dropped: otherwise start() takes it again without end
+      else { try{ localStorage.removeItem(LS.key); localStorage.removeItem(LS.snap); }catch(e){} KEY = given = ''; $('boxes').innerHTML = ''; showGate('הקוד לא מתאים יותר. צריך להכניס אותו מחדש.'); }
     }
     else showBanner('אין תשובה מהשרת. מוצג המצב האחרון שנשמר בטלפון.');
   }catch(e){ showBanner('אין חיבור. מוצג המצב האחרון שנשמר בטלפון.'); }
@@ -231,7 +293,7 @@ function showBanner(t){ const b = $('banner'); b.className = 'warn'; b.textConte
 /* ================= KEY ================= */
 function takeKeyFromHash(){
   const m = /[#&]k=([\w\-]{24,100})/.exec(location.hash);
-  if (m){ try{ localStorage.setItem(LS.key, m[1]); }catch(e){} history.replaceState(null, '', location.pathname + location.search); }
+  if (m){ given = m[1]; try{ localStorage.setItem(LS.key, m[1]); }catch(e){} history.replaceState(null, '', location.pathname + location.search); }
 }
 function showGate(msg){ $('app').classList.add('hide'); $('gate').classList.remove('hide'); $('gateMsg').textContent = msg || ''; }
 $('keyBtn').onclick = async ()=>{
@@ -240,7 +302,7 @@ $('keyBtn').onclick = async ()=>{
   $('gateMsg').textContent = 'בודק…';
   let js = null;
   try{ js = await post({ action:'ping' }, 30000, k); }catch(e){ js = { ok:false, error:'NET' }; }
-  if (js && js.ok){ try{ localStorage.setItem(LS.key, k); }catch(e){} $('keyIn').value = ''; start(); }
+  if (js && js.ok){ given = k; VIA_APP = false; try{ localStorage.setItem(LS.key, k); }catch(e){} $('keyIn').value = ''; start(); }
   else $('gateMsg').textContent = js && js.error === 'BAD_KEY' ? 'הקוד לא מתאים.' : 'אין חיבור לשרת. לנסות שוב.';
 };
 $('refresh').onclick = () => load();
@@ -250,11 +312,11 @@ addEventListener('offline', () => $('dot').classList.remove('on'));
 
 /* ================= START ================= */
 function start(){
-  KEY = (()=>{ try{ return localStorage.getItem(LS.key) || ''; }catch(e){ return ''; } })();
+  KEY = given || (appSid() ? '' : savedKey());
   if (!KEY && appSid()) VIA_APP = true;
   if (!KEY && !VIA_APP){ showGate('כדי לראות את מסך הבית נכנסים פעם אחת ל-FREAK צוות עם חשבון הגוגל, ואז חוזרים לכאן.'); return; }
   $('gate').classList.add('hide'); $('app').classList.remove('hide');
-  const cached = MODE === 'live' ? loadLS(LS.snap, null) : null;
+  const cached = MODE === 'live' && KEY ? loadLS(LS.snap, null) : null;
   if (cached && cached.snap) render(cached);
   load();
   if (!timer) timer = setInterval(() => { if (!document.hidden) load(); }, POLL_MS);
@@ -263,5 +325,6 @@ takeKeyFromHash();
 if (navigator.onLine) $('dot').classList.add('on');
 start();
 </script>
+<script src="./help.js"></script>
 </body>
 </html>
