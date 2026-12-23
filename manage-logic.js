@@ -335,9 +335,9 @@
     L = R.list;
     out = L.map(function (d) {
       var st = d.why ? late('לא נפתחה בפעם האחרונה: ' + esc(d.why)) : d.stuck ? late('עוד לא נפתחה. צריך להגיד למי שאחראי על המערכות') : d.state === 'open' ? (d.since < s.today ? late('פתוחה מ-' + ltr(dm(d.since)) + ' ועוד לא בוצעה') : 'פתוחה עכשיו') : d.state === 'waits' ? 'תיפתח בדקות הקרובות' : '';
-      return '<div class="t">' + para(esc(d.text)) + para(esc(REP_TO[d.to] || names[d.to] || d.to) + ', ' + everyText(d) + '. ' + (st ? st + '. ' : '') + (d.next && !(d.state === 'open' && d.since < s.today) ? 'הבאה ' + (gap(s.today, d.next) === 1 ? 'מחר' : 'ביום ' + LET[dow(d.next)] + ' ' + ltr(dm(d.next))) + '. ' : '') +
+      return '<div class="t">' + para(esc(d.text)) + para(esc(REP_TO[d.to] || names[d.to] || d.to) + ', ' + everyText(d) + '. ' + (st ? st + '. ' : '') + (d.next ? 'הבאה ' + (gap(s.today, d.next) === 1 ? 'מחר' : 'ביום ' + LET[dow(d.next)] + ' ' + ltr(dm(d.next))) + '. ' : '') +
         (d.done ? 'בוצעה לאחרונה ב-' + ltr(dm(d.done)) + '. ' : '') + (d.n > 1 ? 'בזמן: ' + d.ok + ' מתוך ' + d.n + ' האחרונות.' : ''), 'dim') + '<div class="acts">' + btn('repStop', 'להפסיק', { id: d.id, quiet: true }) + '</div></div>';
-    }).join('') || para('משימה קבועה נפתחת לבד ביום שלה. אם הקודמת עוד פתוחה לא נפתחת עוד אחת.', 'dim');
+    }).join('') || para('משימה קבועה נפתחת לבד ביום שלה, גם אם הקודמת עוד לא בוצעה.', 'dim');
     ideas = IDEAS.map(function (x, i) { return L.some(function (d) { return d.text === x[0]; }) ? '' : btn('repNew', x[0], { id: i, quiet: true }); }).join('');
     return '<details class="sub" data-row="repeat"' + (s.ui.open.repeat ? ' open' : '') + '><summary class="link">משימות קבועות: ' + (L.length || 'אין עדיין') + '</summary>' + (R.stale ? para(late(esc(R.stale))) : '') + out +
       '<div class="acts">' + btn('repNew', 'להוסיף משימה קבועה') + '</div>' + (ideas ? '<h3>הצעות</h3><div class="acts">' + ideas + '</div>' : '') + '</details>';
