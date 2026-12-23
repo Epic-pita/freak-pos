@@ -88,3 +88,10 @@ input,select,textarea{font-family:inherit;font-size:16px;line-height:1.4;color:v
   .big{font-size:46px}
   #bar{inset-inline:auto max(14px,calc(50vw - 546px));bottom:14px;background:none;border:0;padding:0}
 }
+/* the pictures of a task (APP-53) */
+#gNames input{margin-top:6px}
+#gMore{margin-top:6px}
+.pics{display:flex;flex-wrap:wrap;gap:8px}
+.pics figure{margin:8px 0 0;flex:1 1 260px;max-width:480px}
+.pics img{width:100%;border-radius:8px;display:block}
+.pics figcaption{color:var(--dim);font-size:13.5px;margin-top:4px}

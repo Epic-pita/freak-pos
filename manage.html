@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#16262e">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <title>FREAK ניהול</title>
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -50,6 +50,10 @@
   <div id="gDueBox"><label for="gDue">עד מתי</label>
   <select id="gDue"><option value="today">היום</option><option value="tomorrow">מחר</option><option value="date">תאריך אחר</option><option value="none">בלי תאריך</option></select>
   <input id="gDate" type="date" aria-label="תאריך" hidden></div>
+  <div id="gPicBox"><label for="gPic">צריך תמונה?</label>
+  <select id="gPic"><option value="none">בלי תמונה</option><option value="one">תמונה אחת</option><option value="many">כמה תמונות</option></select>
+  <div id="gNames" hidden></div>
+  <button type="button" class="quiet" id="gMore" hidden>עוד תמונה</button></div>
   <p class="dim" id="gBy"></p>
   <p class="err" id="gErr" role="alert"></p>
   <div class="acts"><button type="submit" id="gSend">לשלוח</button><button type="button" class="quiet" data-close>לסגור</button></div>
@@ -114,6 +118,7 @@
     <li>"לבטל" שואל קודם. "לבטל את המשימה" סוגר אותה לכולם ורושם שביטלתם. "להשאיר" לא משנה כלום.</li>
     <li>"משימות קבועות" הן משימות שנפתחות לבד בכל יום, בשבוע או בחודש. "להפסיק" שואל קודם.</li>
     <li>"מה שנתתי ומה מצבו" מראה את המשימות שנתתם ומה קרה עם כל אחת.</li>
+    <li>משימה עם תמונות נסגרת רק כשהעובד מגיש אותן. אחר כך רואים אותה ב"מה שנתתי" וב"בוצעו בשבוע האחרון": מי הגיש, מתי ומה התשובה. "לראות תמונות" פותח אותן.</li>
     <li>בלי קליטה הלחיצה נשמרת בטלפון ונשלחת כשהקליטה חוזרת. עד אז כתוב "עוד לא נשמר".</li>
     <li>הסידור סירב? כתוב "לא נשמר" עם הסיבה. "הבנתי" מוריד את ההודעה.</li>
   </ol></section>
@@ -123,6 +128,7 @@
     <li>בוחרים למי: המשמרת הבאה, מי שפותח או עובד מסוים.</li>
     <li>"כמה פעמים": פעם אחת, כל יום, כל שבוע או כל חודש. במשימה שחוזרת בוחרים גם באיזה יום.</li>
     <li>במשימה של פעם אחת בוחרים עד מתי: היום, מחר, תאריך אחר או בלי תאריך.</li>
+    <li>"צריך תמונה?": בלי תמונה, תמונה אחת או כמה תמונות. בכמה תמונות כותבים מה יש בכל אחת, למשל צד קדמי וצד אחורי. במשימה שחוזרת אין תמונות.</li>
     <li>לוחצים "לשלוח". במשימה שחוזרת כתוב "לשמור".</li>
     <li>משימה שהסידור לא קיבל נשארת ברשימה עם הסיבה. "לתקן ולשלוח" פותח אותה שוב. "למחוק" מוריד אותה מהטלפון.</li>
   </ol></section>
@@ -155,6 +161,7 @@
   <p class="help-dim">המסך לא מראה שכר ולא שולח הודעות. ה-? הקטן בכל שורה פותח את ההסבר שלה.</p>
 </div></dialog>
 <noscript>המסך צריך JavaScript.</noscript>
+<script src="./app-pass.js"></script>
 <script src="./manage-logic.js"></script>
 <script src="./manage-page.js"></script>
 <script src="./manage-help.js"></script>

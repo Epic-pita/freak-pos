@@ -324,6 +324,19 @@
   }
   /** a task the schedule wrote as closed, over a list that was asked for before that */
   function closedHere(s, id) { var k = s.kept[id]; return k && !(s.tasks && s.tasks.asked > k.at) ? k : null; }
+  /** a task that asks for pictures: what it waits for; once handed in, the answer and the pictures (s.pics: reference → { state, data }, filled by the page) */
+  function picsHtml(t, s) {
+    var need = t.need || [], n = need.length, out, P = s.pics || {};
+    if (!n) return '';
+    if (!t.stateAt) return para('מחכה ל' + count(n, 'תמונה אחת', 'תמונות') + (n > 1 || need[0] !== 'תמונה' ? ': ' + esc(need.join(', ')) : '') + '. נסגרת כשמגישים אותן בסידור.', 'dim');
+    if (!t.pics || !t.pics.length) return '';
+    out = t.answer ? para('תשובה: ' + esc(t.answer)) : '';
+    if (!t.pics.every(function (r) { return P[r] && P[r].state !== 'wait'; })) out += '<div class="acts">' + btn('pics', 'לראות ' + count(n, 'תמונה אחת', 'תמונות'), { id: t.id, quiet: true }) + '</div>';
+    return out + '<div class="pics">' + t.pics.map(function (r, i) {
+      var p = P[r]; if (!p) return '';
+      return '<figure>' + (p.state === 'ok' ? '<img alt="' + esc(need[i]) + '" src="' + esc(p.data) + '">' : '') + '<figcaption>' + esc(need[i]) + ({ loading: ', נטענת…', no: ', אין גישה לתמונה הזו', wait: ', לא נטענה. ללחוץ שוב.' }[p.state] || '') + '</figcaption></figure>';
+    }).join('') + '</div>';
+  }
   function taskLine(t, s, r) {
     var p = s.pending[t.id], k = s.kept[t.id], acts = '', who = /^EMP-/.test(str(t.to)) ? first(t.toLabel) : str(t.toLabel), given = !r, over = r && r.gone && !k, age = !t.stateAt && !k && !over && t.day ? gap(t.day, s.today) : 0;
     if (given) acts = '';
@@ -331,9 +344,9 @@
     else if (p) acts = '<b>' + esc(p.word) + '</b>' + (p.undo ? btn('undo', 'ביטול', { id: p.tapId, quiet: true }) : p.wait ? late('עוד לא נשמר, יישלח שוב כשתהיה קליטה') : dim('נשלח…'));
     else if (k && (r.gone || closedHere(s, t.id))) acts = '<b>' + esc(k.word) + '</b>' + dim('נשמר');
     else if (over) acts = dim('נסגרה בינתיים');
-    else acts = (t.canDone ? btn('done', 'בוצע', { id: t.id }) : '') + (t.canNotNeeded ? btn('skip', 'לא צריך', { id: t.id, quiet: true }) : '') + (t.canCancel ? btn('cancel', 'לבטל', { id: t.id, quiet: true }) : '');
+    else acts = (t.canDone && !(t.need && t.need.length) ? btn('done', 'בוצע', { id: t.id }) : '') + (t.canNotNeeded ? btn('skip', 'לא צריך', { id: t.id, quiet: true }) : '') + (t.canCancel ? btn('cancel', 'לבטל', { id: t.id, quiet: true }) : '');
     return '<div class="t"' + (given ? '' : ' data-task="' + esc(t.id) + '"') + '>' + para(esc(t.text)) + para(esc(who) + (t.stateAt ? ', ' + esc(t.state) + ' ' + ltr(t.stateAt) + (t.stateBy ? ' על ידי ' + esc(first(t.stateBy)) : '') :
-      t.overdue ? ', ' + late('באיחור, ' + esc(t.dueLabel)) : t.dueLabel ? ', ' + esc(t.dueLabel) : ', בלי תאריך') + (t.src === 'REP' ? '. משימה קבועה, נפתחה ' + ltr(t.at) : '. ניתנה ' + ltr(t.at) + ' על ידי ' + esc(/^SYS-/.test(str(t.byId)) ? t.by : first(t.by))) + (age > 0 ? ', פתוחה כבר ' + days(age) : ''), 'dim') + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
+      t.overdue ? ', ' + late('באיחור, ' + esc(t.dueLabel)) : t.dueLabel ? ', ' + esc(t.dueLabel) : ', בלי תאריך') + (t.src === 'REP' ? '. משימה קבועה, נפתחה ' + ltr(t.at) : '. ניתנה ' + ltr(t.at) + ' על ידי ' + esc(/^SYS-/.test(str(t.byId)) ? t.by : first(t.by))) + (age > 0 ? ', פתוחה כבר ' + days(age) : ''), 'dim') + picsHtml(t, s) + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
   }
   /** the tasks that open by themselves: what is set, when the next one opens and how the last ones went; then his own examples, one tap from being set */
   var REP_TO = { open: 'מי שפותח באותו יום', close: 'מי שסוגר באותו יום', shift: 'מי שעובד בחנות באותו יום' };

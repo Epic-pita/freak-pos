@@ -10,11 +10,13 @@
   var API = G + (TEST ? 'AKfycbz1aUaR698bq3Y2y2WhX1ng77i9BYrTBIP1ahDpNezYXqYPGJect3T64HOgB85FXytW' : 'AKfycbxUnoCfolEzKVkRRD2X3iBxc1BKUc29vn-f_rfxCN3M0POOv_tY34iJFrXAHjLwFAWiuQ') + '/exec';
   var APP_API = G + (TEST ? 'AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw' : 'AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA') + '/exec';
   var SCHED_API = G + 'AKfycbyBpSBlk-Z8R3cU4g9ADhW1JxRz0RG1c6CqEiOBTVD0_Ud27UWEE3s9tEoDpmeFMJznuw/exec';
+  var COUNT_API = G + (TEST ? 'AKfycbwem7TUlt0TW2QJHqJ8c4G7ZMkDm9zaYe97mqsI3bzTeyOq0eonV3J2W6bD9_udZft2' : 'AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1') + '/exec';   // keeps the pictures of the tasks
+  var countPass = window.FreakPass ? window.FreakPass.make('freak-count', TEST) : null;
   var APP_PAGE = 'https://epic-pita.github.io/freak-app/' + (TEST ? 't1/' : ''), IN = [APP_PAGE, 'ל-FREAK צוות'];
   var KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', SCHED_KEY = 'freak_schedule_key', VIEW = TEST ? 'freak_manage_view_t' : 'freak_manage_view', OUT = 'freak_manage_out', UNDONE = 'freak_manage_undone';
   var MIN = 60000, REFRESH = 5 * MIN, BOARD_MS = 15 * MIN, WEEK_MS = 30 * MIN, HOLD = 5000;
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg');
-  var S = { now: Date.now(), today: '', srv: null, srvErr: '', tasks: null, board: null, weeks: {}, weekErr: '', me: null, who: null, clock: null, schedKey: false, outbox: [], pending: {}, kept: {}, rows: null, ui: { open: {} } };
+  var S = { now: Date.now(), today: '', srv: null, srvErr: '', tasks: null, board: null, weeks: {}, weekErr: '', me: null, who: null, clock: null, schedKey: false, outbox: [], pending: {}, kept: {}, pics: {}, rows: null, ui: { open: {} } };
   var busy = {}, again = {}, fixing = '', repTap = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false, whose = '';
 
   // ---------- this browser's storage ----------
@@ -262,6 +264,23 @@
     }).catch(function () { end(down('השרת') + '. אפשר ללחוץ שוב, זה לא יירשם פעמיים.'); });
   }
 
+  /** the pictures of a task that was handed in, by a pass, into memory only. The server decides who may look. */
+  function picsLoad(id) {
+    var T = S.tasks && S.tasks.data, all = ((T && T.done) || []).concat((S.me && S.me.tasks && S.me.tasks.given) || []), t = all.filter(function (x) { return x.id === id && x.pics; })[0];
+    if (!t || !countPass) return;
+    countPass.get().then(function (p) {
+      if (!p) return say('כדי לראות תמונות נכנסים פעם אחת', IN);
+      t.pics.forEach(function (ref) {
+        var v = S.pics[ref]; if (v && v.state !== 'wait') return;
+        S.pics[ref] = { state: 'loading' };
+        ask(COUNT_API, { action: 'taskPhotoGet', ref: ref, p: p }, 60000).then(function (j) {
+          S.pics[ref] = j && j.ok && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(j.imageBase64) ? { state: 'ok', data: j.imageBase64 } : { state: j && j.error === 'NOT_ALLOWED' ? 'no' : 'wait' };
+        }, function () { S.pics[ref] = { state: 'wait' }; }).then(draw);
+      });
+      draw();
+    });
+  }
+
   // ---------- the two forms ----------
   function opt(sel, v, t) { var o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); }
   function people(to) {
@@ -276,14 +295,30 @@
   }
   /** the form by how often: once has a due day, a repeating one has its day of the week or of the month */
   function repShow() {
-    var r = $('gRep').value; $('gDueBox').hidden = r !== 'once'; $('gWeek').hidden = r !== 'week'; $('gMonth').hidden = r !== 'month'; $('gBy').hidden = r !== 'once';
+    var r = $('gRep').value; $('gDueBox').hidden = r !== 'once'; $('gWeek').hidden = r !== 'week'; $('gMonth').hidden = r !== 'month'; $('gBy').hidden = r !== 'once'; $('gPicBox').hidden = r !== 'once';
     $('gH').textContent = r === 'once' ? 'לתת משימה' : 'משימה קבועה'; $('gSend').textContent = r === 'once' ? 'לשלוח' : 'לשמור';
+  }
+  /** the pictures a task asks for: names = what is in each one; one picture has no name of its own */
+  function picShow(names) {
+    var many = $('gPic').value === 'many', box = $('gNames');
+    if (names) { box.textContent = ''; names.forEach(picLine); }
+    box.hidden = $('gMore').hidden = !many;
+  }
+  function picLine(v) {
+    var i = $('gNames').children.length, n = document.createElement('input');
+    n.type = 'text'; n.maxLength = 40; n.value = v || ''; n.placeholder = ['למשל: צד קדמי', 'למשל: צד אחורי'][i] || 'עוד תמונה'; n.setAttribute('aria-label', 'מה יש בתמונה ' + (i + 1));
+    $('gNames').appendChild(n); return n;
+  }
+  function picNeed() {
+    var k = $('gPic').value;
+    return k === 'none' ? [] : k === 'one' ? ['תמונה'] : Array.prototype.map.call($('gNames').children, function (n) { return n.value.replace(/\|/g, ' ').replace(/\s+/g, ' ').trim(); }).filter(Boolean);
   }
   /** idea = a line of L.IDEAS, or true for an empty repeating task */
   function giveOpen(from, idea) {
     var to = from && from.params.to, can = !from && S.srv && S.srv.repeat && S.srv.repeat.list;
     repTap = tapId().slice(0, 18); $('gSend').disabled = false; $('gRepBox').hidden = !can; $('gRep').value = can && idea ? idea[1] || 'week' : 'once'; $('gWeek').value = '0'; $('gMonth').value = '1'; repShow();
     fixing = from ? from.tapId : ''; $('gErr').textContent = ''; $('gText').value = from ? from.params.text : (idea && idea[0]) || ''; $('gDue').value = 'today'; $('gDate').hidden = true;
+    var need = (from && from.params.need) || []; $('gPic').value = !need.length ? 'none' : need.length === 1 ? 'one' : 'many'; picShow(need.length > 1 ? need : ['', '']);
     var by = function () { $('gBy').textContent = S.me && S.me.name ? 'תירשם על שם ' + S.me.name.split(' ')[0] + ', לפי הכניסה לסידור בטלפון הזה.' : ''; };
     people(to); by(); $('giveBox').showModal(); $('gText').focus();
     if (!S.me) loadMe().then(function () { people(to); by(); if (!S.me) $('gErr').textContent = 'רשימת העובדים לא נטענה. לסגור ולנסות שוב.'; });
@@ -292,12 +327,13 @@
     e.preventDefault();
     if (!$('giveBox').open) return;                  // the second tap of a double tap
     var text = $('gText').value.replace(/\s+/g, ' ').trim(), to = $('gTo').value, rep = $('gRep').value, due = $('gDue').value, today = (S.me && S.me.today) || S.today;
-    var bad = text.length < 2 ? 'לכתוב מה המשימה.' : !to ? 'לבחור למי.' : rep === 'once' && due === 'date' && !$('gDate').value ? 'לבחור תאריך.' : '';
+    var bad = text.length < 2 ? 'לכתוב מה המשימה.' : !to ? 'לבחור למי.' : rep === 'once' && due === 'date' && !$('gDate').value ? 'לבחור תאריך.' : '', need = rep === 'once' ? picNeed() : [];
+    if (!bad && rep === 'once' && $('gPic').value === 'many') bad = need.length < 2 ? 'לכתוב מה יש בכל תמונה, לפחות שתיים.' : need.some(function (n, i) { return need.indexOf(n) !== i; }) ? 'שתי תמונות עם אותו שם. לכתוב שם אחר לכל אחת.' : '';
     if (bad) { $('gErr').textContent = bad; return; }
     if (rep !== 'once') return repSend(text, to, rep);
     if (fixing) drop(fixing);                         // the refused one leaves only when its corrected copy goes
     $('giveBox').close(); S.ui.open.tasks = true;
-    press('taskAdd', { text: text, to: to, due: due === 'today' ? today : due === 'tomorrow' ? L.add(today, 1) : due === 'date' ? $('gDate').value : '' });
+    press('taskAdd', plus({ text: text, to: to, due: due === 'today' ? today : due === 'tomorrow' ? L.add(today, 1) : due === 'date' ? $('gDate').value : '' }, need.length ? { need: need } : {}));
   }
   var REP_ERR = { BAD_TEXT: 'המשימה צריכה להיות בין 2 ל-120 תווים.', PRIVATE_TEXT: 'במשימה אין מקום לטלפון או למייל.', NOT_ALLOWED: 'רק מנהל קובע משימה קבועה.' };
   /** a repeating task is written by the management server. The press id holds the words too: the same form sent again is one task, a changed form is another. */
@@ -350,6 +386,7 @@
     else if (a === 'kingYes') { if (!S.kingBusy) kingdom(id); }
     else if (a === 'target') targetOpen();
     else if (a === 'mine') loadMe();
+    else if (a === 'pics') picsLoad(id);
     else if (a === 'clock') loadClock();
     else if (a === 'weeks') { S.weeksLoading = true; draw(); loadWeeks(6).then(function () { S.weeksLoading = false; draw(); }); }
     else if (a === 'drop') { drop(id); draw(); }
@@ -367,6 +404,8 @@
   L.LET.slice(0, 6).forEach(function (x, i) { opt($('gWeek'), i, 'ביום ' + x); });
   for (var md = 1; md <= 31; md++) opt($('gMonth'), md, md === 31 ? 'ביום האחרון של החודש' : 'ב-' + md + ' לחודש');
   $('gRep').addEventListener('change', function () { var to = $('gTo').value; repShow(); people(to); });
+  $('gPic').addEventListener('change', function () { picShow(); });
+  $('gMore').addEventListener('click', function () { picLine('').focus(); });
   $('gDue').addEventListener('change', function () { $('gDate').hidden = this.value !== 'date'; $('gDate').min = S.today; });
   $('refresh').addEventListener('click', function () { S.clock = null; Object.keys(S.weeks).forEach(function (k) { S.weeks[k].at = 0; }); loadAll(true); flush(); draw(); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
