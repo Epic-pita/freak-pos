@@ -722,7 +722,7 @@ function adminKey(){ const a = rawLS('fs_key').replace(/^"|"$/g, ''); return /^[
 function cleanSups(x){
   if (!Array.isArray(x)) return null;
   const out = [];
-  for (const e of x.slice(0, 40)){
+  for (const e of x){
     if (!e || typeof e !== 'object' || !/^[a-z0-9_]{1,20}$/.test(String(e.id || '')) || out.some(o => o.id === e.id)) continue;
     const href = typeof e.href === 'string' && /^[\w\-]{1,40}\.html$/.test(e.href) ? e.href : '';
     out.push({ id: String(e.id), he: txt(e.he, String(e.id), 60), href, names: Array.isArray(e.names) ? e.names.filter(n => typeof n === 'string').map(n => n.trim().slice(0, 60)).filter(Boolean) : [] });
@@ -898,7 +898,7 @@ function brainOf(b){
   const o = { as_of: txt(b.as_of, '', 40), src: txt(b.src, '', 80), label_he: txt(b.label_he, 'המוח מציע', 30),
     n: Number.isFinite(n) && n > 0 ? n : 0, total_ils: Number.isFinite(tot) && b.total_ils !== '' && b.total_ils !== null ? tot : null,
     by_price_n: Number.isFinite(bp) && bp > 0 ? bp : 0, missing: [], missing_n: Number.isFinite(miss) && miss > 0 ? miss : 0 };
-  for (const m of (Array.isArray(b.missing) ? b.missing.slice(0, 60) : [])){
+  for (const m of (Array.isArray(b.missing) ? b.missing : [])){
     if (!m || typeof m !== 'object') continue;
     const q = Math.floor(Number(m.q)); if (!Number.isFinite(q) || q <= 0) continue;
     const name = txt(m.name, '', 80); if (!name) continue;
@@ -941,18 +941,18 @@ function setSettings(raw){
     if (!f || !FACET_COLS.includes(String(f.id)) || o.facets.some(x => x.id === f.id)) continue;
     const vals = [], seen = new Set();
     for (const v of (Array.isArray(f.values) ? f.values : [])) if (v && ID_RE.test(String(v.id||'')) && !seen.has(String(v.id))){ seen.add(String(v.id)); vals.push({ id: String(v.id), he: txt(v.he, String(v.id), 80), n: Number(v.n) || 0, lo: Number.isFinite(Number(v.lo)) && v.lo !== null && v.lo !== '' ? Number(v.lo) : null, hi: Number.isFinite(Number(v.hi)) && v.hi !== null && v.hi !== '' ? Number(v.hi) : null }); }
-    o.facets.push({ id: String(f.id), he: txt(f.he, String(f.id), 60), multi: f.multi !== false, big: f.big === true, card: f.card !== false, groups: Array.isArray(f.groups) ? f.groups.filter(g => ID_RE.test(String(g||''))).map(String) : null, values: vals.slice(0, 2000) });
+    o.facets.push({ id: String(f.id), he: txt(f.he, String(f.id), 60), multi: f.multi !== false, big: f.big === true, card: f.card !== false, groups: Array.isArray(f.groups) ? f.groups.filter(g => ID_RE.test(String(g||''))).map(String) : null, values: vals });
   }
   S = o; GH = {}; FV = {}; FR = {};
   // or1.8 (L17): the brain's rows into BR. Every id, number and text is checked here — the page draws nothing it has not capped itself
   BR = new Map();
   const bb = s && typeof s === 'object' ? s.brain : null, byId = bb && typeof bb === 'object' ? bb.by_id : null;
-  if (S.brain && byId && typeof byId === 'object') for (const id of Object.keys(byId).slice(0, 2000)){
+  if (S.brain && byId && typeof byId === 'object') for (const id of Object.keys(byId)){
     if (!ID_RE.test(String(id))) continue;
     const r = byId[id]; if (!r || typeof r !== 'object') continue;
     const q = Math.floor(Number(r.q)); if (!Number.isFinite(q) || q <= 0 || q > MAX_QTY) continue;
     const alt = [];
-    for (const a of (Array.isArray(r.alt) ? r.alt.slice(0, 2) : [])){ const p = Number(a && a.p), nc = !!a && a.nc === true; if (!nc && (!Number.isFinite(p) || p <= 0)) continue; alt.push({ s: txt(a.s, '', 24), p: nc ? 0 : p, b: txt(a.b, '', 80), m: txt(a.m, '', 80), nc }); }
+    for (const a of (Array.isArray(r.alt) ? r.alt : [])){ const p = Number(a && a.p), nc = !!a && a.nc === true; if (!nc && (!Number.isFinite(p) || p <= 0)) continue; alt.push({ s: txt(a.s, '', 24), p: nc ? 0 : p, b: txt(a.b, '', 80), m: txt(a.m, '', 80), nc }); }
     BR.set(String(id), { q, why: txt(r.why, '', 70), fl: txt(r.fl, '', 120), bs: txt(r.bs, '', 24), by_price: r.by_price === true,
     ur: Number.isFinite(Number(r.ur)) && Number(r.ur) > 1 ? Math.round(Number(r.ur)) : 0,
     qu: Number.isFinite(Number(r.qu)) && Number(r.qu) > 0 ? Math.round(Number(r.qu)) : 0,
@@ -963,7 +963,7 @@ function setSettings(raw){
   const pb = bb && typeof bb === 'object' ? bb.pre : null;
   if (S.brain && pb && typeof pb === 'object' && pb.v === 1 && Array.isArray(pb.order) && pb.by_id && typeof pb.by_id === 'object'){
     const by = new Map(), order = [], price = v => (v !== null && v !== '' && Number.isFinite(Number(v)) && Number(v) > 0 && Number(v) < 1e5) ? Number(v) : null, day = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : '';
-    for (const id of pb.order.slice(0, 60)){
+    for (const id of pb.order){
       if (!ID_RE.test(String(id)) || by.has(String(id))) continue;
       const r = pb.by_id[id]; if (!r || typeof r !== 'object') continue;
       const q = Math.floor(Number(r.q)), lo = Math.floor(Number(r.lo)), hi = Math.floor(Number(r.hi));
@@ -978,10 +978,10 @@ function setSettings(raw){
   const op = bb && typeof bb === 'object' ? bb.op : null;
   if (S.brain && op && typeof op === 'object' && op.v === 1 && op.by_id && typeof op.by_id === 'object' && /^\d{4}-\d{2}-\d{2}$/.test(String(op.day || ''))){
     OP.day = String(op.day); OP.age = Number.isFinite(Number(op.age_days)) && Number(op.age_days) > 0 ? Math.min(365, Math.round(Number(op.age_days))) : 14; OP.on = true;
-    for (const id of Object.keys(op.by_id).slice(0, 2000)){
+    for (const id of Object.keys(op.by_id)){
       if (!ID_RE.test(String(id)) || !Array.isArray(op.by_id[id])) continue;
       const ls = [];
-      for (const l of op.by_id[id].slice(0, 3)){
+      for (const l of op.by_id[id]){
         if (!l || typeof l !== 'object') continue;
         const p = Number(l.p); if (!Number.isFinite(p) || !(p > 0)) continue;
         const k = ['list','invoice','old'].includes(l.k) ? l.k : ''; if (!k) continue;
@@ -992,12 +992,12 @@ function setSettings(raw){
       if (ls.length) OP.by.set(String(id), ls);
     }
     const sf = op.self && typeof op.self === 'object' ? op.self : {};
-    for (const id of Object.keys(sf).slice(0, 2000)){ const p = Number(sf[id] && sf[id].p); if (ID_RE.test(String(id)) && Number.isFinite(p) && p > 0) OP.self.set(String(id), { p, fe: !!sf[id].fe }); }
+    for (const id of Object.keys(sf)){ const p = Number(sf[id] && sf[id].p); if (ID_RE.test(String(id)) && Number.isFinite(p) && p > 0) OP.self.set(String(id), { p, fe: !!sf[id].fe }); }
   }
   // or1.15: the unit factors, for every row that has one - cheap (7 entries today) and independent of the brain
   UNITS = new Map();
   const ub = raw && typeof raw === 'object' ? raw.units_by_id : null;
-  if (ub && typeof ub === 'object') for (const id of Object.keys(ub).slice(0, 2000)){
+  if (ub && typeof ub === 'object') for (const id of Object.keys(ub)){
     if (!ID_RE.test(String(id))) continue;
     const u = Number(ub[id]);
     if (Number.isFinite(u) && u > 1 && u <= 1000) UNITS.set(String(id), Math.round(u));
@@ -1990,7 +1990,7 @@ function saveF(){ saveLS(LS.filters, Object.assign({ chip }, F)); }
 /** the filters this device last used; ids are checked against the catalog's settings when the catalog is set (validateF) */
 function loadF(){
   const s = loadLS(LS.filters, null); if (!s || typeof s !== 'object') return;
-  const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && ID_RE.test(x)).slice(0, 40) : [];
+  const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && ID_RE.test(x)) : [];
   const numStr = v => (v === '' || v == null || isNaN(Number(v)) || Number(v) < 0) ? '' : String(v).slice(0, 10);
   if (typeof s.chip === 'string' && ID_RE.test(s.chip)) chip = s.chip;
   const fac = {}; if (s.fac && typeof s.fac === 'object') for (const id of FACET_COLS){ const a = arr(s.fac[id]); if (a.length) fac[id] = a; }

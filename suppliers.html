@@ -244,7 +244,7 @@ function safeUrl(u){
 function cleanOS(x){
   if (!Array.isArray(x)) return null;
   const out = [];
-  for (const e of x.slice(0, 40)){
+  for (const e of x){
     if (!e || typeof e !== 'object' || !/^[a-z0-9_]{1,20}$/.test(String(e.id || '')) || out.some(o => o.id === e.id)) continue;
     const href = typeof e.href === 'string' && /^[\w\-]{1,40}\.html$/.test(e.href) ? e.href : '';
     out.push({ id: String(e.id), href, names: Array.isArray(e.names) ? e.names.filter(n => typeof n === 'string').map(n => n.trim().slice(0, 60)).filter(Boolean) : [] });
@@ -301,7 +301,7 @@ const HARD = /^(bad |missing uuid|unknown action|nothing to write|BAD_KEY)/;
 function notSaved(job, err){
   const f = loadLS(LS.failed, []);
   f.push({ key: job.body.key, what: pend[job.body.key] ? pend[job.body.key].label : job.body.answer, err: err || '?', body: job.body, at: Date.now() });
-  saveLS(LS.failed, f.slice(-40)); delete pend[job.body.key]; saveLS(LS.pend, pend); renderFailed(); render();
+  saveLS(LS.failed, f); delete pend[job.body.key]; saveLS(LS.pend, pend); renderFailed(); render();
 }
 async function afterOk(job, js){
   if (js.result === 'changed'){

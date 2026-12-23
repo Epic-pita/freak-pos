@@ -351,7 +351,7 @@ const textOk = t => t === '' || (t.length <= 300 && !/^=|[<>\u0000-\u001f]/.test
 function cleanOS(x){
   if (!Array.isArray(x)) return null;
   const out = [];
-  for (const e of x.slice(0, 40)){
+  for (const e of x){
     if (!e || typeof e !== 'object' || !/^[a-z0-9_]{1,20}$/.test(String(e.id || '')) || out.some(o => o.id === e.id)) continue;
     const href = typeof e.href === 'string' && /^[\w\-]{1,40}\.html$/.test(e.href) ? e.href : '';
     out.push({ id: String(e.id), href, names: Array.isArray(e.names) ? e.names.filter(n => typeof n === 'string').map(n => n.trim().slice(0, 60)).filter(Boolean) : [] });
@@ -442,7 +442,7 @@ function notSaved(job, err, noretry, plain){
   if (ERR_HE[raw]){ err = ERR_HE[raw]; noretry = true; }   // a refusal by the key's rules, or a task someone else answered first: retrying changes nothing
   const f = loadLS('fst_failed2_'+MODE, []);
   f.push({ key: job.body.key, uuid: job.uuid, what: whatOf(job), err: err || '?', noretry: !!noretry, body: job.body, at: Date.now() });
-  saveLS('fst_failed2_'+MODE, f.slice(-40)); delete pend[job.body.key]; renderFailed(); render();
+  saveLS('fst_failed2_'+MODE, f); delete pend[job.body.key]; renderFailed(); render();
   // a task someone else answered first and a cell that already holds something are said in one plain sentence, without the "not saved" prefix
   toast(plain || raw === 'ALREADY_ANSWERED' ? err : 'תשובה לא נשמרה: ' + (err || '?'), 'err', 6000);
   if (raw === 'ALREADY_ANSWERED' || plain) setTimeout(()=>load(true), 300);   // the list shows who-less "answered" state at once
