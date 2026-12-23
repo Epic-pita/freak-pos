@@ -3,42 +3,45 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1a20">
+<meta name="theme-color" content="#090d16">
 <meta name="robots" content="noindex">
 <link rel="icon" href="./icon-192.png">
-<title>FREAK — הזמנות לקוחות</title>
+<title>FREAK · הזמנות לקוחות</title>
 <style>
   :root{
-    --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450;
-    --teal:#3d7a94; --teal-hi:#5aa3c2; --green:#2E7D32; --green-hi:#43a047; --amber:#c77f14;
-    --red:#c0392b; --red-soft:#3a1512; --ink:#e8eef1; --dim:#8fa6b0; --mono:'Roboto Mono',ui-monospace,monospace;
+    /* the staff app's own colours, as in count.html. --teal = the light accent of links, --primary = a filled button */
+    --bg:#090d16; --surface:#151d30; --surface2:#23304c; --line:#23304c; --edge:#475569; --field:#0b0f19;
+    --primary:#4f46e5; --teal:#a5b4fc; --green:#047857; --amber:#f59e0b;
+    --red:#b91c1c; --red-soft:#3a1512; --ink:#f8fafc; --dim:#94a3b8; --mono:'Roboto Mono',ui-monospace,monospace;
   }
+  :root{color-scheme:dark}
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
   html,body{margin:0; background:var(--bg); color:var(--ink)}
   body{font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:16px; line-height:1.4; padding-bottom:60px}
-  button{font-family:inherit; font-size:15px; border:none; border-radius:10px; cursor:pointer; color:var(--ink); background:var(--surface2); padding:10px 12px}
+  button{font-family:inherit; font-size:15px; border:none; border-radius:10px; cursor:pointer; color:var(--ink); background:var(--surface2); padding:10px 12px; min-height:44px}
   button:disabled{opacity:.45; cursor:default}
-  button.primary{background:var(--teal); font-weight:700}
-  button.green{background:var(--green)}
-  button.red{background:var(--red)}
-  button.ghost{background:transparent; border:1px solid var(--line)}
-  input,select,textarea{font-family:inherit; font-size:16px; color:var(--ink); background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:10px; width:100%}
+  button.primary{background:var(--primary); color:#fff; font-weight:700}
+  button.green{background:var(--green); color:#fff}
+  button.red{background:var(--red); color:#fff}
+  button.ghost{background:transparent; border:1px solid var(--edge)}
+  input,select,textarea{font-family:inherit; font-size:16px; color:var(--ink); background:var(--field); border:1px solid var(--edge); border-radius:10px; padding:10px; width:100%; min-height:44px}
+  input[type=checkbox]{min-height:0}
   input:focus,select:focus,textarea:focus{outline:2px solid var(--teal)}
   label{display:block; font-size:13px; color:var(--dim); margin:12px 0 4px}
-  a{color:var(--teal-hi)}
+  a{color:var(--teal)}
   .hide{display:none !important}
   .wrap{max-width:640px; margin:0 auto; padding:0 12px}
   #top{position:sticky; top:0; z-index:50; background:var(--surface); border-bottom:1px solid var(--line)}
   #topline{display:flex; align-items:center; gap:10px; padding:9px 12px; max-width:640px; margin:0 auto}
-  #title{font-weight:700}
+  #title{font-weight:700; white-space:nowrap}
   #env{background:var(--amber); color:#000; font-size:12px; font-weight:700; border-radius:9px; padding:2px 8px}
   #me{margin-inline-start:auto; font-size:13px; color:var(--dim)}
-  #menuBtn{padding:6px 11px}
+  #menuBtn{padding:6px 11px; min-width:44px}
   #tabs{display:flex; gap:6px; overflow-x:auto; padding:8px 12px 10px; max-width:640px; margin:0 auto; scrollbar-width:none}
-  .tab{flex:none; background:var(--surface2); border:1px solid var(--line); border-radius:20px; padding:7px 12px; font-size:14px; white-space:nowrap}
-  .tab.on{background:var(--teal); border-color:var(--teal)}
+  .tab{flex:none; background:var(--surface2); border:1px solid var(--line); border-radius:22px; padding:7px 14px; font-size:14px; white-space:nowrap}
+  .tab.on{background:var(--primary); border-color:var(--primary); color:#fff}
   .tab .n{font-family:var(--mono); font-size:12px; margin-inline-start:4px}
-  .tab .n.red{color:#ffb4a8}
+  .tab .n.red{color:#ffb4a8} .tab.on .n.red{color:#fff; font-weight:700}
   .bigbtn{display:block; width:100%; font-size:18px; padding:14px; margin:12px 0}
   .tools{display:flex; gap:8px; margin:10px 0}
   .card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:11px 12px; margin:8px 0; cursor:pointer}
@@ -47,35 +50,53 @@
   .card .who{font-size:13px; color:var(--dim)}
   .card .why{font-size:14px; color:#ffb4a8; margin-top:4px}
   .card .why.ok{color:#9fe0a6}
+  .card a.web{display:inline-flex; align-items:center; min-height:44px; margin-bottom:-8px; font-size:14px}
   .chip{display:inline-block; background:var(--surface2); border:1px solid var(--line); border-radius:14px; padding:2px 9px; font-size:12px; white-space:nowrap}
   .chip.st-ORDERED{border-color:#5a4418; color:#ffd479} .chip.st-ARRIVED,.chip.st-TOLD{border-color:#2f6b3a; color:#9fe0a6}
   .chip.st-CANT{border-color:var(--red); color:#ffb4a8} .chip.free{border-color:#5a4418; color:#ffd479}
   .banner{border-radius:12px; padding:10px 12px; font-size:14px; margin:10px 0}
   .banner.red{background:var(--red-soft); color:#f0b4ac; border:1px solid var(--red)}
   .banner.amber{background:#3a2c10; color:#ffd479; border:1px solid #5a4418}
-  .banner.info{background:#10303a; color:#9fd8ea; border:1px solid #1f5a6a}
+  .banner.info{background:#1e1b4b; color:#c7d2fe; border:1px solid #4338ca}
   .banner.green{background:#12301a; color:#9fe0a6; border:1px solid #2f6b3a}
   .sheet{position:fixed; inset:0; z-index:80; background:var(--bg); overflow-y:auto}
   .sheet .head{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px; padding:10px 12px}
-  .sheet .head b{flex:1}
+  .sheet .head b{flex:1} .sheet .head button{min-width:44px}
   .kv{display:grid; grid-template-columns:auto 1fr; gap:4px 12px; font-size:15px; margin:10px 0}
   .kv span:nth-child(odd){color:var(--dim)}
   .actions{display:flex; flex-wrap:wrap; gap:8px; margin:12px 0}
-  .actions button{flex:1 1 45%}
+  .actions button{flex:1 1 45%} .actions button.next{flex-basis:100%; font-size:17px; font-weight:700; min-height:52px}
+  details.more{border:1px solid var(--line); border-radius:12px; margin:12px 0; padding:0 12px} details.more>summary{display:flex; align-items:center; min-height:44px; cursor:pointer; color:var(--teal); font-size:15px} details.more[open]{padding-bottom:12px}
+  details.more>summary::before{content:"+"; width:20px; font-size:19px} details.more[open]>summary::before{content:"\2212"}
+  .step{font-size:15px; margin:16px 0 2px; color:var(--dim)}
+  #picks{max-height:252px; overflow-y:auto}
   .log{font-size:13px; color:var(--dim); border-top:1px solid var(--line); margin-top:12px; padding-top:8px}
   .log div{margin:3px 0}
   .pick{background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:9px 10px; margin:5px 0; cursor:pointer; font-size:15px}
   .pick small{color:var(--dim); display:block; font-size:12px}
-  .chosen{background:#10303a; border:1px solid #1f5a6a; border-radius:12px; padding:10px 12px; margin:8px 0}
-  .row2{display:flex; gap:8px} .row2 > *{flex:1}
+  .chosen{background:#1e1b4b; border:1px solid #4338ca; border-radius:12px; padding:10px 12px; margin:8px 0}
   .stepper{display:flex; align-items:center; gap:8px} .stepper button{width:44px; font-size:20px; padding:6px} .stepper input{text-align:center; width:70px}
-  #reader{width:100%; max-width:480px; margin:8px auto; border-radius:12px; overflow:hidden}
-  #toast{position:fixed; bottom:16px; left:12px; right:12px; z-index:200; display:none; align-items:center; gap:10px; background:#24414d; border-radius:12px; padding:12px 14px; font-size:15px; box-shadow:0 6px 24px #0008}
+  #toast{position:fixed; bottom:16px; left:12px; right:12px; z-index:200; display:none; align-items:center; gap:10px; background:#1e293b; border:1px solid var(--edge); border-radius:12px; padding:12px 14px; font-size:15px; box-shadow:0 6px 24px #0008}
   #toast.warn{background:#5a2a20} #toast.ok{background:#1e4a28}
-  #busy{position:fixed; top:0; left:0; right:0; height:3px; background:var(--teal-hi); z-index:300; display:none; animation:pulse 1s infinite}
+  #busy{position:fixed; top:0; left:0; right:0; height:3px; background:var(--teal); z-index:300; display:none; animation:pulse 1s infinite}
   @keyframes pulse{0%{opacity:.3}50%{opacity:1}100%{opacity:.3}}
   .muted{color:var(--dim); font-size:13px}
+  .sel{flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; margin:-8px 0 -8px -4px; cursor:pointer} .sel input{width:24px; height:24px}
+  .golink{display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 16px; border-radius:10px; background:var(--green); color:#fff; font-weight:700; text-decoration:none}
   .empty{text-align:center; color:var(--dim); padding:30px 0}
+  /* the "?" help (SCR-26): the same look as on the other staff screens */
+  .help-q{flex:none; width:44px; min-width:44px; height:44px; min-height:44px; padding:0; border-radius:50%; border:1px solid #64748b; background:var(--surface); color:var(--ink); font-size:19px; font-weight:700}
+  #help{box-sizing:border-box; border:1px solid var(--line); border-radius:14px; background:var(--surface); color:var(--ink); padding:0; margin:auto; width:min(560px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); overflow:auto; overscroll-behavior:contain; font-size:17px; line-height:1.55}
+  #help::backdrop{background:#000b}
+  #help .help-in{padding:0 16px 18px}
+  #help .help-head{position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:10px; background:var(--surface); border-bottom:1px solid var(--line); padding:10px 0; margin-bottom:6px}
+  #help .help-head h2{flex:1; margin:0; font-size:19px}
+  #help .help-head button{background:transparent; border:1px solid #64748b; min-width:72px; font-size:16px}
+  #help a{color:var(--teal)} #help .help-links{display:flex; flex-wrap:wrap; gap:4px 18px} #help .help-links a{display:inline-flex; align-items:center; min-height:44px; font-weight:600}
+  #help section{border-top:1px solid var(--line); padding:10px 0 4px; outline:none}
+  #help h3{margin:0 0 4px; font-size:17px; color:#ffd479}
+  #help ol{margin:4px 0 6px; padding-inline-start:24px} #help li{margin:5px 0} #help p{margin:6px 0} #help .dim{color:#a8b5c8; font-size:15px}
+  @media print{.help-q,#help{display:none !important}}
 </style>
 </head>
 <body>
@@ -84,18 +105,22 @@
   <div id="topline">
     <span id="title">הזמנות לקוחות</span><span id="env" class="hide"></span>
     <span id="me"></span>
+    <button type="button" class="help-q" data-help="" aria-label="עזרה">?</button>
     <button id="menuBtn" type="button" aria-label="תפריט">☰</button>
   </div>
   <div id="tabs" class="hide"></div>
 </div>
 
-<!-- gate: the personal code -->
+<!-- gate: the one sign-in of the staff app; the box for a code is for practice on the TEST copy only -->
 <div id="gate" class="wrap hide">
   <h2>כניסה</h2>
-  <p>מקלידים את הקוד האישי שקיבלת מהמנהל, פעם אחת. הטלפון זוכר אותו.</p>
-  <label for="keyIn">קוד אישי</label>
-  <input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr">
-  <button id="keySave" class="primary bigbtn" type="button">כניסה</button>
+  <p id="gateText"></p>
+  <p><a id="gateApp" class="golink" href="https://epic-pita.github.io/freak-app/">ל-FREAK צוות</a> <button id="gateAgain" type="button" class="ghost">כבר נכנסתי, לנסות שוב</button></p>
+  <div id="gateCode" class="hide">
+    <label for="keyIn">קוד אישי לעותק הניסיון</label>
+    <input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr">
+    <button id="keySave" class="primary bigbtn" type="button">כניסה עם קוד</button>
+  </div>
   <div id="gateMsg" class="banner red hide"></div>
 </div>
 
@@ -103,46 +128,47 @@
 <div id="home" class="wrap hide">
   <button id="newBtn" class="primary bigbtn" type="button">➕ בקשה חדשה</button>
   <div class="tools">
-    <input id="q" placeholder="חיפוש: שם, מוצר, 4 ספרות אחרונות או טלפון מלא" autocomplete="off">
+    <input id="q" placeholder="שם פרטי, מוצר או טלפון" aria-label="חיפוש" autocomplete="off">
+    <button type="button" class="help-q" id="tabHelp" data-help="today" aria-label="עזרה על הרשימה הזאת">?</button>
   </div>
   <div id="listMsg"></div>
+  <div id="listAt" class="muted"></div>
   <div id="list"></div>
 </div>
 
 <!-- one request -->
 <div id="reqSheet" class="sheet hide">
-  <div class="head"><button id="reqBack" type="button">→</button><b id="reqTitle"></b></div>
+  <div class="head"><button id="reqBack" type="button" aria-label="חזרה">→</button><b id="reqTitle"></b><button type="button" class="help-q" data-help="req" aria-label="עזרה על הבקשה">?</button></div>
   <div class="wrap" id="reqBody"></div>
 </div>
 
 <!-- new request -->
 <div id="newSheet" class="sheet hide">
-  <div class="head"><button id="newBack" type="button">→</button><b>בקשה חדשה</b></div>
+  <div class="head"><button id="newBack" type="button" aria-label="חזרה">→</button><b>בקשה חדשה</b><button type="button" class="help-q" data-help="new" aria-label="עזרה על בקשה חדשה">?</button></div>
   <div class="wrap">
-    <label>המוצר</label>
+    <label for="itemQ">מה הלקוח רוצה</label>
     <div id="chosen" class="chosen hide"></div>
     <div id="pickArea">
-      <div class="row2">
-        <input id="itemQ" placeholder="שם המוצר או ברקוד" autocomplete="off">
-        <button id="scanBtn" type="button" style="flex:0 0 auto">📷 סריקה</button>
-      </div>
-      <div id="reader" class="hide"></div>
+      <input id="itemQ" maxlength="2000" placeholder="שם המוצר או ברקוד" autocomplete="off">
       <div id="picks"></div>
-      <div class="row2" style="margin-top:6px">
-        <button id="supSearchBtn" type="button" class="ghost hide">חיפוש בקטלוג הספקים</button>
-        <button id="freeBtn" type="button" class="ghost">לא נמצא — לכתוב ביד</button>
-      </div>
+      <button id="supSearchBtn" type="button" class="ghost hide" style="width:100%; margin-top:6px">חיפוש בקטלוג הספקים</button>
     </div>
-    <label for="qty">כמות</label>
-    <div class="stepper"><button type="button" id="qMinus">−</button><input id="qty" inputmode="numeric" value="1"><button type="button" id="qPlus">+</button></div>
+    <div id="webArea">
+      <label for="cWeb">קישור למוצר מהאינטרנט, אם הוא לא בכספית (לא חובה)</label>
+      <input id="cWeb" type="url" dir="ltr" autocomplete="off" placeholder="https://">
+    </div>
     <label for="cName">שם הלקוח</label>
-    <input id="cName" autocomplete="off">
+    <input id="cName" maxlength="60" autocomplete="off">
     <label for="cPhone">טלפון</label>
-    <input id="cPhone" type="tel" dir="ltr" autocomplete="off" placeholder="05X-XXXXXXX או +…">
-    <label><input id="preChk" type="checkbox" style="width:auto"> הזמנה מוקדמת (מוצר שעוד לא יצא)</label>
-    <input id="preDate" type="date" class="hide">
-    <label for="cNote">הערה (לא חובה)</label>
-    <input id="cNote" maxlength="200" autocomplete="off">
+    <input id="cPhone" type="tel" dir="ltr" autocomplete="off" placeholder="05X-XXXXXXX">
+    <details id="more" class="more"><summary>עוד פרטים (לא חובה)</summary>
+    <label for="qty">כמות</label>
+    <div class="stepper"><button type="button" id="qMinus" aria-label="פחות">−</button><input id="qty" inputmode="numeric" value="1"><button type="button" id="qPlus" aria-label="יותר">+</button></div>
+    <label style="display:flex; align-items:center; gap:10px; min-height:44px; font-size:15px"><input id="preChk" type="checkbox" style="width:24px; height:24px; flex:none"> הזמנה מוקדמת (מוצר שעוד לא יצא)</label>
+    <input id="preDate" type="date" class="hide" aria-label="מתי המוצר צפוי לצאת">
+    <label for="cNote">הערה</label>
+    <input id="cNote" maxlength="2000" autocomplete="off">
+    </details>
     <div id="newMsg"></div>
     <button id="saveNew" class="primary bigbtn" type="button">שמירה</button>
   </div>
@@ -150,30 +176,80 @@
 
 <!-- menu -->
 <div id="menuSheet" class="sheet hide">
-  <div class="head"><button id="menuBack" type="button">→</button><b>תפריט</b></div>
+  <div class="head"><button id="menuBack" type="button" aria-label="חזרה">→</button><b>תפריט</b><button type="button" class="help-q" data-help="menu" aria-label="עזרה על התפריט">?</button></div>
   <div class="wrap" id="menuBody"></div>
 </div>
 
+<!-- the "?" help: one part per function; data-help="<part>" opens it there -->
+<dialog id="help" aria-labelledby="helpTitle"><div class="help-in">
+  <div class="help-head"><h2 id="helpTitle">איך עובדים עם הזמנות הלקוחות</h2><button type="button" id="helpX">סגירה</button></div>
+  <div class="help-links"><a href="./requests-quickstart.html" target="_blank" rel="noopener">הדף הקצר</a><a href="./requests-guide.html" target="_blank" rel="noopener">המדריך המלא</a></div>
+  <section id="help-in" tabindex="-1"><h3>כניסה</h3>
+    <ol><li>נכנסים פעם אחת ל-FREAK צוות עם חשבון הגוגל. הרשימה נפתחת בלי קוד.</li>
+      <li>מופיע מסך "כניסה"? לוחצים "ל-FREAK צוות", נכנסים שם, חוזרים לכאן ולוחצים "כבר נכנסתי, לנסות שוב".</li></ol>
+    <p class="dim">מנחים רואים את הבקשות בלי הכפתורים שמעדכנים.</p></section>
+  <section id="help-today" tabindex="-1"><h3>לטפל היום</h3>
+    <ol><li>כאן נמצאות הבקשות שצריך לטפל בהן היום, לפי מה שצריך לעשות. בכל כרטיס כתוב למה.</li>
+      <li>לוחצים על הכרטיס, מטפלים ומסמנים מה נעשה.</li>
+      <li>אחרי הסימון הבקשה יורדת מכאן לבד.</li></ol></section>
+  <section id="help-new" tabindex="-1"><h3>בקשה חדשה</h3>
+    <ol><li>לוחצים "➕ בקשה חדשה".</li>
+      <li>כותבים מה הלקוח רוצה. המוצר מופיע ברשימה? לוחצים עליו. לא מופיע? ממשיכים והבקשה תישמר עם מה שכתבת.</li>
+      <li>אין אותו בכספית? אפשר להדביק קישור למוצר מהאינטרנט, כדי שכולם ידעו מה בדיוק להביא.</li>
+      <li>כותבים שם וטלפון. כמות, הערה או מוצר שעוד לא יצא? פותחים "עוד פרטים".</li>
+      <li>לוחצים "שמירה" ומחכים לשורה הירוקה עם מספר הבקשה.</li></ol>
+    <p class="dim">כתוב שאין תשובה? לוחצים שוב "שמירה" בלי לשנות כלום. הבקשה לא תירשם פעמיים.</p></section>
+  <section id="help-search" tabindex="-1"><h3>חיפוש</h3>
+    <ol><li>כותבים שם פרטי, מוצר או 4 ספרות אחרונות של הטלפון. החיפוש עובר על הבקשות הפתוחות ועל מה שנסגר ב-30 הימים האחרונים.</li>
+      <li>הבקשה ישנה יותר? מקלידים את הטלפון המלא.</li></ol></section>
+  <section id="help-req" tabindex="-1"><h3>הבקשה עצמה</h3>
+    <ol><li>בדקת אם אפשר להשיג? לוחצים "אפשר להביא" או "אי אפשר".</li>
+      <li>הזמנת מהספק? "הוזמן", עם שם הספק.</li>
+      <li>המוצר בחנות ושמור ללקוח? "הגיע ושמנו בצד".</li>
+      <li>דיברת עם הלקוח? "הודענו ללקוח". אם לא בא לאסוף ודיברת איתו שוב, לוחצים "הודענו שוב".</li>
+      <li>בסוף "נאסף". אם הלקוח ויתר והמוצר חזר למכירה, "חזר למדף".</li></ol>
+    <p>הכפתור הגדול הוא הצעד הבא. אחרי כל לחיצה נפתחים כמה שדות. נשמר רק אחרי "אישור".</p>
+    <p>ספק, הערה, קישור לכספית, קישור מהאינטרנט וביטול נמצאים תחת "עוד".</p>
+    <p>יש לבקשה קישור מהאינטרנט? לוחצים עליו ודף המוצר נפתח.</p>
+    <p class="dim">בקשה שנכתבה ביד? פותחים "עוד", לוחצים "לקשר לפריט בכספית" ובוחרים את הפריט, כדי שהמערכת תזהה שהוא הגיע.</p></section>
+  <section id="help-order" tabindex="-1"><h3>להזמנה</h3>
+    <ol><li>לפני שמזמינים מספק לוחצים כאן על השם שלו.</li>
+      <li>מסמנים את הבקשות שנכנסו להזמנה.</li>
+      <li>לוחצים למטה על סמן "הוזמן".</li></ol>
+    <p class="dim">בקשות שעוד אין להן ספק מופיעות תחת "בלי ספק". פותחים כל אחת, פותחים "עוד" ולוחצים "ספק".</p></section>
+  <section id="help-open" tabindex="-1"><h3>כל הפתוחות</h3>
+    <p>כל הבקשות שעוד לא נסגרו, מסודרות לפי הצעד הבא.</p></section>
+  <section id="help-closed" tabindex="-1"><h3>נסגרו</h3>
+    <p>מה שנאסף, בוטל או חזר למדף ב-30 הימים האחרונים. נסגרה בטעות? מנהלים פותחים אותה ולוחצים "לפתוח מחדש".</p></section>
+  <section id="help-triage" tabindex="-1"><h3>מיון (מנהלים)</h3>
+    <ol><li>כאן נמצאות בקשות ישנות מהגיליון הקודם. הלשונית מופיעה רק כשיש כאלה.</li>
+      <li>בכל אחת בוחרים "עדיין רלוונטי" או "כבר לא".</li></ol></section>
+  <section id="help-menu" tabindex="-1"><h3>תפריט ☰</h3>
+    <ol><li>"רענון" טוען מחדש את הרשימה ואת הפריטים.</li>
+      <li>מנהלים מסמנים כאן פעם אחת את טלפון החנות. רק בו מופיע הכפתור "וואטסאפ ללקוח".</li></ol></section>
+</div></dialog>
 <div id="toast"><span id="toastMsg"></span></div>
-<script src="./html5-qrcode.min.js" defer></script>
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 'r1.1';
+const BUILD = 'r1.6';
 // Backends: the Apps Script deployments of the special-orders sheet. ?api=test = TEST (invented data only),
 // ?api=local = the bench on this PC. Never a URL from the address bar.
-const LIVE_API = '';   // set at the LIVE release (after the operator's yes)
+const LIVE_API = 'https://script.google.com/macros/s/AKfycbx2RFLSfZSlH_FrR8xXWRiW4BvOO77lMWS5zXeDAvK1g_IXeW4VFMoNKrlm3wiYWFKC7w/exec';   // live since 23/12/2026
 const TEST_API = 'https://script.google.com/macros/s/AKfycbwdutmsWS9ig4pXuYd-_R5Ig03JhifRlEDT3dzFQtFqFvoVbKR2wOZ5Hs1W9WBxSxTl/exec';   // TEST deployment (19/10; invented data only)
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const MODE = (()=>{ const a = new URLSearchParams(location.search).get('api'); return a==='test' ? 'test' : a==='local' && LOCAL ? 'local' : 'live'; })();
 const API = MODE==='test' ? TEST_API : MODE==='local' ? location.origin + '/api' : LIVE_API;
 const TZ = 'Asia/Jerusalem';
+// The staff app FREAK צוות: its sign-in service per copy (public addresses, the same as tasks.html) and the page to sign in on
+const APP_API = MODE==='test' ? 'https://script.google.com/macros/s/AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw/exec' : MODE==='local' ? location.origin + '/app' : 'https://script.google.com/macros/s/AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA/exec';
+const APP_PAGE = MODE==='live' ? 'https://epic-pita.github.io/freak-app/' : 'https://epic-pita.github.io/freak-app/t1/';
 const LS = { key: 'g1_key', dev: 'g1_dev', tab: 'g1_tab' };   // no customer data and no catalog stored on the phone (the till's queue shares this storage)
 
 /* ================= STATE ================= */
 let KEY = '', BOOT = null, LIST = null, CAT = null, tab = 'today', query = '';
 let chosen = null, freeMode = false;
-const pending = new Map();  // uuid → body, writes not yet confirmed (in memory only)
+const pending = new Set();  // request ids (and 'new') with a write that has no answer yet: closing the page asks first (in memory only)
 
 /* ================= UTIL ================= */
 const $ = id => document.getElementById(id);
@@ -181,22 +257,78 @@ const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;')
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)}));
 const ddmm = iso => { const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('he-IL',{timeZone:TZ,day:'2-digit',month:'2-digit'}); };
 const daysAgo = iso => { const d=new Date(iso); return isNaN(d) ? '' : Math.max(0, Math.round((Date.now()-d.getTime())/86400000)); };
+const daysHe = n => n==='' ? '' : n===0 ? 'היום' : n===1 ? 'יום אחד' : n===2 ? 'יומיים' : n+' ימים';
 const norm = s => String(s||'').toLowerCase().replace(/["'׳״`.,:;!?()\[\]{}\/\\_\-]+/g,' ').replace(/\s+/g,' ').trim();
+/** A link that was pasted, also straight into the sheet: only http and https open. Anything else is shown as plain text. A Hebrew site name that was typed in Hebrew is shown so. */
+function webLink(s, words){
+  let u = null; try{ u = new URL(s); }catch(e){}
+  if(!u || !/^https?:$/.test(u.protocol)) return '<bdi style="overflow-wrap:anywhere">'+esc(s)+'</bdi>';
+  const typed = (/^https?:\/\/([א-תa-z0-9.-]+)(?=[:\/?#]|$)/i.exec(s)||[])[1], site = typed && /[א-ת]/.test(typed) ? typed : u.hostname;
+  return '<a class="web" href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">'+(words || '<bdi dir="ltr">'+esc(site.replace(/^www\./,''))+'</bdi>')+'</a>';
+}
+/** On a card: only a link that opens, on a line of its own. What is not a link is seen inside the request. */
+const cardLink = x => { const a = x.link ? webLink(x.link, 'קישור למוצר') : ''; return a.startsWith('<a') ? '<div>'+a+'</div>' : ''; };
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
 function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
 function toast(msg, cls='', ms=2800){ const t=$('toast'); $('toastMsg').textContent=msg; t.className=cls; t.style.display='flex'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', ms); }
 function busy(on){ $('busy').style.display = on ? 'block' : 'none'; }
 function fetchT(url, opts, ms){ const c=new AbortController(); const t=setTimeout(()=>c.abort(), ms); return fetch(url, {...opts, signal:c.signal}).finally(()=>clearTimeout(t)); }
-async function post(body, ms=60000){
-  if(!API) return { ok:false, code:'NO_API', error:'הדף עוד לא מחובר לשרת' };
+/* ---- who is here: ONE seam. Everything else on this page calls post() and never looks at a key or a pass. ----
+   The one sign-in is the staff app's: its session id sits in this browser (same site). For it the app's service gives a five-minute pass (audience
+   freak-requests), sent as `p`; the list's server checks it. A personal code kept on this phone (practice on the TEST copy) goes as `k` and wins while
+   it is accepted, as on the other pages. The session is read at every request, so a sign-in done in another tab counts at once and a form that is
+   half filled stays. The session id and the pass are never written, logged or put in an address. */
+const SID_RE = /^[A-Za-z0-9_-]{40,64}$/;
+const lsJson = k => { try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } };
+const appSid = () => { const s = lsJson('freak_app_session'); return typeof s === 'string' && SID_RE.test(s) ? s : ''; };
+const appName = () => { const m = lsJson('freak_app_me'); return m && typeof m.name === 'string' ? m.name.slice(0, 30) : ''; };
+const T_SIGNIN = 'להזמנות הלקוחות נכנסים פעם אחת ל-FREAK צוות עם חשבון הגוגל ואז חוזרים לכאן.';
+const NO_PASS = { signed_out: T_SIGNIN, not_active: 'המשתמש שלך ב-FREAK צוות לא פעיל. אם זו טעות, פונים למנהל.', not_allowed: 'הרשימה הזאת עוד לא פתוחה לך. פונים למנהל.' };
+const T_NONET = 'אין חיבור לשרת. לנסות שוב.';
+let PASS = '', PASS_EXP = 0, PASS_SID = '', passAsk = null;
+function getPass(fresh){
+  const sid = appSid();
+  if(!sid) return Promise.resolve({ ok:false, why:'signed_out' });
+  if(!fresh && PASS && PASS_SID === sid && PASS_EXP - Date.now() > 60000) return Promise.resolve({ ok:true, pass:PASS });
+  passAsk = passAsk || send(APP_API, { a:'pass', sid, aud:'freak-requests' }, 30000).then(j=>{
+    passAsk = null;
+    if(j && j.ok === true && typeof j.pass === 'string'){ PASS = j.pass; PASS_EXP = Number(j.exp) || 0; PASS_SID = sid; return { ok:true, pass:PASS }; }
+    return { ok:false, why: j && NO_PASS[j.code] ? j.code : 'retry' };
+  });
+  return passAsk;
+}
+/** One POST; the answer, or null when there is none. Google sometimes hands a POST over as a bare GET: the same request again, a few times. */
+async function send(url, body, ms){
   for(let i=0;;i++){
     let js;
-    try{
-      const r = await fetchT(API, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ k: KEY, build: BUILD, deviceId: devId(), ...body }) }, ms);
-      js = await r.json();
-    }catch(e){ return { ok:false, code:'NET', error:'אין חיבור לשרת — לנסות שוב' }; }
-    if(!(js && js.code === 'GET_NOT_POST') || i >= 3) return js;
+    try{ js = await (await fetchT(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) }, ms)).json(); }catch(e){ return null; }
+    if(!(js && (js.code === 'GET_NOT_POST' || js.error === 'GET_NOT_POST'))) return js;
+    if(i >= 3) return null;
+  }
+}
+/** The page's one door to the server. Always an object: {ok:true…} or {ok:false, code, error}. code NET = no answer (it may have been saved); GATE = has to sign in. */
+async function post(body, ms=60000){
+  const me = ME, r = await postOnce(body, ms);
+  if(r.code==='GATE' && body.action!=='boot' && me===ME){ if(whoNow() && whoNow()!==ME) start(); else gate(r.error); }     // start() asks for itself
+  return r;
+}
+async function postOnce(body, ms){
+  if(!API) return { ok:false, code:'NO_API', error:'הדף עוד לא מחובר לשרת' };
+  const ask = async who => (await send(API, { ...who, build:BUILD, deviceId:devId(), ...body }, ms)) || { ok:false, code:'NET', error:T_NONET };
+  if(KEY){
+    const js = await ask({ k:KEY });
+    if(js.code !== 'BAD_KEY') return js;
+    lsDel(LS.key); KEY = '';                                   // a code that is not accepted is forgotten: the app's sign-in decides
+    if(!appSid()) return { ok:false, code:'GATE', error:js.error };
+  }
+  for(let i=0;;i++){
+    const a = await getPass(i > 0);
+    if(!a.ok) return NO_PASS[a.why] ? { ok:false, code:'GATE', error:NO_PASS[a.why] } : { ok:false, code:'NET', error:'אין תשובה מ-FREAK צוות. לנסות שוב בעוד דקה.' };
+    const js = await ask({ p:a.pass, by:appName() });
+    if(js.code === 'NO_ROLE') return { ok:false, code:'GATE', error:NO_PASS.not_allowed };
+    if(js.code !== 'BAD_PASS' && js.code !== 'BAD_KEY' && js.code !== 'NO_KEY') return js;
+    if(i > 0) return { ok:false, code:'GATE', error:'הכניסה דרך FREAK צוות לא התקבלה. נכנסים שוב באפליקציה וחוזרים לכאן.' };   // one fresh pass, once
   }
 }
 function devId(){ let d = lsGet(LS.dev); if(!d || !/^[A-Za-z0-9\-]{16,64}$/.test(d)){ d = uuid(); lsSet(LS.dev, d); } return d; }
@@ -205,6 +337,18 @@ function show(id){ ['gate','home'].forEach(x=>$(x).classList.toggle('hide', x!==
 function sheet(id, on){ $(id).classList.toggle('hide', !on); if(on) $(id).scrollTop = 0; }
 
 /* ================= START ================= */
+/* What is on the screen belongs to ONE person: the one who was signed in when the page started. Signed out, or another person signed in on this
+   phone (in another tab): the list, the open request, the name and the role go, and the page starts again. A new request that is half typed stays. */
+let ME = '', GEN = 0;           // who that is (in memory only), and a number that makes an answer on its way to the last one worthless
+const whoNow = () => lsGet(LS.key) || appSid();
+function forget(){
+  GEN++; openSeq++; BOOT = LIST = CUR = passAsk = null; PASS = ''; PASS_EXP = 0;
+  pending.forEach(x=>{ if(x!=='new') pending.delete(x); });
+  ['reqSheet','menuSheet'].forEach(x=>sheet(x, false));
+  ['me','listAt','listMsg','list','tabs','reqTitle','reqBody','menuBody'].forEach(x=>{ $(x).textContent = ''; });
+  $('q').value = query = '';
+}
+function recheck(){ if(whoNow()===ME) return false; start(); return true; }
 function takeLinkKey(){
   const m = /[#&]k=([^&]+)/.exec(location.hash||'');
   if(m){
@@ -218,36 +362,63 @@ async function start(){
   takeLinkKey();
   if(MODE!=='live'){ $('env').textContent = MODE==='test' ? 'ניסיון' : 'מקומי'; $('env').classList.remove('hide'); }
   KEY = lsGet(LS.key) || '';
-  if(!KEY){ show('gate'); return; }
+  if(whoNow()!==ME) forget();
+  ME = whoNow(); const my = ++GEN;
+  if(!API) return gate('הדף הזה עוד לא מחובר לרשימה. עד שיחובר ממשיכים לרשום בגיליון "בקשת לקוחות".', true);
+  if(!KEY && !appSid()) return gate(T_SIGNIN);
   busy(true);
   const r = await post({ action:'boot' });
   busy(false);
+  if(my!==GEN) return;
+  if(whoNow()!==ME && (r.ok || whoNow())) return start();      // changed while it was on its way
   if(!r.ok){
-    if(r.code==='BAD_KEY' || r.code==='NO_KEY'){ lsDel(LS.key); KEY=''; show('gate'); gateMsg(r.error); return; }
+    if(r.code==='GATE') return gate(r.error);
     show('home'); $('listMsg').innerHTML = '<div class="banner red">'+esc(r.error||'שגיאה')+' <button type="button" onclick="start()">לנסות שוב</button></div>'; return;
   }
   BOOT = r;
   if(r.env==='TEST' && MODE==='live'){ $('env').textContent='ניסיון'; $('env').classList.remove('hide'); }   // a TEST backend always says so
-  $('me').textContent = r.me.name + (r.me.role==='manager' ? ' · מנהל/ת' : '') + (r.shopPhone ? ' · טלפון החנות' : '');
+  $('me').textContent = r.me.name + (r.me.role==='manager' ? ' · ניהול' : r.me.role==='viewer' ? ' · צפייה' : '') + (r.shopPhone ? ' · טלפון החנות' : '');
+  $('newBtn').classList.toggle('hide', !canWrite());
   $('supSearchBtn').classList.toggle('hide', !r.supplierSearch);
   tab = lsGet(LS.tab) || 'today';
   show('home');
   loadList();
   loadCatalog();
 }
+const canWrite = () => !BOOT || BOOT.me.role !== 'viewer';     // the server refuses a guide's write; the page only does not offer it
+function gate(text, off){ forget(); ME = whoNow(); show('gate'); $('gateText').textContent = text; $('gateApp').parentNode.classList.toggle('hide', !!off); $('gateApp').href = APP_PAGE; $('gateCode').classList.toggle('hide', MODE==='live'); gateMsg(''); }
+$('gateAgain').onclick = ()=>start();
+const goApp = r => r.code==='GATE' ? ' <a href="'+APP_PAGE+'" target="_blank" rel="noopener">ל-FREAK צוות</a>' : '';
 function gateMsg(t){ const g=$('gateMsg'); g.textContent=t||''; g.classList.toggle('hide', !t); }
-$('keySave').onclick = ()=>{ const k=$('keyIn').value.trim(); if(k.length<12) return gateMsg('הקוד קצר מדי'); lsSet(LS.key, k); $('keyIn').value=''; gateMsg(''); start(); };
+$('keySave').onclick = ()=>{ const k=$('keyIn').value.trim(); if(k.length<12) return gateMsg('הקוד קצר מדי.'); lsSet(LS.key, k); $('keyIn').value=''; gateMsg(''); start(); };
 
 /* ================= LIST ================= */
+let listAt = 0;
 async function loadList(){
+  if(!BOOT) return start();
+  const my = GEN;
   busy(true);
   const r = await post({ action:'list' });
   busy(false);
-  if(!r.ok){ $('listMsg').innerHTML='<div class="banner red">'+esc(r.error)+' <button type="button" onclick="loadList()">לנסות שוב</button></div>'; return; }
+  if(my!==GEN) return;                         // another person's page by now
+  if(!r.ok){
+    // a list that did not come is never shown as "nothing to do": the last one stays, with its hour, under the red line
+    $('listMsg').innerHTML='<div class="banner red">הרשימה לא התעדכנה. '+esc(r.error)+' <button type="button" onclick="loadList()">לנסות שוב</button></div>';
+    if(!LIST) $('list').innerHTML = '<div class="empty">הרשימה עוד לא נטענה</div>';
+    return;
+  }
   $('listMsg').innerHTML='';
-  LIST = r;
+  LIST = r; listAt = Date.now();
+  $('listAt').textContent = 'נכון ל-' + new Date(listAt).toLocaleString('he-IL', { timeZone:TZ, day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' });
   renderTabs(); renderList();
 }
+/** a page that was left open (the shop's computer, a phone in a pocket) reads the list again when somebody comes back to it */
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden || recheck() || !LIST || Date.now()-listAt < 120000) return;
+  if(document.querySelector('.sheet:not(.hide)') || document.querySelector('.osel:checked')) return;      // never under somebody's hands
+  loadList();
+});
+['pageshow','focus','storage'].forEach(e=>window.addEventListener(e, recheck));
 function renderTabs(){
   const rows = LIST ? LIST.rows : [];
   const open = rows.filter(x=>!isClosed(x.state) && !x.triage).length;
@@ -256,18 +427,20 @@ function renderTabs(){
   const t = [['today','לטפל היום', LIST ? LIST.todayCount : 0, true], ['order','להזמנה', waiting], ['open','כל הפתוחות', open], ['closed','נסגרו', closed]];
   if(BOOT && BOOT.me.role==='manager' && LIST && LIST.triageCount) t.push(['triage','מיון', LIST.triageCount, true]);
   if(!t.some(x=>x[0]===tab)) tab='today';
+  $('tabHelp').dataset.help = tab;
   $('tabs').innerHTML = t.map(x=>'<button type="button" class="tab'+(x[0]===tab?' on':'')+'" data-t="'+x[0]+'">'+x[1]+'<span class="n'+(x[3]&&x[2]?' red':'')+'">'+x[2]+'</span></button>').join('');
-  $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; lsSet(LS.tab, tab); renderTabs(); renderList(); });
+  $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; lsSet(LS.tab, tab); $('q').value = query = ''; renderTabs(); renderList(); });
 }
 const CLOSED = { PICKED:1, CANCELLED:1, SHELF:1, CANT_TOLD:1 };
 const isClosed = s => !!CLOSED[s];
 const isWaiting = x => (x.state==='CHECKING' || x.state==='CAN') && !x.triage;
-let orderSup = '';   // the supplier picked on the "להזמנה" tab
+let orderSup = null;   // the supplier picked on the "להזמנה" tab ('' = the requests with no supplier, null = all of them)
 function rowsForTab(){
   const rows = LIST ? LIST.rows : [];
+  if(query && tab!=='triage') return rows;      // a search looks at everything, not only at the open tab: the customer stands at the counter
   if(tab==='today') return rows.filter(x=>x.today);
   if(tab==='open') return rows.filter(x=>!isClosed(x.state) && !x.triage);
-  if(tab==='closed') return rows.filter(x=>isClosed(x.state));
+  if(tab==='closed') return rows.filter(x=>isClosed(x.state)).sort((a,b)=>a.since<b.since?1:-1);      // the last one closed first
   if(tab==='triage') return rows.filter(x=>x.triage);
   return rows;
 }
@@ -283,17 +456,38 @@ function card(x){
   const why = x.today ? '<div class="why">'+esc(x.today)+'</div>' : '';
   return '<div class="card" data-id="'+esc(x.id)+'"><div class="l1"><span class="item">'+esc(x.item)+(x.qty>1?' ×'+x.qty:'')+'</span>'
     +'<span class="chip st-'+esc(x.state)+'">'+esc(st)+'</span></div>'
-    +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · '+esc(x.id)+' · '+ddmm(x.created)+(x.supplier?' · '+esc(x.supplier):'')+(x.free?' · <span class="chip free">נכתב ביד</span>':'')+'</div>'+why
+    +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · '+esc(x.id)+' · '+ddmm(x.created)+(x.supplier?' · '+esc(x.supplier):'')+(x.free?' · <span class="chip free">נכתב ביד</span>':'')+(x.triage && tab!=='triage'?' · <span class="chip">מחכה למיון</span>':'')+'</div>'+cardLink(x)+why
     +(x.triage && tab==='triage' ? '<div class="actions"><button type="button" class="green" data-tri="keep">עדיין רלוונטי</button><button type="button" class="red" data-tri="cancel">כבר לא</button></div>' : '')
     +'</div>';
 }
+const T_NOTFOUND = 'לא נמצא. החיפוש הוא בבקשות הפתוחות ובמה שנסגר ב-30 הימים האחרונים. לבקשה ישנה יותר מקלידים את הטלפון המלא.';
+const isPhone = q => q.replace(/\D/g,'').length >= 7;
 function renderList(){
-  if(tab==='order') return renderOrder();
-  let rows = rowsForTab().filter(x=>matches(x, query));
   const box=$('list');
-  if(!rows.length){ box.innerHTML = '<div class="empty">'+(tab==='today' ? 'אין מה לטפל היום ✓' : 'אין בקשות כאן')+'</div>'; return; }
-  box.innerHTML = rows.map(card).join('');
+  if(isPhone(query)) return findPhone(query);
+  if(!LIST){ box.innerHTML = '<div class="empty">הרשימה עוד לא נטענה</div>'; return; }
+  if(tab==='order') return renderOrder();
+  const rows = rowsForTab().filter(x=>matches(x, query));
+  if(!rows.length){ box.innerHTML = '<div class="empty">'+(query ? T_NOTFOUND : tab==='today' ? 'אין מה לטפל היום ✓' : 'אין בקשות כאן')+'</div>'; return; }
+  if(!query && (tab==='today' || tab==='open')){
+    const groups = STEPS.map(s=>[s[0], rows.filter(x=>stepOf(x)===s)]).filter(g=>g[1].length);
+    return drawCards(box, rows, groups.map(g=>'<h3 class="step">'+g[0]+' · '+g[1].length+'</h3>'+g[1].map(card).join('')).join(''));
+  }
+  drawCards(box, rows);
+}
+/** The two working lists stand by what has to be done next, not by date. The first line that fits a request is its place. */
+const STEPS = [
+  ['כנראה הגיע, לבדוק על המדף', x=>/כנראה הגיע/.test(x.today||'')],
+  ['להודיע ללקוח', x=>x.state==='ARRIVED' || x.state==='CANT'],
+  ['מחכים שהלקוח יאסוף', x=>x.state==='TOLD'],
+  ['לבדוק ולהזמין', x=>x.state==='CHECKING' || x.state==='CAN'],
+  ['הוזמן, מחכים לספק', ()=>true]
+];
+const stepOf = x => STEPS.find(s=>s[1](x));
+function drawCards(box, rows, html){
+  box.innerHTML = html || rows.map(card).join('');
   box.querySelectorAll('.card').forEach(c=>c.onclick = e=>{
+    if(e.target.closest('a.web')) return;      // the link opens the product, not the card
     const tri = e.target.closest('[data-tri]');
     if(tri){ e.stopPropagation(); return triage(c.dataset.id, tri.dataset.tri); }
     openReq(c.dataset.id);
@@ -306,32 +500,33 @@ function renderOrder(){
   const groups = {};
   rows.forEach(x=>{ const k = x.supplier || ''; (groups[k] = groups[k] || []).push(x); });
   const names = Object.keys(groups).sort((a,b)=> (a===''?1:b===''?-1:groups[b].length-groups[a].length));
-  if(!names.length){ box.innerHTML = '<div class="empty">אין בקשות שמחכות להזמנה</div>'; return; }
-  if(orderSup && !groups[orderSup]) orderSup='';
-  let h = '<div class="muted">כשמזמינים מספק — בוחרים אותו כאן, ומסמנים את הבקשות שנכנסו להזמנה.</div><div class="actions" style="margin-top:6px">'
+  if(!names.length){ box.innerHTML = '<div class="empty">'+(query ? 'לא נמצא בבקשות שמחכות להזמנה' : 'אין בקשות שמחכות להזמנה')+'</div>'; return; }
+  if(orderSup!==null && !groups[orderSup]) orderSup=null;
+  let h = '<div class="muted">כשמזמינים מספק בוחרים אותו כאן ומסמנים את הבקשות שנכנסו להזמנה.</div><div class="actions" style="margin-top:6px">'
     + names.map(n=>'<button type="button" class="'+(n===orderSup?'primary':'ghost')+'" data-sup="'+esc(n)+'">'+esc(n||'בלי ספק')+' · '+groups[n].length+'</button>').join('') + '</div>';
-  const show = orderSup ? [orderSup] : names;
+  const show = orderSup!==null ? [orderSup] : names;
   show.forEach(n=>{
     h += '<h3 style="margin:14px 0 4px">'+esc(n||'בלי ספק')+'</h3>';
-    if(!n) h += '<div class="muted">פותחים בקשה ובוחרים לה ספק (כפתור "ספק"), או "לקשר לפריט בכספית".</div>';
-    h += groups[n].map(x=>'<div class="card" data-id="'+esc(x.id)+'"><div class="l1">'+(n?'<input type="checkbox" class="osel" data-id="'+esc(x.id)+'" style="width:22px;height:22px;flex:none">':'')
+    if(!n) h += '<div class="muted">פותחים בקשה ובוחרים לה ספק ("עוד" ואז "ספק").</div>';
+    h += groups[n].map(x=>'<div class="card" data-id="'+esc(x.id)+'"><div class="l1">'+(n && canWrite()?'<label class="sel"><input type="checkbox" class="osel" data-id="'+esc(x.id)+'" aria-label="נכנס להזמנה: '+esc(x.item)+'"></label>':'')
       +'<span class="item">'+esc(x.item)+(x.qty>1?' ×'+x.qty:'')+'</span><span class="chip st-'+esc(x.state)+'">'+esc(L().states[x.state]||x.state)+'</span></div>'
-      +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · '+esc(x.id)+' · מחכה '+daysAgo(x.created)+' ימים'+(x.free?' · <span class="chip free">נכתב ביד</span>':'')+'</div>'
+      +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · '+esc(x.id)+' · מחכה '+(daysAgo(x.created)===0 ? 'מהיום' : daysHe(daysAgo(x.created)))+(x.free?' · <span class="chip free">נכתב ביד</span>':'')+'</div>'+cardLink(x)
       +(x.today?'<div class="why">'+esc(x.today)+'</div>':'')+'</div>').join('');
     const listed = (BOOT.suppliers||[]).some(s=>s.name===n);
-    if(n && !listed) h += '<label>"'+esc(n)+'" לא ברשימת הספקים — בוחרים ספק מהרשימה</label><select class="osup" data-sup="'+esc(n)+'"><option value="">בוחרים…</option>'+(BOOT.suppliers||[]).map(s=>'<option>'+esc(s.name)+'</option>').join('')+'</select>';
-    if(n) h += '<label>תאריך צפוי (לא חובה)</label><input type="date" class="oexp" data-sup="'+esc(n)+'">'
+    if(n && !listed && canWrite()) h += '<label>"'+esc(n)+'" לא ברשימת הספקים. בוחרים ספק מהרשימה</label><select class="osup" data-sup="'+esc(n)+'"><option value="">בוחרים…</option>'+(BOOT.suppliers||[]).map(s=>'<option>'+esc(s.name)+'</option>').join('')+'</select>';
+    if(n && canWrite()) h += '<label>תאריך צפוי (לא חובה)</label><input type="date" aria-label="תאריך צפוי" class="oexp" data-sup="'+esc(n)+'">'
       + '<button type="button" class="primary bigbtn" data-order="'+esc(n)+'">סמן "הוזמן" מ-<bdi>'+esc(n)+'</bdi> (<span class="ocount" data-sup="'+esc(n)+'">0</span>)</button>';
   });
   box.innerHTML = h;
-  box.querySelectorAll('[data-sup]').forEach(b=>{ if(b.tagName==='BUTTON') b.onclick=()=>{ orderSup = orderSup===b.dataset.sup ? '' : b.dataset.sup; renderOrder(); }; });
+  box.querySelectorAll('[data-sup]').forEach(b=>{ if(b.tagName==='BUTTON') b.onclick=()=>{ orderSup = orderSup===b.dataset.sup ? null : b.dataset.sup; renderOrder(); }; });
   const recount = ()=> box.querySelectorAll('.ocount').forEach(c=>{
     const ids = groups[c.dataset.sup].map(x=>x.id); c.textContent = [...box.querySelectorAll('.osel:checked')].filter(i=>ids.includes(i.dataset.id)).length; });
-  box.querySelectorAll('.osel').forEach(i=>{ i.onclick = e=>e.stopPropagation(); i.onchange = recount; });
-  box.querySelectorAll('.card').forEach(c=>c.onclick = e=>{ if(e.target.classList.contains('osel')) return; openReq(c.dataset.id); });
-  box.querySelectorAll('[data-order]').forEach(b=>b.onclick = ()=>orderMany(b.dataset.order, groups[b.dataset.order]));
+  box.querySelectorAll('.osel').forEach(i=>{ i.onchange = recount; });
+  box.querySelectorAll('.card').forEach(c=>c.onclick = e=>{ if(e.target.closest('.sel, a.web')) return; openReq(c.dataset.id); });
+  box.querySelectorAll('[data-order]').forEach(b=>b.onclick = ()=>orderMany(b.dataset.order, groups[b.dataset.order], b));
 }
-async function orderMany(sup, rows){
+let orderTry = { what:'', uuid:'' };   // the same choice pressed again after a lost answer keeps its id: nothing is marked twice
+async function orderMany(sup, rows, btn){
   const box=$('list');
   const picked = rows.filter(x=>{ const i = box.querySelector('.osel[data-id="'+x.id+'"]'); return i && i.checked; });
   if(!picked.length) return toast('מסמנים קודם את הבקשות שנכנסו להזמנה','warn');
@@ -339,45 +534,56 @@ async function orderMany(sup, rows){
   const pickedSup = box.querySelector('.osup[data-sup="'+CSS.escape(sup)+'"]');
   const realSup = pickedSup ? pickedSup.value : sup;
   if(!realSup) return toast('בוחרים ספק מהרשימה','warn');
-  const body = { action:'orderMany', uuid:uuid(), supplier:realSup, expected:exp, items:picked.map(x=>({ id:x.id, seen:x.seen })), deviceAt:new Date().toISOString() };
+  const items = picked.map(x=>({ id:x.id, seen:x.seen })), what = JSON.stringify([realSup, exp, items]);
+  if(orderTry.what !== what) orderTry = { what, uuid:uuid() };
+  const body = { action:'orderMany', uuid:orderTry.uuid, supplier:realSup, expected:exp, items, deviceAt:new Date().toISOString() };
+  btn.disabled = true; pending.add('order');
   busy(true); let r = await post(body); if(r.code==='NET') r = await post(body); busy(false);
+  btn.disabled = false;
+  if(r.code==='NET' || r.code==='ERROR') return toast('אין תשובה מהשרת. לוחצים שוב על אותו כפתור (לא יסומן פעמיים).','warn',7000);
+  pending.delete('order');
   if(!r.ok) return toast(r.error,'warn',5000);
-  const changed = (r.results||[]).filter(x=>!x.ok).length;
-  toast('סומנו '+r.ordered+' כ"הוזמן" מ-'+realSup+(changed?' · '+changed+' השתנו בינתיים — לפתוח ולבדוק':''), changed?'warn':'ok', 5000);
+  const done = (r.results||[]).filter(x=>x.ok).length, changed = (r.results||[]).length - done;
+  toast('סומנו '+done+' כ"הוזמן" מ-'+realSup+(changed?' · '+changed+' השתנו בינתיים, לפתוח ולבדוק':''), changed?'warn':'ok', 5000);
   loadList();
 }
 let qTimer=null;
 $('q').oninput = ()=>{
   query = $('q').value.trim();
   clearTimeout(qTimer);
-  const d = query.replace(/[^\d+]/g,'');
-  if(d.replace('+','').length >= 7){ qTimer=setTimeout(()=>findPhone(query), 500); return; }
+  if(isPhone(query)){ qTimer=setTimeout(()=>findPhone(query), 500); return; }
   renderList();
 };
 async function findPhone(p){
   busy(true); const r = await post({ action:'find', phone:p }); busy(false);
-  if(!r.ok){ toast(r.error,'warn'); return; }
+  if(p !== query) return;                      // the box was changed meanwhile: an older answer is not drawn
   const box=$('list');
-  box.innerHTML = r.rows.length ? r.rows.map(card).join('') : '<div class="empty">אין בקשות לטלפון הזה</div>';
-  box.querySelectorAll('.card').forEach(c=>c.onclick=()=>openReq(c.dataset.id));
+  if(!r.ok) box.innerHTML = '<div class="empty">'+esc(r.error)+'</div>';
+  else if(!r.rows.length) box.innerHTML = '<div class="empty">אין בקשות לטלפון הזה</div>';
+  else drawCards(box, r.rows);
 }
 
 /* ================= ONE REQUEST ================= */
-let CUR = null;
+let CUR = null, openSeq = 0;
 async function openReq(id){
+  const my = ++openSeq; CUR = null;
   sheet('reqSheet', true); $('reqTitle').textContent = id; $('reqBody').innerHTML = '<div class="empty">טוען…</div>';
   busy(true); const r = await post({ action:'get', id }); busy(false);
-  if(!r.ok){ $('reqBody').innerHTML = '<div class="banner red">'+esc(r.error)+'</div>'; return; }
+  if(my !== openSeq) return;                   // another request was opened meanwhile (or this one was closed)
+  if(!r.ok){ $('reqBody').innerHTML = '<div class="banner red">'+esc(r.error)+' <button type="button" id="reqAgain">לנסות שוב</button></div>'; $('reqAgain').onclick = ()=>openReq(id); return; }
+  pending.delete(id);                          // what is written is on the screen now
   CUR = r.request; renderReq();
 }
 function renderReq(){
   const x = CUR, l = L();
-  const tel = x.phone ? '<a href="tel:'+esc(x.phone)+'" dir="ltr">'+esc(x.phone)+'</a>' : '<span class="muted">אין טלפון תקין</span>';
+  const tel = x.phone ? '<a href="tel:'+esc(x.phone)+'" dir="ltr">'+esc(x.phone)+'</a>' : x.phoneTyped ? '<bdi>'+esc(x.phoneTyped)+'</bdi> <span class="muted">(כמו שנכתב, לבדוק)</span>' : '<span class="muted">אין טלפון</span>';
   let h = '<div class="kv">'
     +'<span>מוצר</span><span><b>'+esc(x.item)+'</b>'+(x.qty>1?' ×'+x.qty:'')+(x.code?' <span class="muted">('+esc(x.code)+')</span>':'')+(x.free?' <span class="chip free">נכתב ביד</span>':'')+'</span>'
+    +(x.asked?'<span>הלקוח ביקש</span><span>'+esc(x.asked)+'</span>':'')
+    +(x.link?'<span>קישור למוצר</span><span>'+webLink(x.link)+'</span>':'')
     +'<span>לקוח</span><span>'+esc(x.name)+'</span>'
     +'<span>טלפון</span><span>'+tel+'</span>'
-    +'<span>מצב</span><span><span class="chip st-'+esc(x.state)+'">'+esc(l.states[x.state]||x.state)+'</span> מאז '+ddmm(x.since)+' ('+daysAgo(x.since)+' ימים)</span>'
+    +'<span>מצב</span><span><span class="chip st-'+esc(x.state)+'">'+esc(l.states[x.state]||x.state)+'</span> מאז '+ddmm(x.since)+' ('+daysHe(daysAgo(x.since))+')</span>'
     +(x.supplier?'<span>ספק</span><span>'+esc(x.supplier)+'</span>':'')
     +(x.expected?'<span>צפוי</span><span>'+esc(x.expected)+'</span>':'')
     +(x.preorder?'<span>הזמנה מוקדמת</span><span>'+esc(x.preorder)+'</span>':'')
@@ -385,98 +591,133 @@ function renderReq(){
     +'<span>נוצר</span><span>'+ddmm(x.created)+' · '+esc(x.createdBy||'')+' · '+esc(x.source)+'</span>'
     +'</div>';
   if(x.today) h += '<div class="banner amber">'+esc(x.today)+'</div>';
-  if(x.samePhoneOpen && x.samePhoneOpen.length) h += '<div class="banner info">ללקוח הזה עוד '+x.samePhoneOpen.length+' בקשות פתוחות: '+x.samePhoneOpen.map(esc).join(', ')+'</div>';
+  if(x.samePhoneOpen && x.samePhoneOpen.length) h += '<div class="banner info">'+(x.samePhoneOpen.length===1 ? 'ללקוח הזה יש עוד בקשה פתוחה' : 'ללקוח הזה יש עוד '+x.samePhoneOpen.length+' בקשות פתוחות')+': '+x.samePhoneOpen.map(i=>'<bdi style="white-space:nowrap">'+esc(i)+'</bdi>').join(' · ')+'</div>';
   if(x.triage && BOOT && BOOT.me.role==='manager') h += '<div class="banner info">בקשה ישנה שמחכה למיון. <button type="button" class="green" data-tri2="keep">עדיין רלוונטי</button> <button type="button" class="red" data-tri2="cancel">כבר לא</button></div>';
-  const wa = BOOT && BOOT.shopPhone && BOOT.waEnabled && (x.state==='ARRIVED' || x.state==='TOLD');
+  const wa = BOOT && canWrite() && BOOT.shopPhone && BOOT.waEnabled && (x.state==='ARRIVED' || x.state==='TOLD');
+  const may = x.actions||[], main = (NEXT[x.state]||may).filter(a=>may.includes(a)), rest = may.filter(a=>!main.includes(a));
+  const btn = (a,cls) => '<button type="button" data-a="'+a+'" class="'+cls+'">'+esc(actName(a))+'</button>';
   h += '<div class="actions">';
-  if(wa) h += '<button type="button" class="green" id="waBtn">💬 וואטסאפ ללקוח</button>';
-  (x.actions||[]).filter(a=>a!=='LINK' || !x.code).forEach(a=>{ h += '<button type="button" data-a="'+a+'"'+(a==='CANCEL'?' class="ghost"':a==='ARRIVED'||a==='PICKED'?' class="green"':'')+'>'+esc(l.actions[a]||a)+'</button>'; });
-  h += '</div><div id="actForm"></div>';
+  const waHtml = first => wa && first===(x.state==='ARRIVED') ? '<button type="button" class="green'+(first?' next':'')+'" id="waBtn">💬 וואטסאפ ללקוח</button>' : '';   // told already: picking up comes first
+  h += waHtml(true) + main.map((a,i)=>btn(a, i===0 && NEXT[x.state] ? 'primary next' : '')).join('') + waHtml(false) + '</div>';
+  if(rest.length) h += '<details class="more"><summary>עוד</summary><div class="actions">' + rest.map(a=>btn(a, a==='CANCEL' ? 'ghost' : '')).join('') + '</div></details>';
+  h += '<div id="actForm"></div>';
   h += '<div class="log"><b>מה קרה</b>'+(x.log||[]).map(e=>'<div>'+ddmm(e.at)+' · '+esc(l.actions[e.action]||({CREATE:'נוצרה',MIGRATE:'הועתקה מהגיליון הישן'})[e.action]||e.action)
         +(e.supplier?' · '+esc(e.supplier):'')+(e.method?' · '+esc(l.toldMethods[e.method]||e.method):'')
-        +(e.reason?' · '+esc(l.cantReasons[e.reason]||l.cancelReasons[e.reason]||e.reason):'')+(e.note?' · '+esc(e.note):'')+' · '+esc(e.by||'')+'</div>').join('')+'</div>';
+        +(e.reason?' · '+esc(l.cantReasons[e.reason]||l.cancelReasons[e.reason]||e.reason):'')+(e.link?' · '+webLink(e.link):'')+(e.note?' · '+esc(e.note):'')+' · '+esc(e.by||'')+'</div>').join('')+'</div>';
   $('reqBody').innerHTML = h;
   $('reqBody').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>actForm(b.dataset.a));
   $('reqBody').querySelectorAll('[data-tri2]').forEach(b=>b.onclick=()=>triage(CUR.id, b.dataset.tri2, true));
   if(wa) $('waBtn').onclick = openWa;
 }
+/** What usually comes next from each state: the first is the wide button, the others stand beside it, all the rest is under "עוד". */
+const NEXT = { CHECKING:['ORDERED','CAN','CANT','ARRIVED'], CAN:['ORDERED','CANT','ARRIVED'], ORDERED:['ARRIVED','ORDERED','CANT'], CANT:['TOLD'], ARRIVED:['TOLD','PICKED','SHELF'], TOLD:['PICKED','TOLD','SHELF'] };
+/** the button's words; four of them depend on the request: told already, ordered already (another date), linked already (a wrong link can be put right) */
+function actName(a){ return a==='TOLD' && CUR.state==='TOLD' ? 'הודענו שוב' : a==='ORDERED' && CUR.state==='ORDERED' ? 'לעדכן את ההזמנה' : a==='LINK' && CUR.code ? 'להחליף פריט בכספית' : a==='WEBLINK' && CUR.link ? 'להחליף קישור מהאינטרנט' : (L().actions[a]||a); }
 function opts(obj){ return Object.keys(obj).map(k=>'<option value="'+k+'">'+esc(obj[k])+'</option>').join(''); }
 let actUuid = null;
 function actForm(a){
   actUuid = uuid();
   const l=L(), f=$('actForm');
-  let h='<div class="chosen"><b>'+esc(l.actions[a]||a)+'</b>';
-  if(a==='CANT') h+='<label>למה</label><select id="fReason"><option value="">בוחרים…</option>'+opts(l.cantReasons)+'</select>';
-  if(a==='CANCEL') h+='<label>למה</label><select id="fReason"><option value="">בוחרים…</option>'+opts(l.cancelReasons)+'</select>';
+  let h='<div class="chosen"><b>'+esc(actName(a))+'</b>';
+  if(a==='CANT') h+='<label for="fReason">למה</label><select id="fReason"><option value="">בוחרים…</option>'+opts(l.cantReasons)+'</select>';
+  if(a==='CANCEL') h+='<label for="fReason">למה</label><select id="fReason"><option value="">בוחרים…</option>'+opts(l.cancelReasons)+'</select>';
   if(a==='ORDERED'){
     const sup = (BOOT.suppliers||[]).map(s=>'<option'+(s.name===CUR.supplier?' selected':'')+'>'+esc(s.name)+'</option>').join('');
-    h+='<label>מאיזה ספק</label><select id="fSup"><option value="">בוחרים…</option>'+sup+'</select>';
-    h+='<label>תאריך צפוי (לא חובה; בהזמנה מוקדמת כדאי)</label><input id="fExp" type="date"'+(CUR.preorder?' value="'+esc(CUR.preorder)+'"':'')+'>';
+    h+='<label for="fSup">מאיזה ספק</label><select id="fSup"><option value="">בוחרים…</option>'+sup+'</select>';
+    h+='<label for="fExp">תאריך צפוי (לא חובה, בהזמנה מוקדמת כדאי)</label><input id="fExp" type="date"'+(CUR.expected?' value="'+esc(CUR.expected)+'"':'')+'>';
   }
   if(a==='SUPPLIER'){
     const sup = (BOOT.suppliers||[]).map(s=>'<option'+(s.name===CUR.supplier?' selected':'')+'>'+esc(s.name)+'</option>').join('');
-    h+='<label>הספק שממנו מביאים</label><select id="fSup"><option value="">בוחרים…</option>'+sup+'</select>';
+    h+='<label for="fSup">הספק שממנו מביאים</label><select id="fSup"><option value="">בוחרים…</option>'+sup+'</select>';
   }
-  if(a==='LINK') h+='<label>הפריט בכספית</label><input id="fLinkQ" placeholder="שם או ברקוד" autocomplete="off"><div id="fLinkPicks"></div><input type="hidden" id="fCode">';
-  if(a==='TOLD') h+='<label>איך הודענו</label><select id="fMethod"><option value="">בוחרים…</option>'+opts(l.toldMethods)+'</select>';
-  h+='<label>הערה'+(a==='NOTE'?'':' (לא חובה)')+'</label><input id="fNote" maxlength="200">';
+  if(a==='LINK') h+='<label for="fLinkQ">הפריט בכספית</label><input id="fLinkQ" placeholder="שם או ברקוד" autocomplete="off"><div id="fLinkPicks"></div><input type="hidden" id="fCode">';
+  if(a==='WEBLINK') h+='<label for="fWeb">הכתובת של דף המוצר</label><input id="fWeb" type="url" dir="ltr" autocomplete="off" placeholder="https://">';
+  if(a==='TOLD') h+='<label for="fMethod">איך הודענו</label><select id="fMethod"><option value="">בוחרים…</option>'+opts(l.toldMethods)+'</select>';
+  h+='<label for="fNote">הערה'+(a==='NOTE'?'':' (לא חובה)')+'</label><input id="fNote" maxlength="2000" autocomplete="off"><div id="fMsg"></div>';
   h+='<div class="actions"><button type="button" class="primary" id="fGo">אישור</button><button type="button" class="ghost" id="fNo">ביטול</button></div></div>';
   f.innerHTML=h;
   f.querySelectorAll('select,input').forEach(el=>el.addEventListener('input', ()=>{ actUuid = uuid(); }));
   $('fNo').onclick=()=>f.innerHTML='';
   if(a==='LINK'){
-    if(!CAT) loadCatalog();
+    if(!CAT) loadCatalog().then(()=>{ if($('fLinkQ') && !$('fCode').value) $('fLinkQ').oninput(); });
     $('fLinkQ').value = CUR.item || '';
     const draw = ()=>{
-      const hits = searchCat($('fLinkQ').value.trim()).slice(0,12);
-      $('fLinkPicks').innerHTML = hits.map((x,i)=>'<div class="pick" data-i="'+i+'">'+esc(x[2])+'<small>'+esc(x[0])+(x[1]?' · '+esc(x[1]):'')+'</small></div>').join('') || '<div class="muted">לא נמצא</div>';
+      const all = searchCat($('fLinkQ').value.trim()), hits = all.slice(0,12);
+      $('fLinkPicks').innerHTML = hits.map((x,i)=>'<div class="pick" data-i="'+i+'">'+esc(x[2])+'<small>'+esc(x[0])+(x[1]?' · '+esc(x[1]):'')+'</small></div>').join('') + (all.length > 12 ? T_MORE(12) : '') || '<div class="muted">'+(CAT ? 'לא נמצא' : T_CAT())+'</div>';
       $('fLinkPicks').querySelectorAll('.pick').forEach(p=>p.onclick=()=>{ const x=hits[+p.dataset.i]; $('fCode').value=x[0]; actUuid = uuid(); $('fLinkPicks').innerHTML='<div class="chosen">'+esc(x[2])+' <span class="muted">('+esc(x[0])+')</span></div>'; });
     };
-    $('fLinkQ').oninput = draw; draw();
+    $('fLinkQ').oninput = ()=>{ $('fCode').value=''; draw(); }; draw();
   }
   $('fGo').onclick=()=>doAct(a);
   if(a==='TOLD' && sessionStorage.getItem('g1_wa_'+CUR.id)) $('fMethod').value='WHATSAPP';
   f.scrollIntoView({behavior:'smooth', block:'center'});
 }
-async function doAct(a, body0){
-  const v = id => ($(id)||{}).value || '';
-  const body = body0 || { action:'act', step:a, uuid:actUuid || uuid(), id:CUR.id, seen:CUR.seen, reason:v('fReason'), supplier:v('fSup'), expected:v('fExp'), method:v('fMethod'), code:v('fCode'), note:v('fNote'), deviceAt:new Date().toISOString() };
-  pending.set(body.uuid, body);
-  $('fGo') && ($('fGo').disabled = true);
+async function doAct(a){
+  const v = id => ($(id)||{}).value || '', id = CUR.id;
+  const body = { action:'act', step:a, uuid:actUuid, id, seen:CUR.seen, reason:v('fReason'), supplier:v('fSup'), expected:v('fExp'), method:v('fMethod'), code:v('fCode'), link:v('fWeb'), note:v('fNote'), deviceAt:new Date().toISOString() };
+  const here = () => CUR && CUR.id===id;         // the person may have gone back, or on to another request, while this was on its way
+  const say = t => { const m = here() && $('fMsg'); if(m) m.innerHTML = '<div class="banner red">'+esc(t)+'</div>'; else toast(id+': '+t,'warn',7000); };
+  pending.add(id);
+  $('fGo').disabled = true;
   busy(true); const r = await post(body); busy(false);
+  if($('fGo') && here()) $('fGo').disabled = false;
   if(r.ok){
-    pending.delete(body.uuid);
-    toast(/^(NOTE|SUPPLIER|LINK)$/.test(a) ? 'נשמר' : 'נשמר: '+(L().states[r.state]||''),'ok');
-    sessionStorage.removeItem('g1_wa_'+CUR.id);
-    await openReq(CUR.id); loadList(); return;
+    pending.delete(id);
+    toast(/^(NOTE|SUPPLIER|LINK|WEBLINK)$/.test(a) ? 'נשמר' : 'נשמר: '+(L().states[r.state]||''),'ok');
+    if(a==='TOLD') sessionStorage.removeItem('g1_wa_'+id);
+    loadList(); if(here()) await openReq(id);
+    return;
   }
-  $('fGo') && ($('fGo').disabled = false);
-  if(r.code==='NET'){ toast('לא נשמר — אין חיבור. לוחצים שוב "אישור" (אותה פעולה, לא תירשם פעמיים)','warn',6000); return; }
-  pending.delete(body.uuid);
-  if(r.code==='CHANGED'){ toast('מישהו עדכן את הבקשה בינתיים — הנה המצב החדש','warn',5000); await openReq(CUR.id); return; }
-  toast(r.error||'שגיאה','warn',5000);
+  if(r.code==='NET' || r.code==='ERROR') return say('אין תשובה מהשרת, אולי זה לא נשמר. לוחצים שוב "אישור" (לא יירשם פעמיים).');
+  pending.delete(id);
+  if(r.code!=='CHANGED') return say(r.error||'שגיאה');
+  loadList(); if(!here()) return toast(id+': מישהו עדכן את הבקשה בינתיים, לפתוח ולבדוק','warn',6000);
+  await openReq(id);                             // the new state; what was typed is put back, to be pressed again or left
+  if(here() && a!=='LINK' && (CUR.actions||[]).includes(a)){
+    actForm(a);
+    [['fReason','reason'],['fSup','supplier'],['fExp','expected'],['fMethod','method'],['fWeb','link'],['fNote','note']].forEach(x=>{ if($(x[0])) $(x[0]).value = body[x[1]]; });
+    say('מישהו עדכן את הבקשה בינתיים. למעלה רואים את המצב החדש. עדיין צריך? לוחצים "אישור".');
+  } else toast('מישהו עדכן את הבקשה בינתיים. זה המצב החדש.','warn',5000);
 }
 async function openWa(){
-  busy(true); const r = await post({ action:'waLink', id:CUR.id }); busy(false);
-  if(!r.ok) return toast(r.error,'warn');
-  sessionStorage.setItem('g1_wa_'+CUR.id, '1');
-  window.open(r.url, '_blank');
-  toast('אחרי ששלחת — לוחצים "הודענו ללקוח"', '', 5000);
+  const id = CUR.id;
+  $('waBtn').disabled = true;
+  busy(true); const r = await post({ action:'waLink', id }); busy(false);
+  if($('waBtn')) $('waBtn').disabled = false;
+  if(!r.ok) return toast(r.error,'warn',5000);
+  sessionStorage.setItem('g1_wa_'+id, '1');
+  // a phone may refuse a window that opens after a wait: then the button turns into a plain link
+  if(!window.open(r.url, '_blank') && CUR && CUR.id===id && $('waBtn')) $('waBtn').outerHTML = '<a class="golink" id="waBtn" style="flex:1 1 100%" target="_blank" rel="noopener" href="'+esc(r.url)+'">לפתוח את הוואטסאפ</a>';
+  if(CUR && CUR.id===id) toast('אחרי ששלחת, לוחצים "'+actName('TOLD')+'"', '', 6000);
 }
+const triTry = {}; let triBusy = false;   // request + decision → its id, kept until there is an answer
 async function triage(id, decision, fromSheet){
-  busy(true); const r = await post({ action:'triage', uuid:uuid(), id, decision, deviceAt:new Date().toISOString() }); busy(false);
-  if(!r.ok) return toast(r.error,'warn');
-  toast(decision==='keep' ? 'נשאר פתוח' : 'בוטל', 'ok');
-  if(fromSheet) await openReq(id);
+  const k = id+decision;
+  if(triBusy) return;
+  triBusy = true; triTry[k] = triTry[k] || uuid();
+  busy(true); const r = await post({ action:'triage', uuid:triTry[k], id, decision, deviceAt:new Date().toISOString() }); busy(false);
+  triBusy = false;
+  if(r.code==='NET' || r.code==='ERROR') return toast('אין תשובה מהשרת. לוחצים שוב (לא יירשם פעמיים).','warn',6000);
+  delete triTry[k];
+  if(r.ok) toast(decision==='keep' ? 'נשאר פתוח' : 'בוטל', 'ok'); else toast(r.error,'warn',5000);
+  if(fromSheet && CUR && CUR.id===id) await openReq(id);
   loadList();
 }
-$('reqBack').onclick = ()=>{ sheet('reqSheet', false); CUR=null; };
+$('reqBack').onclick = ()=>{ openSeq++; sheet('reqSheet', false); CUR=null; };
 
 /* ================= CATALOG + NEW REQUEST ================= */
 let catLoading = null;
+/** why an item is not found when the list of items is not here: never "not found", or people write by hand what is in the till */
+const T_CAT = () => catLoading ? 'רשימת הפריטים עוד נטענת. רגע.' : 'רשימת הפריטים לא נטענה. סוגרים את המסך הזה ופותחים אותו שוב.';
+const T_MORE = n => '<div class="muted">מוצגים '+n+' הראשונים. לא כאן? כותבים עוד מילה מהשם.</div>';
 async function loadCatalog(){
   if(CAT) return CAT;
-  catLoading = catLoading || post({ action:'catalog' }).then(r=>{ if(r.ok && r.catalog) CAT = r.catalog; catLoading = null; return CAT; });
+  catLoading = catLoading || post({ action:'catalog' }).then(r=>{
+    if(r.ok && r.catalog && r.catalog.items.length) CAT = r.catalog;
+    catLoading = null;
+    if(!chosen && $('itemQ').value.trim()) $('itemQ').oninput();      // whoever was already typing gets the answer now
+    return CAT;
+  });
   return catLoading;
 }
 function searchCat(q){
@@ -490,10 +731,11 @@ function searchCat(q){
   return out;
 }
 function renderPicks(list, kind){
-  $('picks').innerHTML = list.length ? list.map((x,i)=> kind==='sup'
+  if(kind!=='sup' && !CAT){ $('picks').innerHTML = $('itemQ').value.trim() ? '<div class="muted">'+T_CAT()+'</div>' : ''; return; }
+  $('picks').innerHTML = list.length ? '<div class="muted">המוצר כאן? לוחצים עליו. לא כאן? ממשיכים לשם הלקוח.</div>' + list.map((x,i)=> kind==='sup'
       ? '<div class="pick" data-i="'+i+'">'+esc(x[2])+'<small>'+esc(x[0])+(x[1]?' · '+esc(x[1]):'')+'</small></div>'
-      : '<div class="pick" data-i="'+i+'">'+esc(x[2])+'<small>'+esc(x[0])+(x[1]?' · '+esc(x[1]):'')+(x[3]?' · '+esc(x[3]):'')+'</small></div>').join('')
-    : ($('itemQ').value.trim() ? '<div class="muted">לא נמצא בפריטים של כספית'+(BOOT&&BOOT.supplierSearch?' — אפשר לחפש בקטלוג הספקים':'')+', או לכתוב ביד.</div>' : '');
+      : '<div class="pick" data-i="'+i+'">'+esc(x[2])+'<small>'+esc(x[0])+(x[1]?' · '+esc(x[1]):'')+(x[3]?' · '+esc(x[3]):'')+'</small></div>').join('') + (list.length >= (kind==='sup' ? 20 : 30) ? T_MORE(list.length) : '')
+    : !$('itemQ').value.trim() ? '' : '<div class="muted">'+(kind==='sup' ? 'לא נמצא בקטלוג הספקים.' : 'לא נמצא בפריטים של כספית.')+' ממשיכים לשם הלקוח והבקשה תישמר עם מה שכתבת.'+'</div>';
   $('picks').querySelectorAll('.pick').forEach(p=>p.onclick=()=>{
     const x = list[+p.dataset.i];
     choose(kind==='sup' ? { source:'SUPPLIER', name:x[2], sku:x[1], tab:x[0] } : { source:'CASPIT', code:x[0], barcode:x[1], name:x[2] });
@@ -507,104 +749,96 @@ $('supSearchBtn').onclick = async ()=>{
   if(!r.ok) return toast(r.error,'warn');
   renderPicks(r.hits||[], 'sup');
 };
-$('freeBtn').onclick = ()=>{
-  const q=$('itemQ').value.trim();
-  if(q.length<2) return toast('כותבים את שם המוצר בתיבה ואז לוחצים כאן','warn',4000);
-  choose({ source:'FREE', name:q });
-};
 async function choose(it){
-  chosen = it; newUuid = null; stopScan();   // another item = another request
+  chosen = it; newUuid = null; webShow();   // another item = another request
   $('pickArea').classList.add('hide');
   const c=$('chosen'); c.classList.remove('hide');
   c.innerHTML = '<b>'+esc(it.name)+'</b>'+(it.code?' <span class="muted">('+esc(it.code)+')</span>':'')
-    +(it.source==='FREE'?' <span class="chip free">נכתב ביד — יסומן לבדיקה</span>':it.source==='SUPPLIER'?' <span class="chip">מקטלוג הספקים</span>':'')
+    +(it.source==='SUPPLIER'?' <span class="chip">מקטלוג הספקים</span>':'')
     +'<div id="itemInfo" class="muted"></div><button type="button" class="ghost" id="rechoose" style="margin-top:6px">להחליף מוצר</button>';
-  $('rechoose').onclick = ()=>{ chosen=null; $('chosen').classList.add('hide'); $('pickArea').classList.remove('hide'); };
+  $('rechoose').onclick = ()=>{ chosen=null; newUuid=null; webShow(); $('chosen').classList.add('hide'); $('pickArea').classList.remove('hide'); };
   if(it.source==='CASPIT'){
     const r = await post({ action:'itemInfo', code: it.code });
     if(r.ok && chosen===it){
       const parts=[];
-      if(r.stock>0) parts.push('<div class="banner green">יש במלאי עכשיו ('+r.stock+') — לבדוק על המדף לפני שמזמינים</div>');
-      if(r.openForItem) parts.push('עוד '+r.openForItem+' לקוחות מחכים למוצר הזה');
+      if(r.stock>0) parts.push('<div class="banner green">יש במלאי עכשיו ('+r.stock+'). בודקים על המדף לפני שמזמינים</div>');
+      if(r.openForItem) parts.push(r.openForItem===1 ? 'עוד לקוח אחד מחכה למוצר הזה' : 'עוד '+r.openForItem+' לקוחות מחכים למוצר הזה');
       if(r.usual) parts.push('ספק רגיל: '+esc(r.usual));
       $('itemInfo').innerHTML = parts.join(' · ');
     }
   }
 }
+/** the link says what a product that is not in the till is. With an item of the till it is not asked for; one that was already pasted stays in sight */
+function webShow(){ $('webArea').classList.toggle('hide', !!chosen && chosen.source==='CASPIT' && !$('cWeb').value.trim()); }
 function resetNew(keepCustomer){
   newUuid = null;
-  chosen=null; $('chosen').classList.add('hide'); $('pickArea').classList.remove('hide'); $('itemQ').value=''; $('picks').innerHTML='';
+  chosen=null; $('chosen').classList.add('hide'); $('pickArea').classList.remove('hide'); $('itemQ').value=''; $('picks').innerHTML=''; $('cWeb').value=''; webShow();
   $('qty').value='1'; $('cNote').value=''; $('preChk').checked=false; $('preDate').classList.add('hide'); $('preDate').value=''; $('newMsg').innerHTML='';
-  $('saveNew').classList.remove('hide');
+  $('saveNew').classList.remove('hide'); $('more').open = false;
   if(!keepCustomer){ $('cName').value=''; $('cPhone').value=''; }
 }
-$('newBtn').onclick = ()=>{ resetNew(false); sheet('newSheet', true); if(!CAT) loadCatalog(); };
-$('newBack').onclick = ()=>{ stopScan(); sheet('newSheet', false); resetNew(false); };
+$('newBtn').onclick = ()=>{ resetNew(false); sheet('newSheet', true); $('itemQ').focus(); if(!CAT) loadCatalog(); };
+/** typed and not saved: leaving asks first */
+const newDirty = () => !$('saveNew').classList.contains('hide') && !!(chosen || ['itemQ','cWeb','cName','cPhone','cNote'].some(i=>$(i).value.trim()));
+$('newBack').onclick = ()=>{
+  if($('saveNew').disabled) return toast('עוד שומר, רגע');
+  if(newDirty() && !confirm('הבקשה לא נשמרה. לצאת ולמחוק מה שהקלדת?')) return;
+  pending.delete('new'); sheet('newSheet', false); resetNew(false); loadList();
+};
 $('qMinus').onclick = ()=>{ newUuid = null; $('qty').value = Math.max(1, (+$('qty').value||1)-1); };
 $('qPlus').onclick = ()=>{ newUuid = null; $('qty').value = Math.min(99, (+$('qty').value||1)+1); };
 $('preChk').onchange = ()=>{ newUuid = null; $('preDate').classList.toggle('hide', !$('preChk').checked); };
 let newUuid = null;
 $('newSheet').addEventListener('input', ()=>{ newUuid = null; });   // a changed form is a new request; a plain retry keeps its id
 $('saveNew').onclick = async ()=>{
-  const msg = t => { $('newMsg').innerHTML = '<div class="banner red">'+esc(t)+'</div>'; };
-  if(!chosen) return msg('צריך לבחור מוצר');
+  const msg = t => { $('newMsg').innerHTML = t ? '<div class="banner red">'+esc(t)+'</div>' : ''; };
+  const typed = $('itemQ').value.trim();
+  if(!chosen && typed.length < 2) return msg('צריך לכתוב מה הלקוח רוצה');
+  if(!chosen && /^[\d\s-]+$/.test(typed)) return msg('כתוב כאן רק מספר. בוחרים את המוצר מהרשימה או כותבים את השם שלו.');
   if(!$('cName').value.trim()) return msg('צריך את שם הלקוח');
   if(!$('cPhone').value.trim()) return msg('צריך טלפון');
-  if($('preChk').checked && !$('preDate').value) return msg('בהזמנה מוקדמת צריך תאריך צפוי');
+  if($('preChk').checked && !$('preDate').value) return $('more').open = true, msg('בהזמנה מוקדמת צריך תאריך צפוי');
   newUuid = newUuid || uuid();
-  const body = { action:'create', uuid:newUuid, item:chosen, qty:+$('qty').value||1, name:$('cName').value, phone:$('cPhone').value,
-                 preorder: $('preChk').checked ? $('preDate').value : '', note:$('cNote').value, deviceAt:new Date().toISOString() };
-  $('saveNew').disabled = true; busy(true);
+  const body = { action:'create', uuid:newUuid, item:chosen || { source:'FREE', name:typed }, qty:+$('qty').value||1, name:$('cName').value, phone:$('cPhone').value,
+                 preorder: $('preChk').checked ? $('preDate').value : '', link:$('cWeb').value, note:$('cNote').value, deviceAt:new Date().toISOString() };
+  $('saveNew').disabled = true; pending.add('new'); busy(true); msg('');
   const r = await post(body);
   busy(false); $('saveNew').disabled = false;
-  if(r.code==='NET'){ return msg('לא נשמר — אין חיבור. לוחצים שוב "שמירה" (הבקשה לא תירשם פעמיים)'); }
+  // no answer, or a fault in the middle: it may be written already, so the same id stays and the same press asks again
+  if(r.code==='NET' || r.code==='ERROR') return msg('אין תשובה מהשרת, אולי זה לא נשמר. לוחצים שוב "שמירה" בלי לשנות כלום (לא תירשם בקשה כפולה).');
+  pending.delete('new');
+  if(r.code==='GATE'){ $('newMsg').innerHTML = '<div class="banner red">'+esc(r.error)+goApp(r)+'<br>מה שהקלדת נשאר כאן. אחרי הכניסה לוחצים שוב "שמירה".</div>'; return; }
   newUuid = null;
   if(!r.ok) return msg(r.error||'שגיאה');
   $('saveNew').classList.add('hide');   // saved: a second tap must not make a second request
-  const extra = r.inStock ? ' · יש במלאי ('+r.inStock+') — לבדוק על המדף' : '';
-  $('newMsg').innerHTML = '<div class="banner green">נשמר: '+esc(r.id)+extra+'</div><div class="actions"><button type="button" id="another">עוד מוצר לאותו לקוח</button><button type="button" class="primary" id="doneNew">סיום</button></div>';
+  const extra = (r.inStock ? ' · יש במלאי ('+r.inStock+'), לבדוק על המדף' : '')
+    + (r.samePhone ? ' · לטלפון הזה יש כבר '+(r.samePhone===1 ? 'בקשה פתוחה' : r.samePhone+' בקשות פתוחות') : '');
+  $('newMsg').innerHTML = '<div class="banner green">נשמר: '+esc(r.id)+extra+'. הבקשה מחכה בלשונית "להזמנה".</div><div class="actions"><button type="button" id="another">עוד מוצר לאותו לקוח</button><button type="button" class="primary" id="doneNew">סיום</button></div>';
   $('another').onclick = ()=>resetNew(true);
   $('doneNew').onclick = ()=>{ sheet('newSheet', false); resetNew(false); };
   loadList();
 };
 
-/* ================= CAMERA (the count app's scanner, smaller) ================= */
-let scanner=null, scanning=false, lastHit={code:'',at:0}, cand={code:'',n:0};
-function gtinValid(s){ if(!/^\d{8}$|^\d{12,14}$/.test(s)) return false; const d=s.split('').map(Number), c=d.pop(); let sum=0; d.reverse().forEach((x,i)=>sum+=x*(i%2?1:3)); return (10-sum%10)%10===c; }
-async function startScan(){
-  if(typeof Html5Qrcode==='undefined') return toast('הסורק לא נטען — אפשר להקליד ברקוד','warn');
-  $('reader').classList.remove('hide');
-  const F = Html5QrcodeSupportedFormats;
-  scanner = scanner || new Html5Qrcode('reader', { formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128], experimentalFeatures:{ useBarCodeDetectorIfSupported:true }, verbose:false });
-  try{
-    await scanner.start({ facingMode:'environment' }, { fps:15, qrbox:(w,h)=>({ width:Math.max(50,Math.min(320,Math.floor(w*0.9))), height:Math.max(50,Math.min(170,Math.floor(h*0.8))) }), aspectRatio:1.777, disableFlip:true }, onScan, ()=>{});
-    scanning=true; $('scanBtn').textContent='⏹ עצירה';
-  }catch(e){ $('reader').classList.add('hide'); toast('המצלמה לא נפתחה — אפשר להקליד ברקוד או שם','warn',5000); }
-}
-async function stopScan(){ try{ if(scanner && scanning) await scanner.stop(); }catch(e){} scanning=false; $('reader').classList.add('hide'); $('scanBtn').textContent='📷 סריקה'; }
-function onScan(t){
-  t=String(t||'').trim(); const now=Date.now();
-  if(t===lastHit.code && now-lastHit.at<1500) return;
-  if(!gtinValid(t)){ if(cand.code===t) cand.n++; else cand={code:t,n:1}; if(cand.n<2) return; }
-  lastHit={code:t,at:now};
-  const hits = CAT ? CAT.items.filter(x=>x[1]===t) : [];
-  stopScan();
-  if(hits.length===1) return choose({ source:'CASPIT', code:hits[0][0], barcode:hits[0][1], name:hits[0][2] });
-  $('itemQ').value=t; renderPicks(hits, 'cat');
-  if(!hits.length) toast('הברקוד לא נמצא בפריטים של כספית','warn',4000);
-}
-$('scanBtn').onclick = ()=> scanning ? stopScan() : startScan();
+/* ================= HELP ================= */
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-help]'), box = $('help');
+  if(b){
+    box.showModal(); box.scrollTop = 0;
+    const at = b.dataset.help && $('help-'+b.dataset.help);
+    if(at){ box.scrollTop = at.offsetTop - box.querySelector('.help-head').offsetHeight - 6; at.focus({ preventScroll:true }); }
+  } else if(e.target===box || e.target.id==='helpX') box.close();
+});
 
 /* ================= MENU ================= */
 $('menuBtn').onclick = ()=>{
   const mgr = BOOT && BOOT.me.role==='manager';
   let h = '<div class="muted">גרסה '+BUILD+(BOOT?' · שרת '+esc(BOOT.version):'')+'</div>';
-  h += '<button type="button" class="bigbtn" onclick="sheet(\'menuSheet\',false);loadList()">🔄 רענון</button>';
+  h += '<button type="button" class="bigbtn" onclick="sheet(\'menuSheet\',false);CAT=null;loadList();loadCatalog()">🔄 רענון</button>';
   if(mgr) h += '<button type="button" class="bigbtn" id="shopBtn">'+(BOOT.shopPhone?'הטלפון הזה כבר מסומן כטלפון החנות':'📱 לסמן: הטלפון הזה הוא טלפון החנות')+'</button>';
-  h += '<button type="button" class="bigbtn ghost" id="logoutBtn">יציאה (לשכוח את הקוד בטלפון הזה)</button>';
+  h += KEY ? '<button type="button" class="bigbtn ghost" id="logoutBtn">יציאה (לשכוח את הקוד בטלפון הזה)</button>' : BOOT ? '<div class="muted">נכנסת דרך <a href="'+APP_PAGE+'">FREAK צוות</a>. יוצאים משם.</div>' : '';
   $('menuBody').innerHTML = h; sheet('menuSheet', true);
   if(mgr) $('shopBtn').onclick = async ()=>{ if(BOOT.shopPhone) return; busy(true); const r=await post({ action:'registerDevice' }); busy(false); if(r.ok){ BOOT.shopPhone=true; toast('סומן כטלפון החנות','ok'); sheet('menuSheet',false); start(); } else toast(r.error,'warn'); };
-  $('logoutBtn').onclick = ()=>{ lsDel(LS.key); KEY=''; BOOT=null; LIST=null; sheet('menuSheet', false); show('gate'); };
+  if(KEY) $('logoutBtn').onclick = ()=>{ lsDel(LS.key); KEY=''; gate(T_SIGNIN); };
 };
 $('menuBack').onclick = ()=>sheet('menuSheet', false);
 window.addEventListener('beforeunload', e=>{ if(pending.size){ e.preventDefault(); e.returnValue=''; } });

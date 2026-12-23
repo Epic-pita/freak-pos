@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<title>FREAK · מדריך הזמנות לקוחות</title>
+<link rel="icon" href="./icon-192.png">
+<!--
+  Staff guide for requests.html (customers' special orders). The pictures are the real page at phone size with invented people, made by
+  tools/guide_shots.py of the special-orders repo (numbered red marks). No web fonts, no CDN, nothing outside this folder.
+-->
+<style>
+  :root{ --bg:#090d16; --surface:#151d30; --surface2:#23304c; --line:#23304c; --teal:#4f46e5; --head:#a5b4fc; --amber-hi:#ffd479; --ink:#f8fafc; --dim:#94a3b8 }
+  *{box-sizing:border-box}
+  html{scroll-padding-top:110px}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.55}
+  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:8px 16px; z-index:5}
+  header h1{margin:0; font-size:20px; color:var(--head)}
+  header a{display:inline-flex; align-items:center; min-height:44px; margin-inline-end:16px; font-size:16px}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:8px 16px; margin-bottom:14px; font-size:16px; display:flex; flex-wrap:wrap; gap:0 18px}
+  nav a{text-decoration:none; display:inline-flex; align-items:center; min-height:44px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
+  h2{font-size:20px; color:var(--head); margin:0 0 8px; display:flex; align-items:center; gap:10px}
+  h2 .n{background:var(--teal); color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h3{font-size:18px; color:var(--amber-hi); margin:14px 0 4px}
+  p{margin:8px 0}
+  figure{margin:10px 0 14px; text-align:center}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:14px; background:#000}
+  figcaption{font-size:15px; color:var(--dim); margin-top:6px}
+  ol,ul{padding-inline-start:24px; margin:8px 0}
+  li{margin:6px 0}
+  b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
+  .tip{background:#1e1b4b; color:#c7d2fe; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  dl{margin:8px 0} dt{font-weight:700; margin-top:10px} dd{margin:2px 0 0; padding-inline-start:12px; color:#d5dce8}
+  a{color:#a5b4fc}
+  @media print{ body{background:#fff; color:#000} header{position:static} section,nav,header{border-color:#ccc; background:#fff; break-inside:avoid} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} dd{color:#222} .tip,.warn{background:#f3f3f3; color:#000} }
+</style>
+</head>
+<body>
+<header>
+  <h1>מדריך לצוות · הזמנות לקוחות</h1>
+  <a href="./requests.html">לפתוח את הדף</a><a href="./requests-quickstart.html">הדף הקצר</a>
+</header>
+<main>
+<nav>
+  <a href="#s1">1 כניסה</a><a href="#s2">2 לטפל היום</a><a href="#s3">3 בקשה חדשה</a><a href="#s4">4 הבקשה עצמה</a><a href="#s5">5 הגיע, הודענו, נאסף</a><a href="#s6">6 להזמנה</a><a href="#s7">7 חיפוש</a><a href="#s8">8 נסגרו וביטול</a><a href="#s9">9 קישור לכספית</a><a href="#s10">10 למנהלים</a><a href="#s11">11 כשמשהו לא עובד</a>
+</nav>
+
+<section id="s1">
+  <h2><span class="n">1</span>כניסה</h2>
+  <p>הדף משתמש בכניסה של FREAK צוות. נכנסים שם פעם אחת עם חשבון הגוגל וכאן לא מקלידים קוד.</p>
+  <figure><img src="./guide/r01-gate.jpg" width="780" height="1520" alt="מסך הכניסה"><figcaption>המסך שמופיע כשעוד לא נכנסת</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>לוחצים <b>ל-FREAK צוות</b> ונכנסים עם חשבון הגוגל.</li>
+    <li><b class="mark">2</b>חוזרים לכאן ולוחצים <b>כבר נכנסתי, לנסות שוב</b>.</li>
+  </ol>
+  <p>כשזה עובד רואים את הרשימה ואת השם שלך למעלה.</p>
+  <div class="tip">כתוב שהמשתמש לא פעיל או שהרשימה לא פתוחה לך? פונים למנהל. מנחים רואים את הבקשות בלי הכפתורים שמעדכנים. ליד השם שלהם כתוב "צפייה".</div>
+</section>
+
+<section id="s2">
+  <h2><span class="n">2</span>לטפל היום</h2>
+  <p>זו הלשונית שפותחים בתחילת משמרת. יש בה רק בקשות שמישהו צריך לעשות איתן משהו עכשיו. הן מסודרות לפי מה שצריך לעשות, למשל "להודיע ללקוח".</p>
+  <figure><img src="./guide/r02-today.jpg" width="780" height="1520" loading="lazy" alt="הלשונית לטפל היום"><figcaption>לטפל היום</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>הלשונית, עם מספר הבקשות שמחכות.</li>
+    <li><b class="mark">2</b>רישום בקשה חדשה. <b class="mark">3</b>חיפוש.</li>
+    <li><b class="mark">4</b>הסיבה שהבקשה כאן. לוחצים על הכרטיס כדי לטפל בה.</li>
+    <li><b class="mark">5</b>עזרה. ליד החיפוש ובכל מסך יש סימן שאלה נוסף. הוא נפתח ישר על המסך שבו נמצאים.</li>
+  </ul>
+  <h3>מה עושים לפי מה שכתוב בכרטיס</h3>
+  <dl>
+    <dt>כנראה הגיע</dt><dd>נקלטה סחורה של הפריט הזה. בודקים על המדף. אם הוא שם, שמים בצד ולוחצים "הגיע ושמנו בצד".</dd>
+    <dt>הגיע. להודיע ללקוח</dt><dd>מתקשרים ללקוח ולוחצים "הודענו ללקוח".</dd>
+    <dt>אי אפשר להביא. עוד לא אמרו ללקוח</dt><dd>מתקשרים, מסבירים ולוחצים "הודענו ללקוח". הבקשה נסגרת.</dd>
+    <dt>הודענו לפני כך וכך ימים ולא נאסף</dt><dd>מתקשרים שוב. לוחצים "הודענו שוב", "נאסף" או "חזר למדף".</dd>
+    <dt>בבדיקה כבר כמה ימים</dt><dd>אף אחד עוד לא ענה אם אפשר להשיג. בודקים מול הספק ולוחצים "אפשר להביא" או "אי אפשר".</dd>
+    <dt>אפשר להביא ועוד לא הוזמן</dt><dd>מכניסים להזמנה הבאה מהספק ולוחצים "הוזמן".</dd>
+    <dt>צפוי בתאריך מסוים ועוד לא הוזמן</dt><dd>הזמנה מוקדמת שהגיע הזמן להזמין. עד אז היא לא מופיעה כאן.</dd>
+    <dt>עבר התאריך הצפוי</dt><dd>שואלים את הספק מה קורה. קיבלת תאריך חדש? לוחצים "לעדכן את ההזמנה" ורושמים אותו.</dd>
+  </dl>
+  <div class="tip">כתוב "אין מה לטפל היום ✓"? אין כרגע שום דבר שמחכה. אם הרשימה לא הצליחה להיטען מופיעה שורה אדומה. לוחצים בה "לנסות שוב".</div>
+</section>
+
+<section id="s3">
+  <h2><span class="n">3</span>בקשה חדשה</h2>
+  <p>רושמים בקשה כשלקוח מבקש מוצר שאין בחנות. עושים את זה כשהלקוח עוד לידך או על הקו.</p>
+  <figure><img src="./guide/r03-pick.jpg" width="780" height="1520" loading="lazy" alt="בחירת מוצר בבקשה חדשה"><figcaption>בוחרים מוצר</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>כותבים מה הלקוח רוצה.</li>
+    <li><b class="mark">2</b>המוצר מופיע ברשימה? לוחצים עליו. לא מופיע? ממשיכים. הבקשה תישמר עם מה שכתבת ותסומן "נכתב ביד".</li>
+    <li><b class="mark">3</b>אין אותו בכספית? אפשר להדביק כאן קישור למוצר מהאינטרנט, כדי שכולם ידעו מה בדיוק להביא.</li>
+    <li><b class="mark">4</b>עוברים לשם הלקוח ולטלפון.</li>
+  </ol>
+  <figure><img src="./guide/r04-details.jpg" width="780" height="1520" loading="lazy" alt="פרטי הלקוח בבקשה חדשה"><figcaption>ממלאים את הפרטים</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>המוצר שנבחר. אם יש ממנו במלאי, זה כתוב כאן. בודקים על המדף לפני שמזמינים.</li>
+    <li><b class="mark">2</b>שם הלקוח. <b class="mark">3</b>טלפון. למספר מחו"ל מוסיפים + בהתחלה.</li>
+    <li><b class="mark">4</b>רק אם צריך: <b>עוד פרטים</b> פותח כמות, הערה והזמנה מוקדמת. המוצר עוד לא יצא? מסמנים <b>הזמנה מוקדמת</b> ובוחרים מתי הוא צפוי.</li>
+    <li><b class="mark">5</b>לוחצים <b>שמירה</b>.</li>
+  </ol>
+  <figure><img src="./guide/r05-saved.jpg" width="780" height="1520" loading="lazy" alt="הבקשה נשמרה"><figcaption>הבקשה נשמרה</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>השורה הירוקה עם מספר הבקשה אומרת שזה נשמר. הבקשה מחכה בלשונית "להזמנה".</li>
+    <li><b class="mark">2</b>הלקוח רוצה עוד משהו? השם והטלפון נשארים. <b class="mark">3</b>סיום.</li>
+  </ul>
+  <div class="warn">אין שורה ירוקה? הבקשה אולי לא נשמרה. לוחצים שוב "שמירה" בלי לשנות כלום. גם אם הפעם הראשונה כן נקלטה, תהיה רק בקשה אחת.</div>
+</section>
+
+<section id="s4">
+  <h2><span class="n">4</span>הבקשה עצמה</h2>
+  <p>לחיצה על כרטיס פותחת את הבקשה, עם הטלפון המלא של הלקוח. הכפתור הגדול הוא הצעד הבא. הכפתורים משתנים לפי המצב שלה.</p>
+  <figure><img src="./guide/r06-request.jpg" width="780" height="1520" loading="lazy" alt="בקשה אחת"><figcaption>בקשה בבדיקה</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>המוצר, הלקוח והמצב. לחיצה על הטלפון מחייגת.</li>
+    <li><b class="mark">2</b>הוזמן מהספק. <b class="mark">3</b>בדקת שאפשר להשיג. <b class="mark">4</b>אי אפשר. בוחרים סיבה. אחר כך צריך לספר ללקוח.</li>
+    <li><b class="mark">5</b>המוצר בחנות ושמור בצד ללקוח. אפשר ללחוץ עליו גם אם אף אחד לא סימן "הוזמן".</li>
+    <li><b class="mark">6</b>מה שצריך רק לפעמים: ביטול, הערה, ספק, קישור לכספית וקישור מהאינטרנט. למטה כתוב מה קרה עד עכשיו ומי עשה.</li>
+  </ul>
+  <figure><img src="./guide/r07-form.jpg" width="780" height="1520" loading="lazy" alt="השדות של הכפתור הוזמן"><figcaption>אחרי לחיצה על "הוזמן"</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>בוחרים ספק. <b class="mark">2</b>תאריך צפוי, אם הספק נתן. <b class="mark">3</b>הערה, אם צריך.</li>
+    <li><b class="mark">4</b>לוחצים <b>אישור</b>. לפני זה שום דבר לא נשמר.</li>
+  </ol>
+  <p>שני כפתורים נמצאים תחת <b>עוד</b>. הכפתור <b>הערה</b> מוסיף שורה ל"מה קרה" בלי לשנות את המצב. הכפתור <b>ספק</b> קובע ממי מביאים את המוצר. אחרי הבחירה הבקשה מופיעה בלשונית "להזמנה" תחת הספק הזה.</p>
+  <p>יש לבקשה קישור מהאינטרנט? לוחצים עליו ודף המוצר נפתח. כדי להוסיף קישור לבקשה פתוחה פותחים <b>עוד</b>, לוחצים <b>קישור מהאינטרנט</b> ומדביקים את הכתובת.</p>
+  <div class="tip">כתוב "מישהו עדכן את הבקשה בינתיים"? מישהו אחר שמר לפניך. קוראים למעלה את המצב החדש. מה שהקלדת נשאר. אם זה עדיין נכון לוחצים "אישור".</div>
+</section>
+
+<section id="s5">
+  <h2><span class="n">5</span>הגיע, הודענו, נאסף</h2>
+  <figure><img src="./guide/r08-arrived.jpg" width="780" height="1520" loading="lazy" alt="בקשה שהגיעה"><figcaption>המוצר הגיע והלקוח עוד לא יודע</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>התזכורת להתקשר ללקוח.</li>
+    <li><b class="mark">2</b>דיברת איתו? לוחצים <b>הודענו ללקוח</b> ובוחרים איך: טלפון, וואטסאפ או בחנות.</li>
+    <li><b class="mark">3</b>הלקוח לקח את המוצר. את המכירה עושים בקופה כרגיל.</li>
+    <li><b class="mark">4</b>הלקוח ויתר והמוצר חזר למכירה.</li>
+  </ol>
+  <figure><img src="./guide/r09-told.jpg" width="780" height="1520" loading="lazy" alt="לקוח שלא בא לאסוף"><figcaption>הודענו והלקוח עוד לא בא</figcaption></figure>
+  <ul>
+    <li>אחרי יותר מ-10 ימים הבקשה חוזרת ל"לטפל היום".</li>
+    <li><b class="mark">1</b>דיברת איתו שוב? לוחצים <b>הודענו שוב</b>. הספירה מתחילה מחדש.</li>
+    <li><b class="mark">2</b><b class="mark">3</b>או שסוגרים את הבקשה ב"נאסף" או ב"חזר למדף".</li>
+  </ul>
+  <h3>וואטסאפ, רק בטלפון של החנות</h3>
+  <figure><img src="./guide/r13-whatsapp.jpg" width="780" height="1520" loading="lazy" alt="כפתור הוואטסאפ"><figcaption>בטלפון החנות מופיע כפתור נוסף</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>לוחצים <b>💬 וואטסאפ ללקוח</b>. נפתחת הודעה מוכנה עם שם המוצר. את השליחה עושים ביד.</li>
+    <li><b class="mark">2</b>חוזרים לדף ולוחצים <b>הודענו ללקוח</b>. הדף לא יודע לבד אם ההודעה נשלחה.</li>
+  </ol>
+  <div class="tip">הוואטסאפ לא נפתח? הכפתור הופך ל"לפתוח את הוואטסאפ". לוחצים עליו פעם נוספת.</div>
+</section>
+
+<section id="s6">
+  <h2><span class="n">6</span>להזמנה</h2>
+  <p>לפני שמזמינים מספק פותחים את הלשונית הזאת. רואים בה מה הלקוחות מחכים לקבל ממנו.</p>
+  <figure><img src="./guide/r10-order.jpg" width="780" height="1520" loading="lazy" alt="הלשונית להזמנה"><figcaption>הבקשות של ספק אחד</figcaption></figure>
+  <ol>
+    <li><b class="mark">1</b>לוחצים על שם הספק. לחיצה נוספת מחזירה את כל הספקים.</li>
+    <li><b class="mark">2</b>מסמנים את הבקשות שבאמת נכנסו להזמנה.</li>
+    <li><b class="mark">3</b>תאריך צפוי, אם הספק נתן.</li>
+    <li><b class="mark">4</b>לוחצים <b>סמן "הוזמן"</b>. המספר בסוגריים הוא כמה בקשות סימנת.</li>
+  </ol>
+  <p>בקשות בלי ספק מופיעות תחת "בלי ספק". פותחים כל אחת, פותחים "עוד", לוחצים "ספק" ובוחרים.</p>
+  <div class="warn">הסימון הזה לא שולח הזמנה לספק. את ההזמנה עצמה עושים מולו כרגיל.</div>
+</section>
+
+<section id="s7">
+  <h2><span class="n">7</span>חיפוש</h2>
+  <p>לקוח שואל מה עם ההזמנה שלו? כותבים בתיבת החיפוש אחד מאלה:</p>
+  <ul>
+    <li>שם פרטי או חלק משם המוצר.</li>
+    <li>4 הספרות האחרונות של הטלפון.</li>
+    <li>הטלפון המלא. רק הוא מוצא גם בקשות שנסגרו לפני יותר מ-30 יום.</li>
+  </ul>
+  <p>החיפוש עובר על כל הלשוניות, גם אם כרגע פתוחה "לטפל היום". בלשוניות "להזמנה" ו"מיון" הוא מחפש רק בתוכן, אלא אם כתבת טלפון מלא.</p>
+</section>
+
+<section id="s8">
+  <h2><span class="n">8</span>נסגרו וביטול</h2>
+  <ul>
+    <li>הלקוח התחרט? פותחים את הבקשה, פותחים <b>עוד</b>, לוחצים <b>ביטול הבקשה</b> ובוחרים סיבה.</li>
+    <li>בלשונית <b>נסגרו</b> נמצא כל מה שנאסף, בוטל או חזר למדף ב-30 הימים האחרונים. האחרונה שנסגרה מופיעה ראשונה.</li>
+    <li>נסגרה בטעות? מבקשים ממנהל. מנהלים רואים בה את הכפתור <b>לפתוח מחדש</b>. אחרי הלחיצה היא חוזרת ל"בבדיקה".</li>
+  </ul>
+  <p>שום בקשה לא נמחקת. גם בקשה שבוטלה נשארת ברשימה של מה שקרה.</p>
+</section>
+
+<section id="s9">
+  <h2><span class="n">9</span>קישור לכספית</h2>
+  <p>בקשה עם הסימן "נכתב ביד" לא מחוברת לפריט בכספית. בלי החיבור המערכת לא תזהה שהמוצר הגיע.</p>
+  <ol>
+    <li>פותחים את הבקשה, פותחים <b>עוד</b> ולוחצים <b>לקשר לפריט בכספית</b>.</li>
+    <li>מחפשים לפי שם או ברקוד, לוחצים על הפריט הנכון ואז <b>אישור</b>.</li>
+    <li>קישרת לפריט הלא נכון? לוחצים <b>להחליף פריט בכספית</b> ובוחרים אחר.</li>
+  </ol>
+  <p>אחרי הקישור הבקשה מופיעה עם השם של הפריט בכספית. זה גם השם שבהודעת הוואטסאפ.</p>
+</section>
+
+<section id="s10">
+  <h2><span class="n">10</span>למנהלים</h2>
+  <h3>מיון</h3>
+  <p>בקשות ישנות מהגיליון הקודם, שלא ברור אם מישהו עוד מחכה להן. הלשונית נעלמת כשמסיימים.</p>
+  <figure><img src="./guide/r11-sort.jpg" width="780" height="1520" loading="lazy" alt="לשונית המיון"><figcaption>מיון</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>הבקשה עוברת לרשימות הרגילות.</li>
+    <li><b class="mark">2</b>הבקשה נסגרת כמבוטלת. לא נשלח כלום ללקוח.</li>
+  </ul>
+  <h3>טלפון החנות</h3>
+  <figure><img src="./guide/r12-menu.jpg" width="780" height="1520" loading="lazy" alt="התפריט"><figcaption>התפריט</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>טוען מחדש את הרשימה ואת הפריטים.</li>
+    <li><b class="mark">2</b>לוחצים פעם אחת, מהטלפון של החנות עצמו. מאותו רגע מופיע בו כפתור הוואטסאפ.</li>
+  </ul>
+</section>
+
+<section id="s11">
+  <h2><span class="n">11</span>כשמשהו לא עובד</h2>
+  <dl>
+    <dt>אין תשובה מהשרת</dt><dd>לוחצים שוב על אותו כפתור. אותה פעולה לא נרשמת פעמיים.</dd>
+    <dt>הרשימה לא התעדכנה</dt><dd>רואים את הרשימה הקודמת עם השעה שלה. לוחצים "לנסות שוב". אם הכניסה נגמרה הרשימה מתנקה עד שנכנסים שוב.</dd>
+    <dt>רשימת הפריטים לא נטענה</dt><dd>סוגרים את הבקשה החדשה בחץ ופותחים אותה שוב. הלקוח ממהר? שומרים עם מה שכתבת ומקשרים לכספית אחר כך.</dd>
+    <dt>הברקוד לא נמצא</dt><dd>כותבים את השם במקום המספר. אם הוא לא ברשימה, שומרים כמו שכתבת.</dd>
+    <dt>הקישור לא תקין</dt><dd>פותחים את דף המוצר בדפדפן, מעתיקים את הכתובת ומדביקים רק אותה.</dd>
+    <dt>הטלפון לא מתקבל</dt><dd>מספר ישראלי צריך 10 ספרות לנייד או 9 לקווי. מספר מחו"ל מתחיל ב-+.</dd>
+    <dt>אין אינטרנט בכלל</dt><dd>רושמים את הבקשה על דף ומקלידים כשהרשת חוזרת. הדף לא שומר בקשות בלי רשת.</dd>
+  </dl>
+  <p>הדף לא מזמין מהספק, לא גובה תשלום ולא שולח הודעות לבד.</p>
+</section>
+</main>
+</body>
+</html>

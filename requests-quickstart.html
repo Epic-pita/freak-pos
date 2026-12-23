@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d16">
+<title>FREAK · הזמנות לקוחות בקצרה</title>
+<link rel="icon" href="./icon-192.png">
+<!-- One screen: a customer's special order from the counter to the pick-up. The long version is requests-guide.html. Printable. -->
+<style>
+  :root{ --bg:#090d16; --surface:#151d30; --line:#23304c; --head:#a5b4fc; --amber-hi:#ffd479; --ink:#f8fafc; --dim:#94a3b8 }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:17px; line-height:1.4}
+  main{max-width:640px; margin:0 auto; padding:8px 16px 10px}
+  h1{color:var(--head); font-size:24px; margin:0 0 4px}
+  .sub{color:var(--dim); font-size:15px; margin-bottom:0}
+  .sub a{display:inline-flex; align-items:center; min-height:44px; margin-inline-end:16px}
+  ol{padding-inline-start:26px; margin:0}
+  li{margin:5px 0}
+  .know{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:8px 14px; margin-top:8px; font-size:16px}
+  .know h2{font-size:18px; color:var(--amber-hi); margin:0 0 4px}
+  .know ul{padding-inline-start:22px; margin:0}
+  .know li{margin:3px 0}
+  .foot{color:var(--dim); font-size:15px; margin-top:8px}
+  a{color:#a5b4fc}
+  @media print{ body{background:#fff; color:#000} .know{background:#f3f3f3; border-color:#ccc} h1,a{color:#1a4f66} .know h2{color:#7a4f00} .sub,.foot{color:#333} }
+</style>
+</head>
+<body>
+<main>
+  <h1>הזמנות לקוחות בקצרה</h1>
+  <div class="sub"><a href="./requests.html">לפתוח את הדף</a><a href="./requests-guide.html">המדריך המלא</a></div>
+  <ol>
+    <li>לקוח רוצה מוצר שאין בחנות? לוחצים <b>➕ בקשה חדשה</b>, כותבים מה הוא רוצה, שם וטלפון ולוחצים <b>שמירה</b>.</li>
+    <li>בתחילת משמרת פותחים <b>לטפל היום</b>. בכל כרטיס כתוב מה צריך לעשות.</li>
+    <li>בדקת מול הספק? לוחצים <b>אפשר להביא</b> או <b>אי אפשר</b>.</li>
+    <li>מזמינים מספק? פותחים <b>להזמנה</b>, בוחרים אותו, מסמנים מה נכנס להזמנה ולוחצים <b>סמן "הוזמן"</b>.</li>
+    <li>המוצר הגיע? שמים אותו בצד ולוחצים <b>הגיע ושמנו בצד</b>.</li>
+    <li>מתקשרים ללקוח ולוחצים <b>הודענו ללקוח</b>.</li>
+    <li>הלקוח לקח? לוחצים <b>נאסף</b>. הוא ויתר? לוחצים <b>חזר למדף</b>.</li>
+  </ol>
+  <div class="know">
+    <h2>טוב לדעת</h2>
+    <ul>
+      <li>אין תשובה מהשרת? לוחצים שוב על אותו כפתור. שום דבר לא נרשם פעמיים.</li>
+      <li>לקוח שלא בא לאסוף חוזר ל"לטפל היום" אחרי יותר מ-10 ימים. דיברת איתו שוב? לוחצים <b>הודענו שוב</b>. הספירה מתחילה מחדש.</li>
+      <li>"כנראה הגיע" זה ניחוש לפי המלאי. בודקים על המדף לפני שמסמנים.</li>
+      <li>המוצר לא בכספית? אפשר להדביק בבקשה קישור אליו מהאינטרנט, כדי שכולם ידעו מה בדיוק להביא.</li>
+      <li>מחפשים בקשה לפי שם פרטי, מוצר או טלפון.</li>
+    </ul>
+  </div>
+  <div class="foot">הדף לא מזמין מהספק, לא גובה תשלום ולא שולח הודעות לבד. את המוצר מוכרים בקופה כרגיל.</div>
+</main>
+</body>
+</html>
