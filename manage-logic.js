@@ -275,7 +275,7 @@
   function secOf(t, me, today) {
     var role = /^(?:פתיחה|סגירה|משמרת):(\d{4}-\d{2}-\d{2})$/.exec(str(t.to));
     var was = t.fromSummary ? str(t.day) : role ? role[1] : '', from = today ? add(today, dow(today) === 0 ? -2 : -1) : '';
-    return me && t.to === me ? 'mine' : (was && was < today && was >= from) || (t.src === 'REP' && t.overdue) ? 'left' : t.overdue ? 'late' : 'open';
+    return me && t.to === me ? 'mine' : (was && was < today && was >= from) || (t.src === 'REP' && t.overdue && str(t.due).slice(0, 10) < today) ? 'left' : t.overdue ? 'late' : 'open';
   }
   /** the open tasks as rows with a fixed place under their heading. prev = the rows on the screen while the box is open: they keep their order, a row that is no
    *  longer in the list stays where it was (gone), and new tasks come last, so nothing moves under a finger. prev = null: the list as it is now. */
@@ -334,7 +334,8 @@
     if (!R.list) return '<h3>משימות קבועות</h3>' + para(late(esc(R.error || '')));
     L = R.list;
     out = L.map(function (d) {
-      var st = d.why ? late('לא נפתחה בפעם האחרונה: ' + esc(d.why)) : d.stuck ? late('עוד לא נפתחה. צריך להגיד למי שאחראי על המערכות') : d.state === 'open' ? (d.since < s.today ? late('פתוחה מ-' + ltr(dm(d.since)) + ' ועוד לא בוצעה') : 'פתוחה עכשיו') : d.state === 'waits' ? 'תיפתח בדקות הקרובות' : '';
+      var was = d.state === 'open' && d.since < s.today ? late('פתוחה מ-' + ltr(dm(d.since)) + ' ועוד לא בוצעה') : '', st = d.why ? late('לא נפתחה בפעם האחרונה: ' + esc(d.why)) : d.stuck ? late('עוד לא נפתחה. צריך להגיד למי שאחראי על המערכות') : was || (d.state === 'open' ? 'פתוחה עכשיו' : d.state === 'waits' ? 'תיפתח בדקות הקרובות' : '');
+      if (was && st !== was) st = was + '. ' + st;
       return '<div class="t">' + para(esc(d.text)) + para(esc(REP_TO[d.to] || names[d.to] || d.to) + ', ' + everyText(d) + '. ' + (st ? st + '. ' : '') + (d.next ? 'הבאה ' + (gap(s.today, d.next) === 1 ? 'מחר' : 'ביום ' + LET[dow(d.next)] + ' ' + ltr(dm(d.next))) + '. ' : '') +
         (d.done ? 'בוצעה לאחרונה ב-' + ltr(dm(d.done)) + '. ' : '') + (d.n > 1 ? 'בזמן: ' + d.ok + ' מתוך ' + d.n + ' האחרונות.' : ''), 'dim') + '<div class="acts">' + btn('repStop', 'להפסיק', { id: d.id, quiet: true }) + '</div></div>';
     }).join('') || para('משימה קבועה נפתחת לבד ביום שלה, גם אם הקודמת עוד לא בוצעה.', 'dim');
