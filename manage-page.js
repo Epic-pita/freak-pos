@@ -139,7 +139,7 @@
       return sched('mgrWeekEvents', { week: w }).then(function (j) {
         if (!j || !j.success) { S.weekErr = String((j && j.error) || down('הסידור')).slice(0, 160); return false; }
         S.weekErr = '';
-        S.weeks[w] = { at: Date.now(), data: { warnings: j.warnings || [], days: j.days.map(function (d) {
+        S.weeks[w] = { at: Date.now(), data: { warnings: j.warnings || [], chugWarnings: j.chugWarnings || [], days: j.days.map(function (d) {
           return { iso: d.iso, closed: d.closed, closedWhy: d.closedWhy, events: (d.events || []).map(function (e) { return { title: e.title, time: e.time }; }) }; }) } };
         draw(); return true;
       });
