@@ -194,6 +194,7 @@
       <div class="card" id="topCard">
         <h2>פריטים מובילים</h2>
         <table id="top"></table>
+        <button class="btn ghost small hide" id="topMore" style="margin-top:10px"></button>
       </div>
 
       <div class="card" id="salesCard">
@@ -472,7 +473,7 @@ let report = null;
 let planned = {};                 // event name → {start, end} from the אירועים tab
 let staffNames = [];              // the עובדים tab, for "who is making the correction"
 let view = { day: '', staff: '', q: '' };
-let showAllSales = false;
+let showAllSales = false, showAllItems = false;
 let toldCodeless = '';
 let lastAt = 0;                   // when the report on screen was fetched
 let loading = false, retryTimer = null, autoRetries = 0;
@@ -540,7 +541,7 @@ function applyReport(rep, day, keep) {
     const want = day === 'today' ? todayStr() : (day || '');
     view = { day: days.includes(want) ? want : '', staff: '', q: '' };
     $('saleSearch').value = '';
-    showAllSales = false;
+    showAllSales = false; showAllItems = false;
   }
   if ([...$('ev').options].some(o => o.value === rep.event)) $('ev').value = rep.event;
   $('status').classList.add('hide'); $('rep').classList.remove('hide');   // visible first: the hour chart measures its card
@@ -707,7 +708,7 @@ window.addEventListener('resize', () => {
 });
 
 function setDay(day) {
-  view.day = day; view.staff = ''; showAllSales = false;
+  view.day = day; view.staff = ''; showAllSales = false; showAllItems = false;
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -772,11 +773,15 @@ function render() {
     : '<tr><td class="empty">אין מכירות</td></tr>';
 
   // ---- top items ----
-  const top = a.itemList.filter(i => i.qty > 0).slice(0, 15);
+  const sold = a.itemList.filter(i => i.qty > 0), top = showAllItems ? sold : sold.slice(0, 15);
   $('top').innerHTML = top.length
     ? `<tr><th>#</th><th>פריט</th><th>קטגוריה</th><th class="n">יחידות</th><th class="n">הכנסות</th></tr>` +
       top.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}${it.item_id ? ` <span class="muted">קוד ${esc(it.item_id)}</span>` : ''}</td><td class="muted">${esc(it.category)}</td><td class="n">${num(it.qty)}</td><td class="n">${money(it.revenue)}</td></tr>`).join('')
     : '<tr><td class="empty">אין מכירות</td></tr>';
+  const moreItems = $('topMore');
+  moreItems.classList.toggle('hide', top.length === sold.length);
+  moreItems.textContent = `הצג את כל ${num(sold.length)} הפריטים`;
+  moreItems.onclick = () => { showAllItems = true; moreItems.classList.add('hide'); render(); };
 
   renderSales(a);
   renderReturns(a);
