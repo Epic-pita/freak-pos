@@ -270,11 +270,12 @@
     } else if (s.tasks && s.tasks.err) body += para(late(esc(s.tasks.err)));
     return row('yesterday', 'אתמול', money + (tk ? '<br>' + dim(tk) : ''), body || para(s.schedKey ? 'אין עוד פירוט.' : 'כדי לראות מה סומן במשמרת צריך ' + schedLink() + '.', 'dim'), s);
   }
-  /** under which heading an open task stands: 'mine' (given to me), 'left' (the shift before today did not finish it: written open in its summary, or given to
-   *  whoever worked that day), 'late', 'open' */
+  /** under which heading an open task stands: 'mine' (given to me), 'left' (the last shift before today did not finish it: written open in its summary, or given to
+   *  whoever worked that day; on Sunday that shift is Friday's), 'late' (older ones too), 'open' */
   function secOf(t, me, today) {
     var role = /^(?:פתיחה|סגירה|משמרת):(\d{4}-\d{2}-\d{2})$/.exec(str(t.to));
-    return me && t.to === me ? 'mine' : (t.fromSummary && str(t.day) < today) || (role && role[1] < today) ? 'left' : t.overdue ? 'late' : 'open';
+    var was = t.fromSummary ? str(t.day) : role ? role[1] : '', from = today ? add(today, dow(today) === 0 ? -2 : -1) : '';
+    return me && t.to === me ? 'mine' : was && was < today && was >= from ? 'left' : t.overdue || (was && was < from) ? 'late' : 'open';
   }
   /** the open tasks as rows with a fixed place under their heading. prev = the rows on the screen while the box is open: they keep their order, a row that is no
    *  longer in the list stays where it was (gone), and new tasks come last, so nothing moves under a finger. prev = null: the list as it is now. */

@@ -151,9 +151,10 @@
     var by = {}, names = {};
     m.people.forEach(function (p) { var f = p.name.split(' ')[0]; by[f] = (by[f] || 0) + 1; });
     m.people.forEach(function (p) { var f = p.name.split(' ')[0]; names[p.id] = by[f] > 1 ? p.name : f; });
-    S.who = { id: id, names: names, at: Date.now() };
+    S.who = { id: id, names: names, at: Date.now(), tag: L.tag(schedKey()) };
   }
   function loadWho() {
+    if (S.who && S.who.tag !== L.tag(schedKey())) S.who = null;                       // another person signed in to the schedule here
     if (closed || (S.who && Date.now() - S.who.at < 86400000)) return;
     once('who', function () { return sched('tasksMe').then(function (j) { if (j && j.success && j.me) { known(slim(j), j.me.id); saveView(); } }); });
   }
