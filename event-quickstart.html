@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f1a20">
+<meta name="robots" content="noindex">
+<title>FREAK · כרטיס אירוע בדקה</title>
+<link rel="icon" href="./icon-192.png">
+<!-- One phone screen: how to use the event card (event.html). The long version is event-guide.html. No script, no data. Printable. -->
+<style>
+  :root{ --bg:#0f1a20; --surface:#16262e; --line:#2a4450; --teal:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#a9bcc5 }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.5; overflow-wrap:anywhere}
+  main{max-width:640px; margin:0 auto; padding:18px 16px 50px}
+  h1{color:var(--teal); font-size:24px; margin:0 0 4px}
+  .sub{color:var(--dim); font-size:15px; margin-bottom:14px}
+  ol{padding-inline-start:26px; margin:0}
+  li{margin:10px 0}
+  .ghost{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-top:16px}
+  .ghost h2{font-size:18px; color:var(--amber-hi); margin:0 0 6px}
+  .ghost ul{padding-inline-start:22px; margin:0}
+  .foot{color:var(--dim); font-size:15px; margin-top:16px}
+  a{color:var(--teal)}
+  @media print{ body{background:#fff; color:#000} .ghost{background:#f3f3f3; border-color:#ccc} h1,a{color:#1a4f66} .ghost h2{color:#7a4f00} .sub,.foot{color:#333} }
+</style>
+</head>
+<body>
+<main>
+  <h1>כרטיס אירוע בדקה</h1>
+  <div class="sub">לצוות החנות ולמנהלים · המסך: <a href="./event.html">event.html</a> · המדריך המלא: <a href="./event-guide.html">event-guide.html</a></div>
+  <ol>
+    <li>נכנסים פעם אחת ל-<a href="https://epic-pita.github.io/freak-app/">FREAK צוות</a> עם חשבון הגוגל. אחר כך פותחים את כרטיס האירוע ולוחצים על האירוע ברשימה.</li>
+    <li>בראש הכרטיס כתוב "עכשיו": הדבר הראשון שצריך לעשות באירוע, עם הכפתור שלו.</li>
+    <li>מנהל מסמן את המאפיינים של האירוע ולוחץ "לשמור מאפיינים". לפיהם המסך מציע משימות ובדיקות סגירה.</li>
+    <li>בשורה "משימות" המנהל בוחר "למי" לכל משימה ולוחץ "לפתוח את המשימות המסומנות". הן מופיעות בסידור העבודה.</li>
+    <li>כשאורזים לוחצים "להוסיף לרשימת הארגזים", בוחרים "יוצא לאירוע", ארגז, פריט וכמות ולוחצים "להוסיף".</li>
+    <li>כשמקפלים עושים אותו דבר עם "חוזר לחנות". המסך מציע את הפריטים שיצאו ועוד לא חזרו.</li>
+    <li>השורה "ארגזים" מראה לכל פריט כמה יצא, כמה נמכר, כמה חזר וכמה חסר.</li>
+    <li>אחרי האירוע פותחים את "להוריד בכספית": לכל מוצר כתוב כמה נמכר בדוכן וכמה נשאר להוריד. מורידים בכספית ביד ומסמנים ברשימה שבסיכום האירוע בקופת הדוכן.</li>
+    <li>בשורה "סגירה" מנהל מסמן כל בדיקה שנעשתה. הבעלים לוחץ "לסגור את האירוע".</li>
+    <li>ה-? למעלה פותח את העזרה של המסך. ה-? הקטן בתוך שורה פותח את ההסבר שלה.</li>
+  </ol>
+  <div class="ghost">
+    <h2>טוב לדעת</h2>
+    <ul>
+      <li>בלי קליטה ממשיכים לרשום. השורות נשמרות בטלפון וכתוב לידן "עוד לא נשמר". הן נשלחות לבד כשהקליטה חוזרת.</li>
+      <li>לחיצה כפולה לא רושמת שורה פעמיים ולא פותחת משימה פעמיים.</li>
+      <li>שורה שגויה מבטלים ב"לבטל שורה" ורושמים מחדש. היא נשארת ברשימה עם קו עליה.</li>
+      <li>את דוח המסופון שולחים אחרי האירוע. הוא נשאר בראש הכרטיס עד שהבדיקה מסומנת.</li>
+      <li>סכומים בשקלים רואים רק מנהלים ובעלים.</li>
+      <li>בשורה "מכירות", "לאן נכנס הכסף" מפרט מזומן, אשראי ו"אחר". מנהל בודק את ה"אחר" מול המקום שאליו נכנס ומסמן.</li>
+      <li>אירוע שעוד לא ברשימה: מנהל לוחץ "להוסיף אירוע חדש" בתחתית הרשימה. אירוע שהגיע בלי שם מקבל שם בראש הכרטיס שלו.</li>
+      <li>משימה של אירוע רחוק מאשרים כבר עכשיו. היא נפתחת לבד בסידור כשהתאריך שלה מתקרב.</li>
+      <li>כשמשהו חסר ברשימת הארגזים נפתחת לבד משימת ספירה בסידור.</li>
+      <li>"להדפיס דף לארגז" ו"להדפיס סיכום" מדפיסים רק את הדף, בלי שאר המסך.</li>
+    </ul>
+  </div>
+  <div class="foot">המסך לא משנה מלאי, לא נוגע בכספית ולא שולח הודעות. את המלאי בכספית מתקנים ידנית לפי הרשימה שבסיכום האירוע.</div>
+</main>
+</body>
+</html>

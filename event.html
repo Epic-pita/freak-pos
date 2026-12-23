@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#16262e">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; media-src 'self' blob: mediastream:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>FREAK כרטיס אירוע</title>
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./event.css">
+</head>
+<body>
+<header id="top"><div>
+  <h1>כרטיס אירוע</h1>
+  <span id="when"></span>
+  <button type="button" class="help-open" data-help="" aria-label="עזרה: איך עובד המסך">?</button>
+  <button id="refresh" type="button">לרענן</button>
+</div></header>
+<main>
+  <div id="msg" role="status" hidden></div>
+  <section id="find" class="pick" hidden>
+    <h2>לבחור אירוע</h2>
+    <label for="q">לחפש לפי שם או מספר</label>
+    <input id="q" type="search" autocomplete="off" enterkeyhint="search">
+  </section>
+  <div id="screen"></div>
+</main>
+<section id="print" aria-hidden="true"></section>
+<div id="bar"><button id="addBox" type="button" hidden>להוסיף לרשימת הארגזים</button></div>
+
+<dialog id="boxDlg" aria-labelledby="bH"><form id="boxForm" novalidate>
+  <h2 id="bH">להוסיף לרשימת הארגזים</h2>
+  <div class="seg" role="group" aria-label="לאן הפריט הולך">
+    <button type="button" id="bOut" aria-pressed="true">יוצא לאירוע</button>
+    <button type="button" id="bBack" aria-pressed="false">חוזר לחנות</button>
+  </div>
+  <label for="bBox">ארגז</label>
+  <div class="pair"><select id="bBox"></select><button type="button" class="quiet" id="bNew">ארגז חדש</button></div>
+  <label for="bQ">פריט</label>
+  <div class="pair"><input id="bQ" type="search" autocomplete="off" placeholder="שם, קוד או ברקוד"><button type="button" class="quiet" id="bScan">לסרוק</button></div>
+  <div id="reader" hidden></div>
+  <ul id="bFound"></ul>
+  <p id="bItem" hidden></p>
+  <label for="bQty">כמות</label>
+  <div class="qty"><button type="button" class="quiet" id="bLess" aria-label="פחות אחד">−</button><input id="bQty" type="text" inputmode="numeric" autocomplete="off" value="1" dir="ltr"><button type="button" class="quiet" id="bMore" aria-label="עוד אחד">+</button></div>
+  <p class="err" id="bErr" role="alert"></p>
+  <p id="bDone" role="status"></p>
+  <div class="acts"><button type="submit">להוסיף</button><button type="button" class="quiet" data-close>לסגור</button></div>
+  <p class="help-at"><button type="button" class="help-q" data-help="add" aria-label="עזרה: להוסיף לרשימת הארגזים">?</button></p>
+</form></dialog>
+
+<dialog id="closeDlg" aria-labelledby="cH"><form id="closeForm" novalidate>
+  <h2 id="cH">לסגור עם בדיקות פתוחות?</h2>
+  <p class="dim">אלה הבדיקות שעוד פתוחות:</p>
+  <ul id="cList"></ul>
+  <p class="dim">האירוע ייסגר והבדיקות הפתוחות יישארו בכרטיס. לכל בדיקה שאין לה משימה פתוחה תיפתח משימה בסידור. לבדיקת התשלומים ב"אחר" לא נפתחת משימה. מנהל מסמן אותה בכרטיס.</p>
+  <label for="cTo">למי המשימות</label>
+  <select id="cTo"></select>
+  <p class="err" id="cErr2" role="alert"></p>
+  <div class="acts"><button type="submit" id="cGo">לסגור את האירוע</button><button type="button" class="quiet" data-close>להשאיר פתוח</button></div>
+</form></dialog>
+
+<dialog id="askDlg" aria-labelledby="aH"><form id="askForm" novalidate>
+  <h2 id="aH">לבטל את השורה?</h2>
+  <p id="aText"></p>
+  <p class="dim" id="aNote">השורה תישאר ברשימה עם קו עליה ולא תיספר.</p>
+  <div class="acts"><button type="submit" id="aGo">לבטל את השורה</button><button type="button" class="quiet" data-close>להשאיר</button></div>
+</form></dialog>
+
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">איך עובד כרטיס האירוע</h2><button type="button" data-help-close>לסגור</button></div>
+  <p class="help-links"><a href="./event-quickstart.html">הדף המהיר</a><a href="./event-guide.html">המדריך המלא</a></p>
+  <section id="help-start" tabindex="-1"><h3>כניסה ובחירת אירוע</h3><ol>
+    <li>נכנסים פעם אחת ל-FREAK צוות עם חשבון הגוגל ואז פותחים את המסך הזה.</li>
+    <li>ברשימה מופיעים דוכנים ואירועים גדולים. לאירוע אחר לוחצים "להראות את כל האירועים" או מחפשים לפי שם.</li>
+    <li>לוחצים על אירוע והכרטיס שלו נפתח. "לרשימת האירועים" מחזיר לרשימה.</li>
+    <li>בראש הכרטיס כתוב "עכשיו": הדבר הראשון שצריך לעשות והכפתור שלו. מתחתיו מה שבא אחר כך.</li>
+    <li>המכירות, ההורדה בכספית והסגירה מופיעות בכרטיס מהיום הראשון של האירוע.</li>
+  </ol><p class="help-dim">האירועים מגיעים מרשימת האירועים של החנות. את התאריך, המקום והסוג של אירוע משנים שם.</p></section>
+  <section id="help-new" tabindex="-1" hidden><h3>אירוע חדש</h3><ol>
+    <li>בתחתית רשימת האירועים לוחצים "להוסיף אירוע חדש".</li>
+    <li>כותבים שם ויום ראשון ובוחרים מקום וסוג. יום אחרון ממלאים רק לאירוע של יותר מיום.</li>
+    <li>לוחצים "לשמור אירוע חדש". האירוע מופיע תחת "מחכים שרשימת האירועים תקלוט אותם".</li>
+    <li>אחרי שהרשימה קלטה אותו הוא מקבל מספר ומופיע עם שאר האירועים. אז פותחים לו כרטיס.</li>
+  </ol><p class="help-dim">אירוע חדש מוסיפים מנהלים ובעלים. טעות מתקנים ב"לבטל" ליד האירוע שמחכה ואז רושמים אותו מחדש.</p></section>
+  <section id="help-name" tabindex="-1"><h3>שם לאירוע שהגיע בלי שם</h3><ol>
+    <li>אירוע שנרשם ביומן הידני מגיע לרשימה בלי שם. בראש הכרטיס שלו מופיע שדה "שם האירוע".</li>
+    <li>כותבים שם ולוחצים "לשמור שם". השם מופיע בכרטיס, ברשימה ובמשימות שייפתחו.</li>
+  </ol><p class="help-dim">שם שומרים מנהלים ובעלים. לאירוע שיש לו שם ברשימת האירועים השדה לא מופיע.</p></section>
+  <section id="help-feat" tabindex="-1"><h3>מאפיינים</h3><ol>
+    <li>המסך מציע מאפיינים לפי סוג האירוע. מסמנים את מה שנכון לאירוע הזה.</li>
+    <li>לוחצים "לשמור מאפיינים". מהרגע הזה המסך מציע משימות ובדיקות סגירה לפיהם.</li>
+    <li>אפשר לשנות ולשמור שוב כל עוד האירוע לא נסגר.</li>
+  </ol><p class="help-dim">מאפיינים שומרים מנהלים ובעלים. שאר הצוות רואה אותם.</p></section>
+  <section id="help-tasks" tabindex="-1"><h3>משימות</h3><ol>
+    <li>פותחים את השורה "משימות". כל משימה מופיעה עם התאריך שלה.</li>
+    <li>מורידים את הסימון ממשימה שלא צריך ובוחרים "למי" לכל משימה שנשארה.</li>
+    <li>לוחצים "לפתוח משימות". הן נכנסות לסידור העבודה ומופיעות שם אצל מי שנבחר.</li>
+    <li>חוזרים לכרטיס כדי לראות מה פתוח ומה בוצע. את הביצוע מסמנים בסידור, לא כאן.</li>
+  </ol><p class="help-dim">הסידור קולט בקשות כל כמה דקות. עד אז כתוב "עוד לא נקלטה". משימה שהתאריך שלה רחוק מ-60 יום מאשרים כבר עכשיו. היא נשמרת בכרטיס ונפתחת לבד בסידור כשהתאריך מתקרב.</p></section>
+  <section id="help-boxes" tabindex="-1"><h3>ארגזים</h3><ol>
+    <li>השורה "ארגזים" מראה לכל פריט כמה יצא, כמה נמכר בקופת הדוכן וכמה חזר.</li>
+    <li>"חסר" הוא מה שיצא, לא נמכר ולא חזר. הוא מופיע אחרי שרושמים מה חזר.</li>
+    <li>מתחת לטבלה מופיע כל ארגז עם השורות שלו. שורה שגויה מבטלים ב"לבטל שורה" ורושמים מחדש.</li>
+    <li>כשמשהו חסר, נפתחת לבד משימת ספירה בסידור: ביום שאחרי שמסמנים בסגירה "הסחורה במקום ורשום מה חזר", או בסגירת האירוע.</li>
+    <li>"להדפיס דף לארגז" מדפיס את מה שיצא בארגז הזה, כדי להדביק עליו.</li>
+  </ol><p class="help-dim">הרשימה לא משנה מלאי בכספית ולא בשום מקום אחר. שורה לא נמחקת, היא רק מסומנת כמבוטלת.</p></section>
+  <section id="help-add" tabindex="-1"><h3>להוסיף לרשימת הארגזים</h3><ol>
+    <li>לוחצים "להוסיף לרשימת הארגזים" בתחתית הכרטיס.</li>
+    <li>בוחרים "יוצא לאירוע" כשאורזים או "חוזר לחנות" כשמקפלים.</li>
+    <li>בוחרים ארגז. לארגז נוסף לוחצים "ארגז חדש".</li>
+    <li>כותבים שם, קוד או ברקוד ובוחרים את הפריט מהרשימה, או לוחצים "לסרוק" ומכוונים את המצלמה לברקוד.</li>
+    <li>קובעים כמות ולוחצים "להוסיף". החלון נשאר פתוח לפריט הבא.</li>
+  </ol><p class="help-dim">בלי קליטה השורות נשמרות בטלפון ונשלחות לבד כשהקליטה חוזרת. עד אז כתוב לידן "עוד לא נשמר".</p></section>
+  <section id="help-goods" tabindex="-1"><h3>להוריד בכספית</h3><ol>
+    <li>השורה מראה לכל מוצר כמה נמכר בדוכן, כמה כבר סומן שהורד בכספית וכמה נשאר להוריד. מה שהקונה החזיר למדף כבר ירד מהמספר.</li>
+    <li>מורידים את מה שנשאר בכספית ביד. המסך לא משנה שם כלום.</li>
+    <li>מסמנים כל מוצר ברשימה שבסיכום האירוע בקופת הדוכן. חוזרים לכאן ולוחצים "לרענן".</li>
+    <li>מוצר שנמכר שוב אחרי הסימון חוזר לרשימה עם ההפרש.</li>
+    <li>"להחזיר" מופיע כשמוצר הורד בכספית ואז חזר מהקונה. מחזירים את הכמות בכספית ומסמנים מחדש בקופת הדוכן.</li>
+    <li>כתוב "עוד לא נמצאו מכירות": בודקים שכל הטלפונים של הדוכן נשלחו. פותחים בכל אחד את קופת הדוכן כשיש קליטה ומחכים שהמכירות יישלחו. אם באמת לא נמכר דבר, מנהל מסמן את בדיקת המלאי בשורה "סגירה".</li>
+  </ol></section>
+  <section id="help-sales" tabindex="-1"><h3>מכירות</h3><ol>
+    <li>השורה "מכירות" מראה את הסיכום מקופת הדוכן. מנהלים ובעלים רואים גם סכומים ואת האשראי מול הגיליון שסגירת החודש קוראת.</li>
+    <li>"לאן נכנס הכסף" מפרט את כל הכסף של האירוע: מזומן, אשראי וכל תשלום שנרשם בקופת הדוכן כ"אחר" לפי ההערה שהמוכר כתב. למטה כתוב אם שלושתם יחד שווים לסך ההכנסות.</li>
+    <li>כשיש תשלומים ב"אחר" מופיעה הבדיקה "התשלומים ב"אחר" נבדקו מול המקום שאליו נכנסו". מנהל בודק כל שורה ולוחץ "לסמן". החלפה הביאה סחורה ולא כסף.</li>
+    <li>"להדפיס סיכום" מדפיס דף אחד: המכירות, מה נשאר להוריד בכספית, הארגזים, הבדיקות וההשוואה לאירוע הקודם.</li>
+  </ol></section>
+  <section id="help-close" tabindex="-1"><h3>סגירה</h3><ol>
+    <li>כל בדיקה נסגרת כשהמשימה שלה בוצעה בסידור, או כשמנהל לוחץ "לסמן" כאן או "בוצע" בראש הכרטיס.</li>
+    <li>דוח המסופון: מהיום האחרון של האירוע הוא מופיע בראש הכרטיס עד שהבדיקה "דוח המסופון נשלח" מסומנת. לדוכן שמכר ואף אחד לא פתח לו משימה, המשימה נפתחת לבד למשמרת של היום שאחרי.</li>
+    <li>הבעלים לוחץ "לסגור את האירוע". אם נשארו בדיקות פתוחות המסך מראה אותן ושואל למי לפתוח עליהן משימות.</li>
+  </ol><p class="help-dim">הבדיקה "המלאי תוקן בכספית" נסגרת לבד כשלא נשאר מה להוריד. כל עוד נשארו יחידות היא פתוחה, גם אם המשימה בוצעה. בסגירת האירוע נפתחת עליהן משימה חדשה.</p></section>
+  <section id="help-prev" tabindex="-1"><h3>מול הקודם</h3><ol>
+    <li>פותחים את השורה "מול הקודם" ובוחרים את האירוע הקודם מאותו סוג.</li>
+    <li>לוחצים "לשמור". הטבלה מראה את שני האירועים זה ליד זה ואת השינוי ביניהם.</li>
+  </ol><p class="help-dim">סכומים בשקלים ומספר המכירות מגיעים רק למנהלים ולבעלים. כל השאר רואים יחידות. ברשימה מופיעים רק אירועים מוקדמים יותר שיש להם סיכום בקופת הדוכן.</p></section>
+  <section id="help-offline" tabindex="-1"><h3>בלי קליטה</h3><ol>
+    <li>הכרטיס האחרון שנפתח בטלפון נפתח גם בלי קליטה. בראש המסך כתוב ממתי המצב.</li>
+    <li>שורות ארגזים, מאפיינים וסימוני בדיקות נשמרים בטלפון ונשלחים כשהקליטה חוזרת.</li>
+    <li>פתיחת משימות וסגירת אירוע צריכות קליטה. אם אין תשובה לוחצים שוב, שום דבר לא נפתח פעמיים.</li>
+  </ol></section>
+  <p class="help-dim">המסך לא משנה מלאי, לא נוגע בכספית ולא שולח הודעות.</p>
+</div></dialog>
+<noscript>המסך צריך JavaScript.</noscript>
+<script src="./event-logic.js"></script>
+<script src="./event-page.js"></script>
+</body>
+</html>
