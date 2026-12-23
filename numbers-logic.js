@@ -13,7 +13,7 @@
   // parts (this folder's history, 22/12/2026: numbers.html #help-trn, numbers-guide.html, numbers-quickstart.html).
   var TRN_ON = false;
   var VERSION = 'nm0.3', NUM_TRN_ACTION = 'trn.numbers', SCHEDULE = 'https://epic-pita.github.io/freak-schedule/';
-  var RANGES = [['week', 'השבוע'], ['month', 'החודש'], ['prev', 'החודש הקודם']];
+  var RANGES = [['week', 'השבוע'], ['month', 'החודש'], ['prev', 'החודש הקודם']], HOUR_RANGES = RANGES.concat([['year', 'השנה']]);
 
   // ---------- words and days ----------
   function str(v) { return v === null || v === undefined ? '' : String(v); }
@@ -69,8 +69,13 @@
         persons: Array.isArray(m.persons) ? m.persons.map(function (p) { return { name: str(p.name), total: num(p.total) ? p.total : 0, byGroup: p.byGroup || {}, waiting: wait(p.waiting) }; }) : null,
         weeks: m.weeks.map(function (w) { return { from: str(w.from), to: str(w.to), byGroup: w.byGroup || {}, total: num(w.total) ? w.total : 0, waiting: wait(w.waiting) }; }) };
     }
+    function year(y) {
+      if (!y || !Array.isArray(y.months) || !Array.isArray(y.persons)) return null;
+      return { total: num(y.total) ? y.total : 0, months: y.months.map(function (m) { return { ym: str(m.ym), total: num(m.total) ? m.total : null, source: str(m.source), waiting: wait(m.waiting) }; }),
+        persons: y.persons.map(function (p) { return { name: str(p.name), total: num(p.total) ? p.total : 0, byMonth: p.byMonth || {}, waiting: num(p.waiting) ? p.waiting : 0 }; }) };
+    }
     var cur = month(j && j.month);
-    return cur ? { asOf: asText(j.asOf), month: cur, prev: month(j.prev), notes: (Array.isArray(j.notes) ? j.notes : []).map(str).filter(Boolean) } : null;
+    return cur ? { asOf: asText(j.asOf), month: cur, prev: month(j.prev), year: year(j.year), notes: (Array.isArray(j.notes) ? j.notes : []).map(str).filter(Boolean) } : null;
   }
   /** the tournaments' answer → { ok, at, weeks, months } or null */
   function slimTrn(j) {
@@ -128,7 +133,7 @@
     return para(late(esc(text))) + (why ? para(esc(why), 'dim') : '') + '<div class="acts">' + btn('retry', 'לנסות שוב', { box: box }) + '</div>';
   }
   function seg(box, cur) {
-    return '<div class="seg" role="group" aria-label="תקופה">' + RANGES.map(function (r) { return btn('range', r[1], { box: box, v: r[0], pressed: cur === r[0], quiet: cur !== r[0] }); }).join('') + '</div>';
+    return '<div class="seg" role="group" aria-label="תקופה">' + (box === 'hours' ? HOUR_RANGES : RANGES).map(function (r) { return btn('range', r[1], { box: box, v: r[0], pressed: cur === r[0], quiet: cur !== r[0] }); }).join('') + '</div>';
   }
   function head(box, title, help) {
     return '<div class="bh"><h2 id="h-' + box + '">' + title + '</h2><button type="button" class="help-q" data-help="' + help + '" aria-label="עזרה: ' + esc(title) + '">?</button></div>';
@@ -137,13 +142,33 @@
   function nameFn(people) {
     var by = Object.create(null);
     people.forEach(function (p) { var f = first(p.name); by[f] = (by[f] || 0) + 1; });
-    return function (p) { var f = first(p.name); return by[f] > 1 ? p.name : f; };
+    return function (p) { var f = first(p.name); return by[f] > 1 || p.name.indexOf('(לא ברשימת') !== -1 ? p.name : f; };
   }
 
+  /** the year: every month, and every person's hours in every month. The server adds, nothing is counted here */
+  function yearHtml(hw, now) {
+    var y = hw.data.year;
+    if (!y) return failBox('hours', 'השעות של השנה לא נקראו.', hw.err) + sourceLine(hw, now, 'הסידור');
+    var name = function (ym) { return monthName(ym).split(' ')[0]; }, wait = 0, shown = y.persons.filter(function (p) { return p.total > 0 || p.waiting > 0; }), nm = nameFn(shown);
+    var till = y.months.filter(function (m) { return m.source === 'till'; }), all = y.months.filter(function (m) { return m.source === 'all'; });
+    y.months.forEach(function (m) { wait += m.waiting.rows; });
+    var span2 = function (a) { return a.length > 1 ? name(a[0].ym) + ' עד ' + name(a[a.length - 1].ym) : name(a[0].ym); };
+    var out = '<div class="cols"><div>' + para('<b>השנה, ' + esc(str(y.months[0] && y.months[0].ym).slice(0, 4)) + ': ' + hrs(y.total) + ' שעות</b>');
+    out += '<table><thead><tr><th scope="col">חודש</th><th scope="col">שעות</th></tr></thead><tbody>' + y.months.map(function (m) {
+      return '<tr><th scope="row">' + name(m.ym) + '</th><td>' + (m.total === null ? 'לא נקרא' : hrs(m.total)) + '</td></tr>' + (m.waiting.rows ? '<tr><td colspan="2" class="dim">' + waits(m.waiting) + '</td></tr>' : '');
+    }).join('') + '</tbody></table>' + (wait ? para(dim('השעות שמחכות לא בסכום')) : '') + '</div><div>';
+    out += '<details class="sub" data-row="people" open><summary class="link">לפי עובד</summary><ul class="who">' + shown.map(function (p) {
+      var parts = y.months.filter(function (m) { return num(p.byMonth[m.ym]) && p.byMonth[m.ym] > 0; }).map(function (m) { return name(m.ym) + ' ' + hrs(p.byMonth[m.ym]); }).join(', ');
+      return '<li><b>' + esc(nm(p)) + '</b> ' + hrs(p.total) + ' שעות' + (parts ? '<br><span class="dim">' + parts + '</span>' : '') + (p.waiting > 0 ? '<br><span class="dim">' + waits({ rows: 1, hours: p.waiting }) + '</span>' : '') + '</li>';
+    }).join('') + '</ul></details></div></div>';
+    out += (till.length ? para(span2(till) + ': מקור הקופה', 'asof') : '') + (all.length ? para(span2(all) + ': מקור קופה, שעון, דיווחי מנחים ותיקונים שאושרו', 'asof') : '');
+    return out + (hw.err ? sourceLine(hw, now, 'הסידור') : para('נכון ל-' + ltr(hw.asText || dmhm(hw.at)), 'asof'));
+  }
   function hoursHtml(s) {
     var r = s.ui.hr, hw = s.hw, open = '<section class="box" id="hours" aria-labelledby="h-hours">', out = open + head('hours', 'שעות לפי מטרה', 'hours') + seg('hours', r);
     if (!s.schedKey) return out + (s.refusedWhy ? para(late('הסידור לא נתן את השעות: ' + esc(s.refusedWhy))) : '') + para('כדי לראות שעות צריך ' + schedLink() + '.') + '</section>';
     if (!hw) return out + para('<span class="wait">נטען…</span>') + '</section>';
+    if (r === 'year' && hw.data) return out + yearHtml(hw, s.now) + '</section>';
     var f = hoursFor(s, r), src = f.m ? f.m.source : '', what = src === 'all' ? 'קופה, שעון, דיווחי מנחים ותיקונים שאושרו' : src === 'till' ? 'הקופה' : 'השעון של הסידור';
     if (f.state === 'fail') return out + failBox('hours', f.why, hw.err) + sourceLine(hw.data ? hw : null, s.now, 'הסידור') + '</section>';
     var m = f.m, label = r === 'week' ? 'השבוע, ' + span(f.from, f.to) : r === 'prev' ? 'החודש הקודם, ' + monthName(m.ym) : 'החודש, ' + monthName(m.ym);

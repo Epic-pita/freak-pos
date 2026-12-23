@@ -27,6 +27,13 @@ test('the month before: decided by the till and says so, with its own note; only
 test('by person: first names, the whole name when shared, who only waits is there, who has nothing is not', () => {
   const t = words(at('month')); assert(t.includes('דנה לוי 60 שעות: משמרת חנות 50, חוגים 10')); assert(t.includes('דנה כהן')); assert(/רון 0 שעותעוד 12.25 שעות מחכות לאישור/.test(t)); assert(!t.includes('גיל'));
 });
+test('the year: every month, every person by month, what waits beside, an unread month is not a zero, a name outside the list is whole', () => {
+  const year = { total: 1100.5, months: [{ ym: '2026-10', total: null, source: '' }, { ym: '2026-11', total: 1027, source: 'till', waiting: none }, { ym: '2026-12', total: 73.5, source: 'all', waiting: { rows: 3, hours: 12.25 } }],
+    persons: [{ name: 'דנה לוי', total: 160, byMonth: { '2026-11': 100, '2026-12': 60 }, waiting: 0 }, { name: 'רון גל', total: 0, byMonth: {}, waiting: 12.25 }, { name: 'גיל בר', total: 0, byMonth: {}, waiting: 0 }, { name: 'שם זר (לא ברשימת העובדים)', total: 3, byMonth: { '2026-11': 3 }, waiting: 0 }] };
+  const t = words(at('year', ans({ year }))); assert(/השנה, 2026: 1,?100.5 שעות/.test(t), t.slice(0, 300)); assert(t.includes('אוקטוברלא נקרא')); assert(t.includes('דנה 160 שעותנובמבר 100, דצמבר 60')); assert(t.includes('עוד 12.25 שעות מחכות לאישור'));
+  assert(t.includes('שם זר (לא ברשימת העובדים) 3')); assert(!t.includes('גיל')); assert(t.includes('נובמבר: מקור הקופה')); assert(t.includes('דצמבר: מקור קופה, שעון'));
+  assert(words(at('year', ans())).includes('השעות של השנה לא נקראו.')); assert(!/[—–]|, ו|שכר/.test(t));
+});
 test('nothing counted yet but hours wait: said as empty, with the waiting hours', () => { const t = words(at('month', ans({ month: month({ total: 0, weeks: WEEKS.map(w => week(w.from, w.to, {})), persons: [] }) }))); assert(t.includes('עוד אין שעות שנספרו החודש.')); assert(t.includes('12.25')); });
 test('a read that failed is a failure and never a zero; old numbers say that they are old', () => {
   const t = words(N.render(S({ hw: { data: null, at: 0, asText: '', err: 'שעות הקופה לא נקראו' } }))); assert(t.includes('השעות לא נקראו.')); assert(t.includes('לנסות שוב')); assert(!/ 0 שעות/.test(t));
