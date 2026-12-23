@@ -158,7 +158,7 @@
     out += '<div class="cols"><div>' + para('<b>' + (y === hw.data.year ? 'השנה, ' : '') + num4(y) + ': ' + hrs(y.total) + ' שעות</b>');
     out += '<table><thead><tr><th scope="col">חודש</th><th scope="col">שעות</th></tr></thead><tbody>' + y.months.map(function (m) {
       return '<tr><th scope="row">' + name(m.ym) + '</th><td>' + (m.total === null ? 'לא נקרא' : hrs(m.total)) + '</td></tr>' + (m.waiting.rows ? '<tr><td colspan="2" class="dim">' + waits(m.waiting) + '</td></tr>' : '');
-    }).join('') + '</tbody></table>' + (wait ? para(dim('השעות שמחכות לא בסכום')) : '') + (y === hw.data.year ? hw.data.month.notes : (hw.data.prev || { notes: [] }).notes).map(function (n) { return para(late(name((y === hw.data.year ? hw.data.month : hw.data.prev).ym) + ': ' + esc(n))); }).join('') + '</div><div>';
+    }).join('') + '</tbody></table>' + (wait ? para(dim('השעות שמחכות לא בסכום')) : '') + (y === hw.data.year ? hw.data.month.notes : (hw.data.prev && str(hw.data.prev.ym).slice(0, 4) === num4(y) ? hw.data.prev.notes : [])).map(function (n) { return para(late(name((y === hw.data.year ? hw.data.month : hw.data.prev).ym) + ': ' + esc(n))); }).join('') + '</div><div>';
     out += '<details class="sub" data-row="people" open><summary class="link">לפי עובד</summary><ul class="who">' + shown.map(function (p) {
       var parts = y.months.filter(function (m) { return num(p.byMonth[m.ym]) && p.byMonth[m.ym] > 0; }).map(function (m) { return name(m.ym) + ' ' + hrs(p.byMonth[m.ym]); }).join(', ');
       return '<li><b>' + esc(nm(p)) + '</b> ' + hrs(p.total) + ' שעות' + (parts ? '<br><span class="dim">' + parts + '</span>' : '') + (p.waiting > 0 ? '<br><span class="dim">' + waits({ rows: 1, hours: p.waiting }) + '</span>' : '') + '</li>';
