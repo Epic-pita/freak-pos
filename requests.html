@@ -75,6 +75,9 @@
   .pick{background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:9px 10px; margin:5px 0; cursor:pointer; font-size:15px}
   .pick small{color:var(--dim); display:block; font-size:12px}
   .chosen{background:#1e1b4b; border:1px solid #4338ca; border-radius:12px; padding:10px 12px; margin:8px 0}
+  .banner .actions{margin:10px 0 2px}
+  .one{display:flex; align-items:center; gap:10px; min-height:44px; margin:0; font-size:16px; color:var(--ink); cursor:pointer} .one input{width:24px; height:24px; flex:none}
+  .peers{margin:4px 0 6px; padding-inline-start:20px; font-size:14px; max-height:168px; overflow-y:auto; overflow-wrap:anywhere}
   .stepper{display:flex; align-items:center; gap:8px} .stepper button{width:44px; font-size:20px; padding:6px} .stepper input{text-align:center; width:70px}
   #toast{position:fixed; bottom:16px; left:12px; right:12px; z-index:200; display:none; align-items:center; gap:10px; background:#1e293b; border:1px solid var(--edge); border-radius:12px; padding:12px 14px; font-size:15px; box-shadow:0 6px 24px #0008}
   #toast.warn{background:#5a2a20} #toast.ok{background:#1e4a28}
@@ -206,9 +209,12 @@
     <ol><li>בדקת אם אפשר להשיג? לוחצים "אפשר להביא" או "אי אפשר".</li>
       <li>הזמנת מהספק? "הוזמן", עם שם הספק.</li>
       <li>המוצר בחנות ושמור ללקוח? "הגיע ושמנו בצד".</li>
+      <li>התקשרת ולא ענו? לוחצים "אין מענה". הבקשה חוזרת לרשימה של מחר. אחרי 3 שיחות מחליטים: "לנסות שוב" או "לבטל את הבקשה".</li>
       <li>דיברת עם הלקוח? "הודענו ללקוח". אם לא בא לאסוף ודיברת איתו שוב, לוחצים "הודענו שוב".</li>
       <li>בסוף "נאסף". אם הלקוח ויתר והמוצר חזר למכירה, "חזר למדף".</li></ol>
     <p>הכפתור הגדול הוא הצעד הבא. אחרי כל לחיצה נפתחים כמה שדות. נשמר רק אחרי "אישור".</p>
+    <p>עוד לקוחות מחכים לאותו מוצר? לפני "אישור" בוחרים אם התשובה רק לבקשה הזאת או לכולן.</p>
+    <p>בקשה פתוחה יותר משנה? שואלים את הלקוח ולוחצים "כן, עדיין רלוונטי" או "לא, לבטל".</p>
     <p>ספק, הערה, קישור לכספית, קישור מהאינטרנט וביטול נמצאים תחת "עוד".</p>
     <p>יש לבקשה קישור מהאינטרנט? לוחצים עליו ודף המוצר נפתח.</p>
     <p class="dim">בקשה שנכתבה ביד? פותחים "עוד", לוחצים "לקשר לפריט בכספית" ובוחרים את הפריט, כדי שהמערכת תזהה שהוא הגיע.</p></section>
@@ -232,7 +238,7 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 'r1.6';
+const BUILD = 'r1.7';
 // Backends: the Apps Script deployments of the special-orders sheet. ?api=test = TEST (invented data only),
 // ?api=local = the bench on this PC. Never a URL from the address bar.
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbx2RFLSfZSlH_FrR8xXWRiW4BvOO77lMWS5zXeDAvK1g_IXeW4VFMoNKrlm3wiYWFKC7w/exec';   // live since 23/12/2026
@@ -256,6 +262,8 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)}));
 const ddmm = iso => { const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('he-IL',{timeZone:TZ,day:'2-digit',month:'2-digit'}); };
+/** "29/11 03:19" */
+const ddhm = iso => { const d=new Date(iso); return iso && !isNaN(d) ? ddmm(iso).replace('.','/')+' '+d.toLocaleTimeString('he-IL',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}) : ''; };
 const daysAgo = iso => { const d=new Date(iso); return isNaN(d) ? '' : Math.max(0, Math.round((Date.now()-d.getTime())/86400000)); };
 const daysHe = n => n==='' ? '' : n===0 ? 'היום' : n===1 ? 'יום אחד' : n===2 ? 'יומיים' : n+' ימים';
 const norm = s => String(s||'').toLowerCase().replace(/["'׳״`.,:;!?()\[\]{}\/\\_\-]+/g,' ').replace(/\s+/g,' ').trim();
@@ -267,6 +275,8 @@ function webLink(s, words){
   return '<a class="web" href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">'+(words || '<bdi dir="ltr">'+esc(site.replace(/^www\./,''))+'</bdi>')+'</a>';
 }
 /** On a card: only a link that opens, on a line of its own. What is not a link is seen inside the request. */
+/** the last call that was not answered, while the customer waits to be told: "שיחה 2 · 29/11 03:19". A time that nobody wrote is not shown */
+const lastCall = x => x.tries && (x.state==='ARRIVED' || x.state==='CANT') ? 'שיחה '+x.tries+(x.triedAt ? ' · <bdi dir="ltr">'+ddhm(x.triedAt)+'</bdi>' : '') : '';
 const cardLink = x => { const a = x.link ? webLink(x.link, 'קישור למוצר') : ''; return a.startsWith('<a') ? '<div>'+a+'</div>' : ''; };
 function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
@@ -456,7 +466,7 @@ function card(x){
   const why = x.today ? '<div class="why">'+esc(x.today)+'</div>' : '';
   return '<div class="card" data-id="'+esc(x.id)+'"><div class="l1"><span class="item">'+esc(x.item)+(x.qty>1?' ×'+x.qty:'')+'</span>'
     +'<span class="chip st-'+esc(x.state)+'">'+esc(st)+'</span></div>'
-    +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · '+esc(x.id)+' · '+ddmm(x.created)+(x.supplier?' · '+esc(x.supplier):'')+(x.free?' · <span class="chip free">נכתב ביד</span>':'')+(x.triage && tab!=='triage'?' · <span class="chip">מחכה למיון</span>':'')+'</div>'+cardLink(x)+why
+    +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · '+esc(x.id)+' · '+ddmm(x.created)+(x.supplier?' · '+esc(x.supplier):'')+(x.free?' · <span class="chip free">נכתב ביד</span>':'')+(x.triage && tab!=='triage'?' · <span class="chip">מחכה למיון</span>':'')+'</div>'+(lastCall(x)?'<div class="who">'+lastCall(x)+'</div>':'')+cardLink(x)+why
     +(x.triage && tab==='triage' ? '<div class="actions"><button type="button" class="green" data-tri="keep">עדיין רלוונטי</button><button type="button" class="red" data-tri="cancel">כבר לא</button></div>' : '')
     +'</div>';
 }
@@ -480,6 +490,7 @@ const STEPS = [
   ['כנראה הגיע, לבדוק על המדף', x=>/כנראה הגיע/.test(x.today||'')],
   ['להודיע ללקוח', x=>x.state==='ARRIVED' || x.state==='CANT'],
   ['מחכים שהלקוח יאסוף', x=>x.state==='TOLD'],
+  ['לשאול אם עדיין רלוונטי', x=>/עדיין רלוונטי/.test(x.today||'')],
   ['לבדוק ולהזמין', x=>x.state==='CHECKING' || x.state==='CAN'],
   ['הוזמן, מחכים לספק', ()=>true]
 ];
@@ -584,37 +595,59 @@ function renderReq(){
     +'<span>לקוח</span><span>'+esc(x.name)+'</span>'
     +'<span>טלפון</span><span>'+tel+'</span>'
     +'<span>מצב</span><span><span class="chip st-'+esc(x.state)+'">'+esc(l.states[x.state]||x.state)+'</span> מאז '+ddmm(x.since)+' ('+daysHe(daysAgo(x.since))+')</span>'
+    +(lastCall(x)?'<span>אין מענה</span><span>'+lastCall(x)+'</span>':'')
     +(x.supplier?'<span>ספק</span><span>'+esc(x.supplier)+'</span>':'')
     +(x.expected?'<span>צפוי</span><span>'+esc(x.expected)+'</span>':'')
     +(x.preorder?'<span>הזמנה מוקדמת</span><span>'+esc(x.preorder)+'</span>':'')
     +(x.note?'<span>הערה</span><span>'+esc(x.note)+'</span>':'')
     +'<span>נוצר</span><span>'+ddmm(x.created)+' · '+esc(x.createdBy||'')+' · '+esc(x.source)+'</span>'
     +'</div>';
-  if(x.today) h += '<div class="banner amber">'+esc(x.today)+'</div>';
+  const may = x.actions||[], ask = (words, yes, yesText, noText, why) => '<div class="banner amber">'+words+(may.includes(yes) ? '<div class="actions"><button type="button" class="green" data-one="'+yes+'">'+yesText+'</button><button type="button" class="red" data-no="'+why+'">'+noText+'</button></div>' : '')+'</div>';
+  if(x.decide) h += ask('היו '+x.tries+' שיחות בלי מענה. מחליטים: לנסות שוב או לבטל?', 'TRY_AGAIN', 'לנסות שוב', 'לבטל את הבקשה', 'NO_ANSWER');
+  if(x.stale) h += ask('הבקשה פתוחה כבר '+daysAgo(x.created)+' ימים. עדיין רלוונטי?', 'RELEVANT', 'כן, עדיין רלוונטי', 'לא, לבטל', 'NOT_RELEVANT');
+  if(x.today && !x.decide && !/עדיין רלוונטי/.test(x.today)) h += '<div class="banner amber">'+esc(x.today)+'</div>';
   if(x.samePhoneOpen && x.samePhoneOpen.length) h += '<div class="banner info">'+(x.samePhoneOpen.length===1 ? 'ללקוח הזה יש עוד בקשה פתוחה' : 'ללקוח הזה יש עוד '+x.samePhoneOpen.length+' בקשות פתוחות')+': '+x.samePhoneOpen.map(i=>'<bdi style="white-space:nowrap">'+esc(i)+'</bdi>').join(' · ')+'</div>';
   if(x.triage && BOOT && BOOT.me.role==='manager') h += '<div class="banner info">בקשה ישנה שמחכה למיון. <button type="button" class="green" data-tri2="keep">עדיין רלוונטי</button> <button type="button" class="red" data-tri2="cancel">כבר לא</button></div>';
   const wa = BOOT && canWrite() && BOOT.shopPhone && BOOT.waEnabled && (x.state==='ARRIVED' || x.state==='TOLD');
-  const may = x.actions||[], main = (NEXT[x.state]||may).filter(a=>may.includes(a)), rest = may.filter(a=>!main.includes(a));
+  const main = (NEXT[x.state]||may).filter(a=>may.includes(a)), rest = may.filter(a=>!main.includes(a) && a!=='TRY_AGAIN' && a!=='RELEVANT');      // these two are answers to a question above
   const btn = (a,cls) => '<button type="button" data-a="'+a+'" class="'+cls+'">'+esc(actName(a))+'</button>';
   h += '<div class="actions">';
   const waHtml = first => wa && first===(x.state==='ARRIVED') ? '<button type="button" class="green'+(first?' next':'')+'" id="waBtn">💬 וואטסאפ ללקוח</button>' : '';   // told already: picking up comes first
   h += waHtml(true) + main.map((a,i)=>btn(a, i===0 && NEXT[x.state] ? 'primary next' : '')).join('') + waHtml(false) + '</div>';
   if(rest.length) h += '<details class="more"><summary>עוד</summary><div class="actions">' + rest.map(a=>btn(a, a==='CANCEL' ? 'ghost' : '')).join('') + '</div></details>';
   h += '<div id="actForm"></div>';
-  h += '<div class="log"><b>מה קרה</b>'+(x.log||[]).map(e=>'<div>'+ddmm(e.at)+' · '+esc(l.actions[e.action]||({CREATE:'נוצרה',MIGRATE:'הועתקה מהגיליון הישן'})[e.action]||e.action)
+  h += '<div class="log"><b>מה קרה</b>'+(x.log||[]).map(e=>'<div>'+(e.at ? (e.action==='CALLED' || e.action==='NO_ANSWER' ? '<bdi dir="ltr">'+ddhm(e.at)+'</bdi>' : ddmm(e.at))+' · ' : '')+esc(l.actions[e.action]||({CREATE:'נוצרה',MIGRATE:'הועתקה מהגיליון',CALLED:'ניסיון להתקשר'})[e.action]||e.action)
         +(e.supplier?' · '+esc(e.supplier):'')+(e.method?' · '+esc(l.toldMethods[e.method]||e.method):'')
         +(e.reason?' · '+esc(l.cantReasons[e.reason]||l.cancelReasons[e.reason]||e.reason):'')+(e.link?' · '+webLink(e.link):'')+(e.note?' · '+esc(e.note):'')+' · '+esc(e.by||'')+'</div>').join('')+'</div>';
   $('reqBody').innerHTML = h;
-  $('reqBody').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>actForm(b.dataset.a));
+  $('reqBody').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>b.dataset.a==='NO_ANSWER' ? oneTap('NO_ANSWER') : actForm(b.dataset.a));
+  $('reqBody').querySelectorAll('[data-one]').forEach(b=>b.onclick=()=>oneTap(b.dataset.one));
+  $('reqBody').querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>{ actForm('CANCEL'); $('fReason').value = b.dataset.no; });
   $('reqBody').querySelectorAll('[data-tri2]').forEach(b=>b.onclick=()=>triage(CUR.id, b.dataset.tri2, true));
   if(wa) $('waBtn').onclick = openWa;
 }
 /** What usually comes next from each state: the first is the wide button, the others stand beside it, all the rest is under "עוד". */
-const NEXT = { CHECKING:['ORDERED','CAN','CANT','ARRIVED'], CAN:['ORDERED','CANT','ARRIVED'], ORDERED:['ARRIVED','ORDERED','CANT'], CANT:['TOLD'], ARRIVED:['TOLD','PICKED','SHELF'], TOLD:['PICKED','TOLD','SHELF'] };
+const NEXT = { CHECKING:['ORDERED','CAN','CANT','ARRIVED'], CAN:['ORDERED','CANT','ARRIVED'], ORDERED:['ARRIVED','ORDERED','CANT'], CANT:['TOLD','NO_ANSWER'], ARRIVED:['TOLD','NO_ANSWER','PICKED','SHELF'], TOLD:['PICKED','TOLD','SHELF'] };
 /** the button's words; four of them depend on the request: told already, ordered already (another date), linked already (a wrong link can be put right) */
 function actName(a){ return a==='TOLD' && CUR.state==='TOLD' ? 'הודענו שוב' : a==='ORDERED' && CUR.state==='ORDERED' ? 'לעדכן את ההזמנה' : a==='LINK' && CUR.code ? 'להחליף פריט בכספית' : a==='WEBLINK' && CUR.link ? 'להחליף קישור מהאינטרנט' : (L().actions[a]||a); }
 function opts(obj){ return Object.keys(obj).map(k=>'<option value="'+k+'">'+esc(obj[k])+'</option>').join(''); }
 let actUuid = null;
+/** One press with nothing to fill in. The same press after a lost answer keeps its id (the request did not change), so it is never written twice. */
+let tap = { what:'', uuid:'', on:false };
+async function oneTap(a){
+  if(tap.on) return;
+  const what = a+' '+CUR.id+' '+CUR.seen;
+  if(tap.what !== what) tap = { what, uuid:uuid(), on:false };
+  $('actForm').innerHTML = ''; actUuid = tap.uuid; tap.on = true;
+  try{ await doAct(a); } finally{ tap.on = false; }
+}
+/** the others who wait for the same product (the server says who): one answer can be for all of them, and unless it is chosen it is only for this one */
+const waitHe = n => n===1 ? 'עוד לקוח אחד מחכה למוצר הזה' : 'עוד '+n+' לקוחות מחכים למוצר הזה';
+function peersHtml(a){
+  const p = /^(CAN|CANT|ORDERED)$/.test(a) && CUR.peers || [];
+  return !p.length ? '' : '<div class="banner info"><b>'+waitHe(p.length)+'</b><ul class="peers">'+p.map(o=>'<li>'+esc(o.item)+' · '+esc(o.first)+' · <bdi>'+esc(o.id)+'</bdi>'+(o.supplier?' · '+esc(o.supplier):'')+'</li>').join('')+'</ul>'
+    +'<label class="one"><input type="radio" name="fAll" id="fOnly" checked> רק לבקשה הזאת</label><label class="one"><input type="radio" name="fAll" id="fAll"> לכל '+(p.length+1)+' הבקשות</label></div>';
+}
 function actForm(a){
   actUuid = uuid();
   const l=L(), f=$('actForm');
@@ -633,6 +666,7 @@ function actForm(a){
   if(a==='LINK') h+='<label for="fLinkQ">הפריט בכספית</label><input id="fLinkQ" placeholder="שם או ברקוד" autocomplete="off"><div id="fLinkPicks"></div><input type="hidden" id="fCode">';
   if(a==='WEBLINK') h+='<label for="fWeb">הכתובת של דף המוצר</label><input id="fWeb" type="url" dir="ltr" autocomplete="off" placeholder="https://">';
   if(a==='TOLD') h+='<label for="fMethod">איך הודענו</label><select id="fMethod"><option value="">בוחרים…</option>'+opts(l.toldMethods)+'</select>';
+  h+=peersHtml(a);
   h+='<label for="fNote">הערה'+(a==='NOTE'?'':' (לא חובה)')+'</label><input id="fNote" maxlength="2000" autocomplete="off"><div id="fMsg"></div>';
   h+='<div class="actions"><button type="button" class="primary" id="fGo">אישור</button><button type="button" class="ghost" id="fNo">ביטול</button></div></div>';
   f.innerHTML=h;
@@ -653,27 +687,30 @@ function actForm(a){
   f.scrollIntoView({behavior:'smooth', block:'center'});
 }
 async function doAct(a){
-  const v = id => ($(id)||{}).value || '', id = CUR.id;
+  const v = id => ($(id)||{}).value || '', id = CUR.id, form = !!$('fGo');
   const body = { action:'act', step:a, uuid:actUuid, id, seen:CUR.seen, reason:v('fReason'), supplier:v('fSup'), expected:v('fExp'), method:v('fMethod'), code:v('fCode'), link:v('fWeb'), note:v('fNote'), deviceAt:new Date().toISOString() };
+  if(($('fAll')||{}).checked) body.also = CUR.peers.map(o=>({ id:o.id, seen:o.seen }));
   const here = () => CUR && CUR.id===id;         // the person may have gone back, or on to another request, while this was on its way
   const say = t => { const m = here() && $('fMsg'); if(m) m.innerHTML = '<div class="banner red">'+esc(t)+'</div>'; else toast(id+': '+t,'warn',7000); };
   pending.add(id);
-  $('fGo').disabled = true;
+  if(form) $('fGo').disabled = true;
   busy(true); const r = await post(body); busy(false);
   if($('fGo') && here()) $('fGo').disabled = false;
   if(r.ok){
     pending.delete(id);
-    toast(/^(NOTE|SUPPLIER|LINK|WEBLINK)$/.test(a) ? 'נשמר' : 'נשמר: '+(L().states[r.state]||''),'ok');
+    const left = (r.also||[]).filter(o=>!o.ok).map(o=>o.id), many = (r.also||[]).length-left.length+1;
+    if(r.also && r.also.length) toast('נשמר ב-'+many+' בקשות: '+(L().states[r.state]||'')+(left.length ? '. לא עודכנו כי השתנו בינתיים: '+left.join(', ') : ''), left.length?'warn':'ok', left.length?9000:4000);
+    else toast(({ NO_ANSWER:'נרשם: אין מענה', TRY_AGAIN:'מתחילים לנסות שוב', RELEVANT:'נשאר פתוח' })[a] || (/^(NOTE|SUPPLIER|LINK|WEBLINK)$/.test(a) ? 'נשמר' : 'נשמר: '+(L().states[r.state]||'')),'ok');
     if(a==='TOLD') sessionStorage.removeItem('g1_wa_'+id);
     loadList(); if(here()) await openReq(id);
     return;
   }
-  if(r.code==='NET' || r.code==='ERROR') return say('אין תשובה מהשרת, אולי זה לא נשמר. לוחצים שוב "אישור" (לא יירשם פעמיים).');
+  if(r.code==='NET' || r.code==='ERROR') return say('אין תשובה מהשרת, אולי זה לא נשמר. לוחצים שוב '+(form ? '"אישור"' : 'על אותו כפתור')+' (לא יירשם פעמיים).');
   pending.delete(id);
   if(r.code!=='CHANGED') return say(r.error||'שגיאה');
   loadList(); if(!here()) return toast(id+': מישהו עדכן את הבקשה בינתיים, לפתוח ולבדוק','warn',6000);
   await openReq(id);                             // the new state; what was typed is put back, to be pressed again or left
-  if(here() && a!=='LINK' && (CUR.actions||[]).includes(a)){
+  if(here() && form && a!=='LINK' && (CUR.actions||[]).includes(a)){
     actForm(a);
     [['fReason','reason'],['fSup','supplier'],['fExp','expected'],['fMethod','method'],['fWeb','link'],['fNote','note']].forEach(x=>{ if($(x[0])) $(x[0]).value = body[x[1]]; });
     say('מישהו עדכן את הבקשה בינתיים. למעלה רואים את המצב החדש. עדיין צריך? לוחצים "אישור".');
