@@ -35,6 +35,10 @@ test('the year: every month, every person by month, what waits beside, an unread
   { const x = ans({ year }); x.month.notes = ['לא נספרו כאן']; assert(words(at('year', x)).includes('דצמבר: לא נספרו כאן')); }
   assert(words(at('year', ans())).includes('השעות של השנה לא נקראו.')); assert(!/[—–]|, ו|שכר/.test(t));
 });
+test('the year before: a choice only when the server has it, and its own numbers', () => {
+  const y = (n, t) => ({ total: t, months: [{ ym: n + '-01', total: t, source: 'till', waiting: none }], persons: [] }), a = ans({ year: y('2027', 5), lastYear: y('2026', 77) }), s = r => N.render(S({ hw: slot(a), ui: { hr: 'year', yr: r, tr: 'month', open: { people: true } } }));
+  assert(!at('year', ans({ year: y('2027', 5) })).includes('data-act="year"')); assert(words(s()).includes('השנה, 2027: 5')); assert(words(s('last')).includes('2026: 77')); assert(!words(s('last')).includes('השנה, 2026'));
+});
 test('nothing counted yet but hours wait: said as empty, with the waiting hours', () => { const t = words(at('month', ans({ month: month({ total: 0, weeks: WEEKS.map(w => week(w.from, w.to, {})), persons: [] }) }))); assert(t.includes('עוד אין שעות שנספרו החודש.')); assert(t.includes('12.25')); });
 test('a read that failed is a failure and never a zero; old numbers say that they are old', () => {
   const t = words(N.render(S({ hw: { data: null, at: 0, asText: '', err: 'שעות הקופה לא נקראו' } }))); assert(t.includes('השעות לא נקראו.')); assert(t.includes('לנסות שוב')); assert(!/ 0 שעות/.test(t));

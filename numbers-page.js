@@ -181,6 +181,7 @@
   host.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, box = b.dataset.box;
+    if (a === 'year') { S.ui.yr = b.dataset.v; draw(); return; }
     if (a === 'range') { S.ui[box === 'hours' ? 'hr' : 'tr'] = b.dataset.v; draw(); }
     else if (a === 'retry') { if (box === 'trn') loadTrn(); else { S.refused = false; loadHours(); } draw(); }
   });
