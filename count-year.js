@@ -54,8 +54,11 @@
     return out;
   }
 
-  /** The product should be in the shop: the till or the stock system holds some of it. */
-  function expected(it) { return Number(it.caspitQty) > 0 || Number(it.computed) > 0; }
+  /** The product should be in the shop: the stock system holds some of it, or the till does and the stock system knows the product. */
+  function expected(it) { return Number(it.computed) > 0 || (Number(it.caspitQty) > 0 && !!it.status); }
+
+  /** Only the till holds some of it: never counted, not sold for a year (250 cards on 24/12/2026). Shown apart, so that nobody looks all night for old cards; found on a shelf it is counted like any other. */
+  function tillOnly(it) { return Number(it.caspitQty) > 0 && !expected(it); }
 
   /** The lines of the closing document: one for each product and condition, zero left out. Sorted by department and name. */
   function document_(folded, items) {
@@ -74,6 +77,6 @@
     return out.sort(function (a, b) { return a.dept.localeCompare(b.dept, 'he') || a.name.localeCompare(b.name, 'he') || (a.cond < b.cond ? -1 : 1); });
   }
 
-  var api = { fold: fold, expected: expected, document: document_, FIELDS: F };
+  var api = { fold: fold, expected: expected, tillOnly: tillOnly, document: document_, FIELDS: F };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FreakYear = api;
 })(typeof self !== 'undefined' ? self : this);

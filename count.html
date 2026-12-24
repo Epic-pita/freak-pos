@@ -1903,10 +1903,10 @@ function yearPaint(){
 }
 /** the products that should be here, and how many of them were counted */
 function yearStats(){
-  let all=0, done=0, clash=0;
-  for(const it of items.values()) if(FreakYear.expected(it)){ all++; if(yearSum[it.code]) done++; }
+  let all=0, done=0, clash=0, till=0;
+  for(const it of items.values()){ if(FreakYear.expected(it)){ all++; if(yearSum[it.code]) done++; } else if(FreakYear.tillOnly(it) && !yearSum[it.code]) till++; }
   for(const c in yearSum) if(yearSum[c].clash.length) clash++;
-  return { all, done, clash, any: Object.keys(yearSum).length };
+  return { all, done, clash, till, any: Object.keys(yearSum).length };
 }
 function yearProgress(){
   const st = yearStats(), p = st.all ? st.done/st.all : 0;
@@ -1992,10 +1992,10 @@ function yearFix(it, p){
 function openYearList(tab){ if(tab) yearTab = tab; pauseScan(); show('screen-year'); yearShown = 60; renderYearList(); yearPull(); }
 function renderYearList(){
   const st = yearStats(), box = $('yearList'), q = $('yearSearch').value.trim().toLowerCase(), depts = new Map(), rows = [];
-  const tabs = [['left','לא נספרו', st.all-st.done], ['clash','לבדוק', st.clash], ['done','נספרו', st.any]];
+  const tabs = [['left','לא נספרו', st.all-st.done], ['clash','לבדוק', st.clash], ['done','נספרו', st.any], ['till','רק בקופה', st.till]];
   $('yearTabs').innerHTML = ''; tabs.forEach(t=>{ const c=document.createElement('button'); c.className='chip'+(t[0]===yearTab?' onc':''); c.textContent=t[1]+' '+t[2]; c.onclick=()=>{ yearTab=t[0]; yearShown=60; renderYearList(); }; $('yearTabs').appendChild(c); });
   const take = (it, f) => { const d = it.dept||'בלי מחלקה'; depts.set(d, (depts.get(d)||0)+1); rows.push([it, f, d]); };
-  if(yearTab==='left'){ for(const it of items.values()) if(FreakYear.expected(it) && !yearSum[it.code]) take(it, null); }
+  if(yearTab==='left' || yearTab==='till'){ const want = yearTab==='left' ? FreakYear.expected : FreakYear.tillOnly; for(const it of items.values()) if(want(it) && !yearSum[it.code]) take(it, null); }
   else for(const c in yearSum){ const f = yearSum[c]; if(yearTab==='clash' && !f.clash.length) continue; take(items.get(c) || { code:c, name:f.name, dept:'לא קיים בכספית', barcodes:f.bc?[f.bc]:[], unknown:true }, f); }
   const sel = $('yearDept'), keep = sel.value;
   sel.innerHTML = '<option value="">כל המחלקות</option>'+[...depts].sort((a,b)=>a[0].localeCompare(b[0],'he')).map(d=>'<option value="'+esc(d[0])+'">'+esc(d[0])+' ('+d[1]+')</option>').join('');
