@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1a20">
+<meta name="theme-color" content="#0f172a">
 <link rel="manifest" href="./order.webmanifest">
 <link rel="icon" href="./icon-192.png">
 <title>הזמנה מספק</title>
@@ -323,10 +323,10 @@
     #list .card{margin:0}
     #list .more{grid-column:1 / -1}
   }
-  @media (min-width:1000px){ #list{grid-template-columns:repeat(3,minmax(0,1fr))} }
-  /* or1.1 desktop (≥ 1000 px): one top bar (title · tabs · me · updated · ⟳), the filters as a sidebar on the right that is always open and
+  @media (min-width:880px){ #list{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  /* or1.1 desktop (≥ 880 px): one top bar (title · tabs · me · updated · ⟳), the filters as a sidebar on the right that is always open and
      scrolls on its own, the list in the rest of the width (dense table-like rows; cards in 3 columns, 4 from 1600 px) */
-  @media (min-width:1000px){
+  @media (min-width:880px){
     .wrap{max-width:none; padding:0 16px}
     #top{display:flex; align-items:center; gap:10px; padding:6px 16px; flex-wrap:wrap}
     #topline{display:contents}
@@ -378,9 +378,9 @@
     .drow .pace{margin-top:0}
   }
   @media (min-width:1280px){ .dlay{grid-template-columns:330px minmax(0,1fr)} #side{width:330px} }
-  /* 1000–1279 px: three card columns of ~220 px are too narrow for picture + text side by side: a 72 px picture floats at the start and the
+  /* 880–1279 px: three card columns of ~220 px are too narrow for picture + text side by side: a 72 px picture floats at the start and the
      text wraps around it, then uses the card's full width */
-  @media (min-width:1000px) and (max-width:1279px){
+  @media (min-width:880px) and (max-width:1279px){
     #main #list:not(.listmode) .crow{display:block}
     #main #list:not(.listmode) .picbox{float:right; margin:0 0 4px 8px}
     #main #list:not(.listmode) .pic{width:72px; height:72px}
@@ -404,70 +404,71 @@
   #helpOv li{margin:8px 0}
   #helpOv .hfoot{color:var(--dim); font-size:15px}
   .hmini{background:none; border:1px solid var(--line); color:var(--teal-hi); min-height:44px; font-size:15px; margin-top:12px}
-  @media (min-width:1000px){ #helpBtn{order:9} }
+  @media (min-width:880px){ #helpBtn{order:9} }
 </style>
+<link rel="stylesheet" href="./help.css">
+<link rel="stylesheet" href="./ui.css" media="screen">
+<link rel="stylesheet" href="./order-look.css" media="screen">
 </head>
-<body>
-<div id="nosup" class="hide">
-  <h1>חסר ספק בקישור</h1>
-  <p>הקישור צריך לכלול את שם הספק. פתח שוב את הקישור שקיבלת.</p>
-</div>
+<body data-ui="order">
+<header class="ui-bar">
+  <span class="ui-brand">FREAK TLV</span>
+  <a class="ui-home" href="https://epic-pita.github.io/freak-app/">ל-FREAK צוות</a>
+  <button id="meBtn" type="button" class="ui-who" title="להחלפת שם" aria-label="להחלפת שם"><span id="meName"></span></button>
+  <button id="helpBtn" type="button" class="help-open" title="עזרה" aria-label="עזרה" aria-haspopup="dialog">?</button>
+</header>
+<main id="nosup" class="hide">
+  <div class="ui-head"><h1>חסר ספק בקישור</h1><button type="button" class="help-q" data-hq="sup" aria-label="עזרה">?</button></div>
+  <div class="ui-card"><p>בקישור הזה לא כתוב לאיזה ספק מזמינים. נכנסים דרך FREAK צוות או פותחים שוב את הקישור שקיבלתם.</p><a class="ui-btn main" href="https://epic-pita.github.io/freak-app/">ל-FREAK צוות</a></div>
+</main>
 
-<div id="pick" class="hide">
-  <h1>לאיזה ספק להזמין?</h1>
-  <p>בחר ספק. הטלפון זוכר את הספק האחרון ומציג אותו ראשון.</p>
+<main id="pick" class="hide">
+  <div class="ui-head"><h1>לאיזה ספק להזמין?</h1><button type="button" id="pickHelp" class="help-q" aria-label="עזרה">?</button></div>
+  <p>בוחרים ספק. המכשיר זוכר את הספק האחרון ומציג אותו ראשון.</p>
   <div id="pickList"></div>
-  <button type="button" class="hmini" id="pickHelp">? איך עובדים עם דף ההזמנה</button>
-</div>
+</main>
 
-<div id="gate" class="hide">
-  <h1 id="gateTitle">הזמנה מספק</h1>
-  <p><b>פתח את הקישור שקיבלת.</b> הדף נפתח מהקישור שנשלח לך בהודעה, והטלפון זוכר אותו מאז.</p>
-  <p>אם יש לך את המפתח עצמו, הדבק אותו כאן:</p>
-  <input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="מפתח">
-  <button id="keyBtn" class="bigbtn go">המשך</button>
-  <p id="gateMsg"></p>
-</div>
+<main id="gate" class="hide">
+  <div class="ui-head"><h1 id="gateTitle">הזמנה מספק</h1><button type="button" class="help-q" data-hq="sup" aria-label="עזרה">?</button></div>
+  <div class="ui-card">
+    <p id="gateMsg"></p>
+    <p>מנהלים נכנסים דרך FREAK צוות. מי שקיבל קישור אישי פותח אותו, והמכשיר זוכר אותו מאז.</p>
+    <a class="ui-btn main" id="gateApp" href="https://epic-pita.github.io/freak-app/">ל-FREAK צוות</a>
+    <details id="gateKey"><summary>יש לי מפתח אישי</summary>
+      <input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="מפתח" aria-label="המפתח האישי">
+      <button id="keyBtn" class="ui-btn">כניסה</button>
+    </details>
+  </div>
+</main>
 
-<div id="names" class="hide">
-  <h1>מי ממלא את ההזמנה?</h1>
-  <p>בחר את השם שלך. הכמויות שתרשום יופיעו לכולם תחת השם הזה.</p>
+<main id="names" class="hide">
+  <div class="ui-head"><h1>מי ממלא את ההזמנה?</h1><button type="button" class="help-q" data-hq="sup" aria-label="עזרה">?</button></div>
+  <p>בוחרים את השם שלכם. הכמויות שתרשמו יופיעו לכולם תחת השם הזה.</p>
   <div id="nameList"></div>
-  <p id="namesMsg"></p>
-</div>
+  <p id="namesMsg" class="ui-empty"></p>
+</main>
 
-<div id="app" class="hide">
-  <div id="top">
-    <div id="topline">
-      <span id="dot"></span><span id="title">הזמנה מספק</span><button id="supBtn" class="hide" aria-haspopup="true" aria-expanded="false" aria-controls="supMenu" aria-label="ספק"><span class="sl">ספק ▾</span><span class="sn"></span></button><span id="ver"></span>
-      <span id="me"><span id="meName"></span><button id="meBtn">החלף</button></span>
-      <span id="queueBadge" class="hide">0</span>
-      <span id="upd"></span>
-      <button id="refreshBtn" title="רענון">⟳</button>
-      <button id="helpBtn" type="button" title="עזרה" aria-label="עזרה" aria-haspopup="dialog">?</button>
-    </div>
-    <div id="tabs"></div>
-    <div id="supMenu" class="hide" role="menu" aria-label="ספק"></div>
-  </div>
-  <div class="wrap">
-    <div id="banners"></div>
-    <div id="view"></div>
-    <div id="pnote"></div>
-    <div id="foot"></div>
-  </div>
-</div>
+<main id="app" class="ui-page hide">
+  <div class="ui-head"><h1 id="title">הזמנה מספק</h1><button id="supBtn" class="hide" aria-haspopup="true" aria-expanded="false" aria-controls="supMenu" aria-label="ספק"><span class="sl">ספק ▾</span><span class="sn"></span></button><span id="queueBadge" class="hide">0</span><button id="refreshBtn" type="button" class="ui-ref">↻ רענון</button><button type="button" class="help-q" data-hq="view" aria-label="עזרה">?</button><div id="supMenu" class="hide" role="menu" aria-label="ספק"></div></div>
+  <div class="strip"><span id="dot"></span><span id="upd"></span><span id="ver"></span></div>
+  <div id="top"><div id="tabs" class="ui-tabs"></div></div>
+  <div id="banners"></div>
+  <div id="view"></div>
+  <div id="pnote"></div>
+  <div id="foot"></div>
+</main>
 
 <!-- SCR-26: the screen's help. Opened by the "?" in the top bar at the part of the tab on screen. Text only: nothing here writes or sends. -->
 <div id="helpOv" class="hide" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
   <div class="hbox">
-    <div class="hhead"><h2 id="helpTitle">עזרה: דף ההזמנה</h2><button type="button" id="helpX">סגור</button></div>
+    <div class="hhead"><h2 id="helpTitle">עזרה: דף ההזמנה</h2><button type="button" id="helpX">לסגור</button></div>
     <div class="hlinks"><a href="./order-quickstart.html">דף מהיר להזמנה</a><a href="./receive-quickstart.html">דף מהיר לקבלה</a><a href="./order-guide.html">המדריך המלא עם תמונות</a></div>
     <div class="hjump"><button type="button" data-hlp="sup">ספק</button><button type="button" data-hlp="catalog">קטלוג</button><button type="button" data-hlp="mine">ההזמנה שלי</button><button type="button" data-hlp="summary">סיכום</button><button type="button" data-hlp="recv">קבלה</button><button type="button" data-hlp="net">בלי קליטה</button></div>
     <section id="hlp-sup"><h3>בחירת ספק</h3><ol>
       <li>נכנסים מהאפליקציה FREAK צוות ולוחצים על הספק ברשימה. הספק האחרון שפתחתם עומד ראשון.</li>
-      <li>כדי לעבור לספק אחר לוחצים למעלה על "ספק ▾" ובוחרים ספק מהרשימה.</li>
+      <li>כדי לעבור לספק אחר לוחצים ליד הכותרת על "ספק ▾" ובוחרים ספק מהרשימה.</li>
       <li>כמות שעוד לא נשמרה נשלחת לפני המעבר. כשאין קליטה הדף שואל לפני שהוא עובר.</li>
-      <li>אם הדף שואל "מי ממלא את ההזמנה?", לוחצים על השם שלכם. הטלפון זוכר אותו אצל כל ספק.</li>
+      <li>אם הדף שואל "מי ממלא את ההזמנה?", לוחצים על השם שלכם. כדי להחליף אותו לוחצים על השם שבפס העליון. המכשיר זוכר אותו אצל כל ספק.</li>
     </ol></section>
     <section id="hlp-catalog"><h3>קטלוג</h3><ol>
       <li>מחפשים בשורת החיפוש לפי שם, מק״ט או ברקוד, או לוחצים על קבוצה. "סינון ▾" פותח עוד סינונים.</li>
@@ -499,9 +500,9 @@
       <li>כדי לבטל קבלה ששמרתם בטעות פותחים אותה ב"קבלות קודמות" ולוחצים "בטל את הקבלה". אפשר רק בשעה הראשונה ורק לפני שהוקלד משהו בהזמנה החדשה.</li>
     </ol></section>
     <section id="hlp-net"><h3>בלי קליטה</h3><ol>
-      <li>כשאין קליטה ממשיכים להקליד. מה שהקלדתם נשמר בטלפון ונשלח לבד כשהקליטה חוזרת.</li>
+      <li>כשאין קליטה ממשיכים להקליד. מה שהקלדתם נשמר במכשיר ונשלח לבד כשהקליטה חוזרת.</li>
       <li>המספר הכתום למעלה הוא כמה כמויות עוד מחכות לשליחה. הנקודה למעלה ירוקה כשיש חיבור ואדומה כשאין.</li>
-      <li>"עודכן" למעלה אומר מתי הדף קיבל נתונים בפעם האחרונה. "קטלוג מ-" הוא היום שממנו המחירים של הספק. הכפתור ⟳ מרענן.</li>
+      <li>"עודכן" למעלה אומר מתי הדף קיבל נתונים בפעם האחרונה. "קטלוג מ-" הוא היום שממנו המחירים של הספק. "רענון" קורא שוב עכשיו.</li>
     </ol></section>
     <p class="hfoot">הדף לא שולח הזמנה לספק, לא כותב לכספית ולא שולח הודעות.</p>
   </div>
@@ -606,7 +607,7 @@ const fq = {};                   // facet id → the text typed in a big facet's
 const fx = {};                   // facet id → true when a big facet shows its full list (A→Z) instead of the 12 most common ("עוד N")
 let gAll = false;                 // phone: the group row shows every group (else the most common ones, the flags, the active one and "עוד N קבוצות ▾")
 const G_TOP = 2;
-const DESK = window.matchMedia('(min-width:1000px)');   // or1.1: the desktop layout (a filter sidebar that is always open, dense rows)
+const DESK = window.matchMedia('(min-width:880px)');   // or1.1: the desktop layout (a filter sidebar that is always open, dense rows)
 let showShort = false;           // the summary's "under the supplier's minimum" list is folded until tapped
 let showBmiss = false;           // or1.8 (L17): the brain's proposals this supplier does not carry — folded until tapped
 // or1.9 (L17, the operator 17/11 14:36): "the brain is wrong about this item". A mark is NEVER a quantity: it rides the same
@@ -688,7 +689,7 @@ function safeUrl(u){
 const safeImg = u => { const s = safeUrl(u); return /^https:/i.test(s) ? s : ''; };
 const imgOf = r => safeImg(r && r.image);
 function toast(msg, cls='', ms=2600){
-  const t=$('toast'); $('toastMsg').textContent=msg; t.className=cls; t.style.display='flex';
+  const t=$('toast'); $('toastMsg').textContent=msg; t.className='ui-toast '+cls; t.style.display='flex';
   clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', ms);
 }
 function fetchT(url, opts, ms){ const c=new AbortController(); const t=setTimeout(()=>c.abort(), ms); return fetch(url, {...opts, signal:c.signal}).finally(()=>clearTimeout(t)); }
@@ -1262,7 +1263,7 @@ function renderRecv(){
       '<div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div>' +
       '<div class="q">' + (r.id ? 'הוזמן ' + (CAPS.receipts ? qU(r.id, r.ordered) : num(r.ordered)) : 'לא בהזמנה') + '</div></div>' +
       '<div class="s"><bdi dir="ltr">' + esc(r.sku || '') + '</bdi>' + (g && g.pending ? ' · נשמר…' : g && g.person ? ' · נספר ' + esc(g.person) : '') + '</div>' +
-      '<div class="rin">' + (r.image ? '<img class="rimg" src="' + esc(safeUrl(r.image)) + '" alt="" loading="lazy">' : '') +
+      '<div class="rin">' + (r.image ? '<img class="rimg" src="' + esc(safeUrl(r.image)) + '" alt="" loading="lazy">' : '<span class="rimg ph"></span>') +
       '<label>הגיע</label><input class="got" inputmode="numeric" data-rin="' + esc(r.id || ('x:' + normT(r.title))) + '" value="' + esc(String(v)) + '">' +
       (CAPS.receipts ? '<span class="un">' + esc(unitHe(r.id)) + ' <b data-eq="' + unitsOf(r.id) + '">' + esc(eqHe(unitsOf(r.id), v)) + '</b></span>' : '') + '</div></div>';
   }).join('');
@@ -1812,7 +1813,7 @@ async function load(full){
     }
     else { renderTop(); renderBanners(); }
     if (ratesChanged && !structural){ for (const e of document.querySelectorAll('#view .rline')) e.remove(); if (view === 'catalog') paintRates($('view')); renderTop(); }
-    if (structural && !$('names').classList.contains('hide')) showNames();
+    if ((structural || !people.length) && !$('names').classList.contains('hide')) showNames();
     if (loadAgain){ loadAgain = false; setTimeout(()=>load(false), 300); }
   }
 }
@@ -1827,7 +1828,7 @@ function renderTop(){
   document.title = S.title_he; $('title').textContent = S.title_he; $('gateTitle').textContent = S.title_he; swLabel();
   $('ver').textContent = BUILD + (MODE !== 'live' ? ' · ' + MODE : '');
   $('meName').textContent = person || '';
-  $('upd').innerHTML = (lastOk ? 'עודכן ' + esc(hhmm(lastOk)) : 'לא עודכן') + (cat && cat.data_date ? '<br>' + esc(S.date_he) + esc(ddmm(cat.data_date)) : '') + nwTopHtml() + (RATES && RATES.byId.size && RATES.as_of ? '<br>קצב מכירה ' + esc(ddmm(RATES.as_of)) : '');
+  $('upd').innerHTML = ((lastOk ? 'עודכן ' + esc(hhmm(lastOk)) : 'לא עודכן') + (cat && cat.data_date ? '<br>' + esc(S.date_he) + esc(ddmm(cat.data_date)) : '') + nwTopHtml() + (RATES && RATES.byId.size && RATES.as_of ? '<br>קצב מכירה ' + esc(ddmm(RATES.as_of)) : '')).replace(/<br>/g, ' · ');
   $('upd').classList.toggle('stale', !!lastOk && Date.now() - lastOk > 3 * POLL_MS);
   $('pnote').textContent = S.price.dealer_note_he ? S.price.dealer_he + ': ' + S.price.dealer_note_he : '';
   $('foot').textContent = 'גרסה ' + BUILD + (MODE !== 'live' ? ' · ' + (MODE === 'local' ? 'בדיקה מקומית' : 'שרת ניסיון') : '') + (who ? ' · ' + (ROLE_HE[who] || who) : '');
@@ -1886,7 +1887,7 @@ function renderBanners(){
   if (sheetMissing) b.push('<div class="banner amber">הגיליון של ההזמנה עוד לא הוכן. נסה שוב מאוחר יותר.</div>');
   else if (cat && cat.bad) b.push('<div class="banner red"><b>הקטלוג שהתקבל לא בפורמט המוכר.</b> אי אפשר לרשום כמויות עד שהוא יתוקן.</div>');
   else if (cat && !cat.rows.length) b.push('<div class="banner amber">הקטלוג עוד לא נטען. נסה שוב מאוחר יותר.</div>');
-  if ((lastOk && Date.now() - lastOk > 3 * POLL_MS) || (!lastOk && netDown)) b.push('<div class="banner amber">אין חיבור כרגע — ' + (ready() ? 'מה שתרשום נשמר בטלפון ונשלח כשהחיבור חוזר.' : 'הכמויות יופיעו כשהחיבור יחזור.') + '</div>');
+  if ((lastOk && Date.now() - lastOk > 3 * POLL_MS) || (!lastOk && netDown)) b.push('<div class="banner amber">אין חיבור כרגע — ' + (ready() ? 'מה שתרשום נשמר במכשיר ונשלח כשהחיבור חוזר.' : 'הכמויות יופיעו כשהחיבור יחזור.') + '</div>');
   for (const { e, n } of otherQ){ const he = esc(supHe(e));   // or1.3 fix round: another supplier's values still on this phone (this supplier's own: the badge)
     b.push('<div class="banner amber"><b>' + qtyHe(n) + ' של ' + he + notSavedHe(n) + '</b> — ' + (n === 1 ? 'היא נשלחת' : 'הן נשלחות') + ' רק כשפותחים את ' + he + ' בטלפון הזה, תוך 24 שעות.<button class="qgo" data-goq="' + esc(e.id) + '">לפתוח את ' + he + ' עכשיו</button></div>'); }
   $('banners').innerHTML = b.join('');
@@ -2029,10 +2030,10 @@ function render(){
   if (keep){ const inp = keep.fid ? $(keep.fid) : document.querySelector('input[data-qin="' + CSS.escape(keep.v) + '"]'); if (inp){ inp.value = keep.val; inp.focus({ preventScroll:true }); try{ inp.setSelectionRange(keep.sel, keep.sel); }catch(e){} } }
 }
 
-/** the sticky top bar's height, for the desktop sidebar and strip that stick under it */
-function setTopH(){ const t = $('top'); if (t && t.offsetHeight) document.documentElement.style.setProperty('--toph', t.offsetHeight + 'px'); }
+/** where the bar and the tabs under it end, for the desktop sidebar and strip that stick there */
+function setTopH(){ const t = $('top'); if (t && t.offsetHeight) document.documentElement.style.setProperty('--toph', ((parseFloat(getComputedStyle(t).top) || 0) + t.offsetHeight) + 'px'); }
 window.addEventListener('resize', setTopH);
-// crossing 1000 px (a window resized, a tablet turned) redraws the catalog in the other layout
+// crossing 880 px (a window resized, a tablet turned) redraws the catalog in the other layout
 DESK.addEventListener('change', () => { if (view === 'catalog') render(); else setTopH(); });
 
 /* ---------- catalog (group chip × the settings' facets × pace × dealer-price range × search, one sort) ---------- */
@@ -2146,7 +2147,7 @@ function renderCatalog(){
   const total = cat ? cat.rows.length : 0, act = activeChips(), list = isList(), desk = DESK.matches;
   const plbl = S.price.dealer_he + (S.currency.symbol ? ' ' + S.currency.symbol : '');
   const range = '<div class="range"><span class="flbl">'+esc(plbl)+'</span><input id="pmin" type="text" inputmode="decimal" placeholder="מ-" value="'+esc(F.pmin)+'" aria-label="'+esc(plbl)+' מ-"><span class="flbl">–</span><input id="pmax" type="text" inputmode="decimal" placeholder="עד" value="'+esc(F.pmax)+'" aria-label="'+esc(plbl)+' עד"></div>';
-  const tools = '<div class="tools"><input id="q" type="search" placeholder="'+esc(searchHint())+'" value="'+esc(query)+'" autocomplete="off">' +
+  const tools = '<div class="tools"><input id="q" type="search" placeholder="חיפוש" title="'+esc(searchHint())+'" aria-label="'+esc(searchHint())+'" value="'+esc(query)+'" autocomplete="off">' +
     '<select id="sort" aria-label="סידור">' + SORTS.map(([id, t]) => '<option value="'+id+'"'+(F.sort===id?' selected':'')+'>'+esc(t)+'</option>').join('') + '</select></div>';
   const chipHtml = ([id, t, n, note], x) => '<span class="chip'+(x ? ' ' + x : '')+(chip===id?' on':'')+'" data-chip="'+esc(id)+'"'+(note ? ' title="'+esc(note)+'"' : '')+'><bdi>'+esc(t)+'</bdi><span class="n">'+num(n)+'</span></span>';
   const actHtml = act.map(([kind, a, b, he]) => '<span class="chip act" '+(kind === 'fac' ? 'data-fac="'+esc(a)+'" data-val="'+esc(b)+'"' : kind === 'pace' ? 'data-pace="'+esc(a)+'"' : 'data-price="1"')+'><bdi>'+bidiNums(he)+'</bdi><span class="x">×</span></span>').join('');
@@ -2155,7 +2156,7 @@ function renderCatalog(){
   // or1.8 (L17): on the phone above the list, on a desktop at the top of the sidebar, so the list keeps its density.
   // or1.9: his own marks ride in the same place, under the brain's box - one place, not a second screen.
   const bbox = preBoxHtml() + brainBoxHtml() + marksListHtml() + markSheetHtml();
-  const listHtml = '<div id="list"'+(list ? ' class="listmode"' : '')+'>' + (rows.length ? rows.slice(0, shown).map(list ? rowHtml : cardHtml).join('') + (rows.length > shown ? '<button class="more" data-more="1">עוד '+(rows.length - shown)+'</button>' : '') : '<div class="empty">' + (cat ? 'לא נמצא כלום' : 'טוען את הקטלוג…') + '</div>') + '</div>';
+  const listHtml = '<div id="list"'+(list ? ' class="listmode"' : '')+'>' + (rows.length ? rows.slice(0, shown).map(list ? rowHtml : cardHtml).join('') + (rows.length > shown ? '<button class="more" data-more="1">עוד '+(rows.length - shown)+'</button>' : '') : '<div class="empty">' + (cat ? 'לא נמצא כלום' : firstLoadDone && !loading ? NO_NET : 'הקטלוג נטען…') + '</div>') + '</div>';
   const oldSide = $('side'), sideTop = oldSide ? oldSide.scrollTop : 0;
   if (desk){
     // desktop: the sidebar (search, sort, every group as a line with its count, every facet as a section, the range, "נקה סינון") is always open
@@ -2600,7 +2601,7 @@ function enqueueFor(p, v, qty){
 }
 /** the steppers open only once this session knows the ledger: the first jo_load answered, or the first load failed (offline) and the phone's cached ledger is drawn */
 function ready(){ return lastOk > 0 || (firstLoadDone && cachedLines); }
-function stLabel(v){ if (!ready()) return firstLoadDone ? 'אין חיבור' : 'טוען…'; const s = st[v] || ''; return s === 'saving' ? 'שומר…' : s === 'saved' ? 'נשמר' : s === 'retry' ? 'עוד לא נשמר, מנסה שוב' : ''; }
+function stLabel(v){ if (!ready()) return firstLoadDone ? 'אין חיבור' : 'נטען…'; const s = st[v] || ''; return s === 'saving' ? 'שומר…' : s === 'saved' ? 'נשמר' : s === 'retry' ? 'עוד לא נשמר, מנסה שוב' : ''; }
 function stepperHtml(r){
   if (!r.available) return '';
   const q = myQty(r.id), s = st[r.id] || '', dis = !state.open || !person || !ready() ? ' disabled' : '', label = stLabel(r.id);
@@ -2708,7 +2709,7 @@ function renderMine(){
     ls.map(x => x.r.orphan
       ? '<div class="line"><div class="t"><div dir="auto">'+esc(x.r.title)+'</div><div class="s">הפריט ירד מהקטלוג — הכמות עדיין רשומה</div></div><div class="q">×'+num(x.qty)+'</div>' + (state.open && ready() ? '<button class="rm" data-rm="'+esc(x.r.id)+'">הסר</button>' : '') + '</div>'
       : '<div class="line" data-v="'+esc(x.r.id)+'" data-go="'+esc(x.r.id)+'"><div class="t"><div dir="auto">'+esc(x.r.title)+'</div><div class="s"><bdi dir="ltr">'+esc(codeText(x.r.sku) || x.r.id)+'</bdi></div>'+paceHtml(x.r)+(S.availability.remove && !x.r.available ? '<span class="outlbl">'+esc(S.availability.out_he)+'</span>' : '')+'</div><div class="q">×'+num(x.qty)+'</div><div class="e">'+(x.r.price_dealer != null ? esc(money(x.sum)) : '<span class="noprice">אין מחיר</span>')+'</div>'+stepperHtml(x.r)+rmOutHtml(x.r)+'</div>').join('')   // the pace and my stepper on every line; a sold-out item: its label and 'הסר' (or1.2, when the settings ask)
-    : '<div class="empty">' + (ready() ? 'עוד לא רשמת כמויות.<br>עבור לקטלוג ורשום כמה אתה רוצה מכל פריט.' : firstLoadDone ? 'אין חיבור — הכמויות יופיעו כשהחיבור יחזור.' : 'טוען…') + '</div>');
+    : '<div class="empty">' + (ready() ? 'עוד לא רשמת כמויות.<br>עבור לקטלוג ורשום כמה אתה רוצה מכל פריט.' : firstLoadDone ? 'אין חיבור — הכמויות יופיעו כשהחיבור יחזור.' : 'נטען…') + '</div>');
 }
 
 /* ---------- summary ---------- */
@@ -2740,7 +2741,7 @@ function renderSummary(){
   const S0 = summary(false), admin = who === 'admin', busy = queue.length > 0, hasMin = S.minimum.kind !== 'none';
   let h = exportBtns() + (admin ? '<div class="acts">' + (state.open ? '<button class="danger" data-act="close" id="closeBtn"'+(busy ? ' disabled' : '')+'>סגור הזמנה</button>' : '<button class="ok" data-act="open" id="openBtn">פתח מחדש</button>') + '</div>' : '');
   if (S0.pending || busy) h += '<div class="banner amber">יש כמויות שלך שעוד לא נשמרו: הן מופיעות כאן, אבל הטקסט, ה-CSV והרשימות כוללים רק מה שכבר נשמר' + (admin && busy && state.open ? '; אפשר לסגור כשהכול נשמר' : '') + '.</div>';
-  if (!S0.items.length){ $('view').innerHTML = h + '<div class="empty">' + (ready() ? 'עוד אין כמויות בהזמנה.' : firstLoadDone ? 'אין חיבור — הסיכום יופיע כשהחיבור יחזור.' : 'טוען…') + '</div>'; return; }
+  if (!S0.items.length){ $('view').innerHTML = h + '<div class="empty">' + (ready() ? 'עוד אין כמויות בהזמנה.' : firstLoadDone ? 'אין חיבור — הסיכום יופיע כשהחיבור יחזור.' : 'נטען…') + '</div>'; return; }
   h += '<div class="tot-box">סה״כ להזמנה: <b>'+S0.grand.lines+'</b> פריטים · <b>'+num(S0.grand.units)+'</b> יחידות · <b>'+esc(money(S0.grand.sum))+'</b> ב'+esc(S.price.box_he || S.price.dealer_he)+noPriceNote(S0.items.map(x => x.r))+brainTakenHtml(true)+'</div>';
   h += winBoxHtml();     // or1.6 (B-CAT-24): when to send this order and when it arrives (only where the window is known)
   h += minBoxHtml(S0);   // or1.5 (B-CAT-25): the combined value, every shop's share and the supplier's order minimum
@@ -2929,7 +2930,10 @@ $('meBtn').onclick = () => showNames();
 
 /* ================= START ================= */
 // or1.3: AK is cleared too, so the polls stop until a key is pasted (start() reads fs_key again)
-function showGate(msg){ KEY = ''; AK = ''; PASSMODE = false; closeSupMenu(); $('app').classList.add('hide'); $('names').classList.add('hide'); $('gate').classList.remove('hide'); $('gateTitle').textContent = S.title_he; $('gateMsg').textContent = msg || ''; }
+function showGate(msg){ KEY = ''; AK = ''; PASSMODE = false; closeSupMenu(); $('app').classList.add('hide'); $('names').classList.add('hide'); $('gate').classList.remove('hide'); $('gateTitle').textContent = S.title_he; $('gateMsg').textContent = msg || ''; $('gateApp').href = document.querySelector('.ui-home').href = MODE === 'test' ? 'https://epic-pita.github.io/freak-app/t1/' : 'https://epic-pita.github.io/freak-app/'; $('gateKey').open = /מפתח/.test(msg || ''); }
+/** nothing came from the server yet: why, and a button (a page that says "loading" for ever tells nothing) */
+const NO_NET = 'אין תשובה מהשרת. בודקים את הרשת ומנסים שוב.<br><button type="button" data-again="1">לנסות שוב</button>';
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-again]'); if (b){ b.disabled = true; b.textContent = 'בודקים…'; load(true).then(() => { if (cat && !$('app').classList.contains('hide')) render(); }); } });
 function showNames(){
   settleAll();   // a value still debounced belongs to the name that typed it
   // or1.5 (B-CAT-25): a key the backend says belongs to one person picks that name by itself — every other name on such a
@@ -2937,7 +2941,7 @@ function showNames(){
   if (ME && people.some(p => p.name === ME)){ person = ME; try{ localStorage.setItem(LS.person, person); }catch(e){} seedMine(); showApp(); return; }
   $('app').classList.add('hide'); $('gate').classList.add('hide'); $('names').classList.remove('hide');
   $('nameList').innerHTML = people.length ? people.map(p => '<button class="pbtn" data-name="'+esc(p.name)+'">אני '+esc(p.name)+(p.shop ? '<span class="shop">'+esc(p.shop)+'</span>' : '')+'</button>').join('') : '';
-  $('namesMsg').textContent = people.length ? '' : (sheetMissing ? 'הגיליון של ההזמנה עוד לא הוכן. נסה שוב מאוחר יותר.' : lastOk ? 'עוד לא הוגדרו שמות. נסה שוב מאוחר יותר.' : 'טוען…');
+  $('namesMsg').innerHTML = people.length ? '' : (sheetMissing ? 'הגיליון של ההזמנה עוד לא הוכן. נסה שוב מאוחר יותר.' : lastOk ? 'עוד לא הוגדרו שמות. נסה שוב מאוחר יותר.' : firstLoadDone && !loading ? NO_NET : 'נטען…');
   $('nameList').querySelectorAll('[data-name]').forEach(b => b.onclick = () => { person = b.dataset.name; try{ localStorage.setItem(LS.person, person); }catch(e){} seedMine(); showApp(); });
 }
 /** my optimistic layer = the queued jobs of the name now picked (another name's pending saves are not mine) */
@@ -2996,11 +3000,13 @@ function openHelp(part){
   $('helpX').focus({ preventScroll: true });
 }
 function closeHelp(){ $('helpOv').classList.add('hide'); const b = $('helpBtn'); if (b && b.offsetParent) b.focus({ preventScroll: true }); }
+document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-hq]'); if (b) openHelp(b.dataset.hq === 'view' ? view : b.dataset.hq); });
 $('helpBtn').addEventListener('click', ev => { ev.stopPropagation(); closeSupMenu(); openHelp(view); });
-$('helpOv').addEventListener('click', ev => { ev.stopPropagation(); const j = ev.target.closest('[data-hlp]'); if (j){ openHelp(j.dataset.hlp); return; } if (ev.target.closest('#helpX')) closeHelp(); });
+$('helpOv').addEventListener('click', ev => { ev.stopPropagation(); const j = ev.target.closest('[data-hlp]'); if (j){ openHelp(j.dataset.hlp); return; } if (ev.target.closest('#helpX') || ev.target === $('helpOv')) closeHelp(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('helpOv').classList.contains('hide')) closeHelp(); });
 $('pickHelp').addEventListener('click', ev => { ev.stopPropagation(); openHelp('sup'); });
 start();
 </script>
+<script src="./ui.js" defer></script>
 </body>
 </html>

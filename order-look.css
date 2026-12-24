@@ -1,0 +1,145 @@
+/* The look of the two order pages, order.html and joint-order.html (LOOK.md, APP-68). Loaded LAST, after the page's own styles, help.css and ui.css: the page's
+   own styles still say how a card, a row and a panel are built, here are the colours, the sizes, the lines and the places of the staff app's screens. */
+:root{--teal:#6366f1; --teal-hi:#38bdf8; --green:#166534; --green-hi:#34d399; --amber:#b45309; --red:#b91c1c; --red-soft:#2a1218}
+body[data-ui=order]{padding-bottom:0; overflow-x:clip}
+[data-ui=order] a{color:var(--ui-link)}
+[data-ui=order] [dir=auto]{text-align:right}   /* an English name keeps its own direction and stands on the line of the Hebrew ones */
+[data-ui=order] h2{margin:20px 0 10px; color:var(--ui-title); font-size:16px}
+body[data-ui=order] main > .ui-head > h1{max-width:none; margin-block:0; color:var(--ui-text); font-size:18px; white-space:normal}
+
+/* the bar, the title line and the line under it */
+body[data-ui=order] #meBtn{order:0; min-height:36px; padding:5px 12px; border:0; background:var(--ui-line); color:var(--ui-text); font-size:13px; cursor:pointer}
+[data-ui=order] #helpBtn{order:0; font-size:18px}
+body:has(#app.hide) #meBtn{visibility:hidden}
+#banners{max-width:none !important}
+#toast{top:calc(var(--ui-top) + 8px); bottom:auto; left:0; transform:none} #toast.err{background:var(--ui-red)} #toast.warn{background:#78500b; color:#fff}
+#top{display:block; position:sticky; top:0; z-index:45; margin:0 0 12px; padding:8px 0; border:0; background:var(--ui-bg)}
+#tabs.ui-tabs{max-width:none; margin:0; padding:0; flex-wrap:nowrap}
+[data-ui=order] .ui-tabs > .tab{font-size:14px; white-space:nowrap}
+.tab .n{margin-inline-start:6px; font-size:13px; opacity:.85}
+[data-ui=order] #supBtn{flex:0 1 auto; flex-direction:row; align-items:center; gap:6px; max-width:50vw; min-height:44px; padding:6px 14px; border:1px solid var(--ui-btn-line); border-radius:8px; background:var(--ui-btn)}
+#supBtn .sl{color:var(--ui-quiet); font-size:13px} #supBtn .sn{font-size:15px}
+#supBtn[aria-expanded="true"]{border-color:var(--ui-sel-line); background:var(--ui-sel)} #supBtn[aria-expanded="true"] .sl{color:#fff}
+#supBtn:not(.hide){margin-inline-end:auto} #title:has(+ #supBtn:not(.hide)){margin-inline-end:0} #otherSup{display:inline-flex; align-items:center; min-height:40px; margin-inline-start:auto; font-size:14px}
+body[data-ui=order] #title{max-width:none; font-size:18px}
+[data-ui=order] .ui-head > *{order:0 !important}
+body[data-ui=order] :is(#gate, #names, #nosup, #pick) h1{color:var(--ui-text)}
+.ui-head{position:relative}
+#supMenu{top:100%; border-color:var(--ui-btn-line); border-radius:10px; background:var(--ui-card); inset-inline-start:0; z-index:80}
+#supMenu .mh{font-size:13px} .supopt.on{background:var(--ui-sel); color:#fff} .supopt:hover{background:var(--ui-btn)}
+[data-ui=order] #queueBadge{padding:1px 10px; border-radius:10px; background:var(--ui-warn); color:#111; font-size:13px; line-height:22px}
+.strip{display:flex; align-items:center; gap:8px; min-height:24px; margin:-8px 0 4px; color:var(--ui-dim); font-size:13.5px}
+#upd{margin:0; font-size:13.5px; line-height:1.45; text-align:start; white-space:normal} #upd.stale{color:var(--ui-warn)} #ver{display:none}
+#dot{background:#f87171} #dot.on{background:#34d399}
+
+/* notices, buttons, fields, the pieces of the filters */
+.banner{margin:0 0 12px; padding:12px 16px; border-radius:10px; font-size:14.5px}
+.banner.red{border-color:#7f1d1d; background:#2a1218; color:var(--ui-bad)} .banner.amber{border-color:#78500b; background:#231a0a; color:var(--ui-warn)}
+.banner.info{border-color:var(--ui-sel-line); background:#1e1b4b; color:#c7d2fe} .banner.gs{border-color:#166534; background:#0c2417; color:var(--ui-good)}
+.banner.gs a{color:var(--ui-link)} .banner .qgo{min-height:44px; border:1px solid var(--ui-btn-line); background:var(--ui-btn)}
+[data-ui=order] :where(.acts button, .clear, .ack, .more, .gmore, .hmini, .srow .q button, .srow.rcv .rin button, .rm, .line .rm, .srow .rm, .bigbtn, :is(.empty, .ui-empty) button){min-height:44px; padding:8px 14px; border:1px solid var(--ui-btn-line); border-radius:8px; background:var(--ui-btn); color:var(--ui-text); font-size:14.5px; font-weight:600}
+[data-ui=order] button:hover:not(:disabled){filter:brightness(1.15)}
+[data-ui=order] .acts{gap:8px; margin:0 0 12px}
+[data-ui=order] .acts .ok{border-color:var(--ui-main); background:var(--ui-main); color:#fff; font-weight:700}
+[data-ui=order] .acts #recvAdd{border-color:var(--ui-btn-line); background:var(--ui-btn); font-weight:600}
+[data-ui=order] .acts .exp{border-color:var(--ui-btn-line); background:var(--ui-btn)}
+[data-ui=order] .acts .danger{border-color:var(--ui-red); background:var(--ui-red); color:#fff}
+[data-ui=order] .acts .go{border-color:var(--ui-main); background:var(--ui-main)}
+[data-ui=order] :is(.rm, .mgrbox .rm0){border-color:#7f1d1d; background:#2a1218; color:var(--ui-bad)}
+[data-ui=order] :is(.clear, .ack){color:var(--ui-warn)}
+[data-ui=order] :is(.gmore, .more, .hmini){border-style:solid; color:var(--ui-link)}
+[data-ui=order] .chip{display:inline-flex; align-items:center; min-height:40px; padding:4px 14px; border:1px solid var(--ui-line); border-radius:20px; background:var(--ui-in); color:var(--ui-quiet); font-size:14px; line-height:1.25}
+[data-ui=order] .chip:is(.on, .fac.on, .mat.on, .pace-chip.on, .tog.on){border-color:var(--ui-sel-line); background:var(--ui-sel); color:#fff; font-weight:700}
+[data-ui=order] .chip.act{border-color:var(--ui-sel-line); background:var(--ui-btn); color:#fff} [data-ui=order] .chip.tog{color:var(--ui-link)} [data-ui=order] .chip.fmore{gap:4px; border-style:solid; color:var(--ui-link)}
+[data-ui=order] .chipline .chip.gx{display:none}
+.chip .n{color:var(--ui-dim); font-size:13px; opacity:1} .chip.on .n{color:#c7d2fe; opacity:1}
+.tools{margin:0 0 8px} [data-ui=order] .tools :is(input, select){min-height:46px; font-size:15px; border-radius:8px}
+.chipline{gap:8px; margin:0 0 8px} .frow{gap:8px; border-color:var(--ui-line)} .fbar{gap:8px; margin:0 0 8px}
+.fhead .flbl,.shead,.range .flbl:first-child,.frow > .flbl{color:var(--ui-title); font-size:14px; font-weight:600}
+[data-ui=order] .fq{min-height:40px; padding:6px 10px; font-size:14px} .range .flbl{font-size:13px} .cnt{font-size:14px}
+#fpanel{margin:0 0 12px; padding:4px 16px 12px; border-radius:10px; background:var(--ui-card)}
+[data-ui=order] .showbtn{min-height:44px; border-radius:8px; background:var(--ui-main); font-size:14.5px; box-shadow:0 -6px 14px #090d16d9}
+
+/* a card, a row and what is written on them: nothing under 13 */
+#list{display:grid; gap:12px; margin:0}
+[data-ui=order] #list.listmode{display:block}
+[data-ui=order] #list .card{padding:12px 14px} [data-ui=order] .card.has{border-color:var(--ui-sel-line)} [data-ui=order] #list.listmode .card{margin:8px 0}
+[data-ui=order] #list:not(.listmode) .card{display:flex; flex-direction:column} #list:not(.listmode) .card > .stepper{margin-top:auto; padding-top:10px}
+.pic,.row .thumb,.drow .thumb{border-radius:8px; background:var(--ui-in)}
+.typ,.fct,.desc,.pline,.rline,.nwline,.nwtot,.xnote,.meta,.bwhy,.bfl,.bsrc,.balt,.oth,.oth .otho .bfl,.oth .otho .onote,.price .lbl,.price .site,.row .rs,.row .rm2,.bbox .bs,.bmiss,.mbox-list .mrow,.outnote,.short,.mgrnote,.mgrbox .who,.mgrbox .st,.stepper .st,.pbtn .shop,.sbtn .last,.line .t .s,.srow .s,.minbox .mnote,.winbox .mnote,.glink,.drow .rp,#pnote,#foot{font-size:13px}
+.fct,.mbox-list .mrow{color:var(--ui-quiet)} .ttl{font-size:15.5px} [data-ui=order] .morebtn{color:var(--ui-link); font-size:13.5px}
+[data-ui=order] :is(.pace, .bmark, .outlbl, .drow .qchip){padding:2px 10px; border-radius:10px; font-size:13px; line-height:20px}
+.pace.fast{border-color:#166534; background:#0c2417; color:var(--ui-good)} .pace.medium{border-color:#78500b; background:#231a0a; color:var(--ui-warn)} .pace.slow,.outlbl{border-color:#7f1d1d; background:#2a1218; color:var(--ui-bad)}
+.pace.early,.bmark{border-color:var(--ui-sel-line); background:var(--ui-in); color:#c7d2fe} .pace.unreceived,.pace.unclear{color:var(--ui-warn)}
+.brain{border-color:var(--ui-sel-line)} .bq,.bbox .bh{color:#c7d2fe; font-size:14.5px} .balt,.oth .othf,.oth .otho span,.pre .pq,.pbox .bh,.short,.outnote,.mgrnote,.noprice,.qchip .pen,.qchip .chgm,.mgrbox .who{color:var(--ui-warn)}
+.bbox{margin:0 0 12px; padding:12px 16px; border-color:var(--ui-btn-line); border-radius:10px} .pbox{border-color:#78500b}
+.qchip{padding:3px 10px; border-radius:10px; background:var(--ui-btn); font-size:13px} .qchip.me{border-color:var(--ui-sel-line); color:#c7d2fe} .qchip.tot{border-color:var(--ui-btn-line); background:var(--ui-in); color:var(--ui-quiet)}
+.mgrbox{border-color:#78500b; background:#231a0a}
+[data-ui=order] .stepper button{width:44px; height:44px; border:1px solid var(--ui-btn-line); border-radius:8px; background:var(--ui-btn)} [data-ui=order] .stepper input{width:72px; min-height:44px; height:44px; padding:4px; font-weight:700}
+[data-ui=order] .row .stepper button{width:40px} [data-ui=order] .row .stepper input{width:48px}
+.stepper .st.saved,.minbox .mrow.ok{color:var(--ui-good)} .stepper .st.retry,.stepper input.pend{color:var(--ui-warn)}
+.empty{padding:40px 20px; line-height:1.7} [data-ui=order] :is(.empty, .ui-empty) button{display:inline-flex; align-items:center; margin-top:12px}
+
+/* my order, the summary, the receiving: the same two edge lines as the catalog, cards beside each other on a computer */
+[data-ui=order] #view.v-other{max-width:none; margin:0}
+.v-other > :is(.line, .srow){margin:0 0 12px; padding:12px 16px; border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-card); font-size:15px}
+.line .q,.srow .h .q{font-size:15px; font-weight:700; unicode-bidi:plaintext} .line .e,.srow .h .e{font-size:14px; unicode-bidi:plaintext}
+.v-other > .line{align-items:flex-start; align-content:space-between}
+:is(.minbox, .winbox, .tot-box){margin:0 0 12px; padding:12px 16px; border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-card); color:var(--ui-text); font-size:15px}
+.minbox .mrow.short,.winbox .mrow.short,.minbox .mworth{color:var(--ui-warn)}
+.srow.rcv.short .t{color:var(--ui-text)}
+.srow.rcv .rimg{flex:none; width:44px; height:44px} .srow.rcv .rimg.ph{border:1px solid var(--ui-line); background:var(--ui-in)}
+[data-ui=order] .srow.rcv input.got{width:84px; min-height:44px; background:var(--ui-field)}
+[data-ui=order] .srow.rcv.ok input.got{border-color:#34d399} [data-ui=order] .srow.rcv.short input.got{border-color:var(--ui-warn)} [data-ui=order] .srow.rcv.over input.got{border-color:var(--ui-link)}
+
+/* before the order: which supplier, who fills it, the way in */
+#gate .ui-card,#names .ui-card,#nosup .ui-card{max-width:760px}
+[data-ui=order] :is(#gate, #names, #nosup, #pick){max-width:1760px; margin:0 auto; padding:16px var(--ui-edge) 32px}
+[data-ui=order] :is(#gate, #names, #nosup, #pick) p{margin:0 0 12px; color:var(--ui-quiet); font-size:15px} [data-ui=order] :is(#gateMsg, #namesMsg):empty{display:none}
+[data-ui=order] #gateMsg{color:var(--ui-warn)}
+[data-ui=order] #gate summary{display:flex; align-items:center; min-height:44px; margin-top:12px; color:var(--ui-link); font-size:14.5px; cursor:pointer}
+[data-ui=order] #gate input{margin-bottom:8px}
+#pickList,#nameList{display:grid; gap:12px}
+[data-ui=order] :is(.sbtn, .pbtn){margin:0; padding:14px 16px; border-radius:10px; font-size:16px; font-weight:700; min-height:64px} [data-ui=order] :is(.sbtn, .pbtn):hover{border-color:var(--ui-sel-line)}
+
+/* the reason sheet and the help: a pop-up in the middle on a computer, at the foot on a phone */
+.msheet{background:#000000b3; z-index:200} .msheet .mbox{max-width:560px; padding:16px 18px; border-color:var(--ui-line)} .msheet .mh{font-size:18px; font-weight:700}
+[data-ui=order] .msheet .mreason{min-height:44px; border:1px solid var(--ui-btn-line); border-radius:8px; background:var(--ui-btn)}
+#helpOv{display:flex; align-items:flex-end; justify-content:center; background:#000000b3; z-index:200}
+#helpOv .hbox{width:100%; max-width:560px; max-height:92dvh; margin:0; padding:0 18px 24px; overflow-y:auto; border:1px solid var(--ui-line); border-radius:16px 16px 0 0; background:var(--ui-card); font-size:15.5px; line-height:1.55}
+#helpOv .hhead{margin:0 -18px 8px; padding:10px 18px; border-color:var(--ui-line); background:var(--ui-card)} #helpOv .hhead h2{margin:0; color:var(--ui-text); font-size:18px}
+[data-ui=order] #helpOv button{min-height:44px; border:1px solid var(--ui-btn-line); border-radius:8px; background:var(--ui-btn); font-size:14.5px; font-weight:600}
+#helpOv .hlinks{font-size:14.5px} #helpOv section{margin:0; padding:12px 0; border-width:1px 0 0; border-radius:0; background:none; scroll-margin-top:66px}
+#helpOv h3{color:var(--ui-title); font-size:16px} #helpOv .hfoot{font-size:13.5px}
+
+@media (min-width:700px){ #list{gap:12px} .v-other,#pickList,#nameList{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; align-items:stretch} #pickList,#nameList{gap:16px}
+  .v-other > :not(.line, .srow){grid-column:1 / -1} }
+@media (min-width:880px){
+  #top{top:var(--ui-top)} #tabs.ui-tabs{justify-content:flex-start}
+  .v-other,#pickList,#nameList{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #title:has(+ #supBtn:not(.hide)) + #supBtn .sn{display:none}
+  body[data-ui=order] main > .ui-head > h1,body[data-ui=order] #title{font-size:20px}
+  #view .dlay{display:grid; grid-template-columns:300px minmax(0,1fr); gap:16px; align-items:start; margin:0}
+  #side #fpanel{display:block !important; border:0} #main [data-tog=filters]{display:none} #side .tools{flex-direction:column} #side .tools select{width:100%; max-width:none} #side :is(.chipline, .frow){flex-wrap:wrap; overflow:visible}
+  #main{min-width:0} #main #fbar{position:sticky; z-index:40; flex-wrap:wrap; margin:0} #main [data-tog=list]{margin-inline-start:auto; order:9}
+  [data-ui=order] #side{overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--ui-line) transparent; border:1px solid var(--ui-line); background:var(--ui-card); position:sticky; top:calc(var(--toph) + 8px); right:auto; bottom:auto; width:auto; max-height:calc(100dvh - var(--toph) - 24px); border-radius:10px; padding:14px 16px}
+  #side .tools{margin:0 0 4px} #side #fpanel{padding:0}
+  #main{max-width:none} #main #fbar{top:var(--toph); padding:0 0 8px; min-height:44px; background:var(--ui-bg)}
+  [data-ui=order] #list:not(.listmode){grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; align-items:stretch}
+  [data-ui=order] #main #list.listmode{border-radius:10px; background:var(--ui-card)} .drow:hover{background:var(--ui-btn)}
+  .drow{min-height:56px} [data-ui=order] .drow .stepper button{width:40px; height:40px} [data-ui=order] .drow .stepper input{width:52px; height:40px; min-height:40px}
+  [data-ui=order] .glist .chip{min-height:36px; padding:4px 10px; border-radius:8px; border:0; background:none; font-size:14.5px} [data-ui=order] .glist .chip.on{background:var(--ui-sel)}
+  .glist .gsep{background:var(--ui-line)}
+  [data-ui=order] .acts button{flex:0 1 auto; min-width:140px; padding:8px 18px}
+  #helpOv{align-items:center} #helpOv .hbox{max-height:calc(100dvh - 48px); border-radius:16px}
+}
+/* a narrow window: a narrower side, cards in two, a row of the list in two lines */
+@media (min-width:880px) and (max-width:1279.9px){
+  #view .dlay{grid-template-columns:240px minmax(0,1fr)} [data-ui=order] #list:not(.listmode){grid-template-columns:repeat(2,minmax(0,1fr))}
+  #side .tools input{min-width:0}
+  .drow{grid-template-columns:44px minmax(0,1fr) auto 152px; gap:2px 12px; padding:6px 12px} .drow > .thumb,.drow > :last-child{grid-row:1 / span 2} .drow > .rq{grid-column:2; grid-row:2} .drow > .chips{grid-column:3; grid-row:2} .drow > :last-child{grid-column:4}
+}
+@media (min-width:1600px){ [data-ui=order] #list:not(.listmode){grid-template-columns:repeat(4,minmax(0,1fr))} }
+@media (max-width:699px){ #title:has(+ #supBtn:not(.hide)){display:none} [data-ui=order] #tabs.ui-tabs{gap:6px} [data-ui=order] .ui-tabs > .tab{padding:6px 4px; font-size:13.5px} .tab .n{margin-inline-start:4px}
+  body[data-ui=order] .ui-bar{position:static} }
+@media (min-width:700px) and (max-width:879.9px){ body[data-ui=order] .ui-bar{position:static} }
