@@ -389,6 +389,7 @@ const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxxxxxx4xxxy
 const eur = n => n==null||n===''||isNaN(Number(n)) ? '' : '€' + Number(n).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 const num = n => Number(n||0).toLocaleString('he-IL');
 const hhmm = iso => { const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('he-IL',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}); };
+const heErr = js => { const e = String(js && js.error || ''); return /[א-ת]/.test(e) ? e : 'השרת לא ענה כמו שצריך. לנסות שוב בעוד דקה.'; };   // a word of the server is never shown
 const ddmm = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso||'')); if (m && String(iso).length <= 10) return m[3]+'/'+m[2]; const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB',{timeZone:TZ,day:'2-digit',month:'2-digit'}); };   // always DD/MM
 const round2 = n => Math.round(Number(n) * 100) / 100;
 const truthy = v => v === true || /^true$/i.test(String(v));
@@ -673,7 +674,7 @@ async function load(full){
     else if (js && js.error === 'NO_PASS'){ netDown = true; $('dot').classList.remove('on'); }   // the app did not answer: like no connection, the poll asks again
     else if (js && js.error === 'NO_SHEET'){ sheetMissing = true; structural = true; }
     else if (!js){ netDown = true; $('dot').classList.remove('on'); }
-    else toast('לא הצלחתי לקרוא את ההזמנה: ' + (js && js.error || '?'), 'err', 4000);
+    else toast('לא הצלחתי לקרוא את ההזמנה. ' + heErr(js), 'err', 4000);
   } catch(e){ netDown = true; $('dot').classList.remove('on'); }
   finally {
     loading = false; firstLoadDone = true; $('refreshBtn').disabled = false;
@@ -1122,7 +1123,7 @@ async function setOpen(open){
   const btn = $(open ? 'openBtn' : 'closeBtn'); if (btn) btn.disabled = true;
   try{ const js = await post({ action: open ? 'jo_open' : 'jo_close', uuid: uuid() }, 60000);
     if (js && js.ok){ const s = js.state || {}; state = { open: s.open !== false, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') }; toast(open ? 'ההזמנה נפתחה מחדש' : 'ההזמנה נסגרה'); render(); load(false); }
-    else { toast(js && js.error === 'NOT_ADMIN' ? 'רק המנהל סוגר את ההזמנה' : 'לא הצלחתי: ' + (js && js.error || '?'), 'err', 5000); if (btn) btn.disabled = false; } }
+    else { toast(js && js.error === 'NOT_ADMIN' ? 'רק המנהל סוגר את ההזמנה' : 'לא הצלחתי. ' + heErr(js), 'err', 5000); if (btn) btn.disabled = false; } }
   catch(e){ toast('אין חיבור — נסה שוב', 'err'); if (btn) btn.disabled = false; }
 }
 function goCard(v){
