@@ -3,175 +3,147 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0f1a20">
+<meta name="theme-color" content="#0f172a">
 <link rel="icon" href="./icon-192.png">
-<title>FREAK — משימות ספקים</title>
+<title>FREAK · משימות ספקים</title>
 <style>
-  :root{
-    --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450;
-    --teal:#3d7a94; --teal-hi:#5aa3c2; --green:#2E7D32; --green-hi:#43a047; --amber:#c77f14;
-    --red:#c0392b; --red-soft:#3a1512; --ink:#e8eef1; --dim:#8fa6b0; --mono:'Roboto Mono',ui-monospace,monospace;
-  }
+  /* what this page has of its own; the colours, the bar, the title line, the fields and the "?" are ui.css and help.css, loaded after it (APP-68) */
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
-  html,body{margin:0; background:var(--bg); color:var(--ink)}
-  body{font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:16px; line-height:1.4; padding-bottom:40px}
-  button{font-family:inherit; font-size:15px; border:none; border-radius:10px; cursor:pointer; color:var(--ink); background:var(--surface2); padding:10px 12px; min-height:40px}
-  button:disabled{opacity:.45; cursor:default}
-  input,select{font-family:inherit; font-size:16px; color:var(--ink); background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:10px; width:100%}
-  input:focus,select:focus{outline:2px solid var(--teal)}
-  a{color:var(--teal-hi)}
+  a{color:var(--ui-link)}
+  button{cursor:pointer}
   .hide{display:none !important}
 
-  #top{position:sticky; top:0; z-index:50; background:var(--surface); border-bottom:1px solid var(--line)}
-  #topline{display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; padding:9px 12px; max-width:1180px; margin:0 auto}
-  #topline > *{min-width:0}
-  #dot{width:10px; height:10px; border-radius:50%; background:var(--red); flex:none}
-  #dot.on{background:var(--green-hi)}
-  #title{font-weight:700; font-size:16px}
-  #ver{font-size:11px; color:var(--dim)}
-  #topcnt{font-family:var(--mono); font-size:14px; background:var(--surface2); border:1px solid var(--line); border-radius:12px; padding:2px 10px}
-  #upd{margin-inline-start:auto; font-size:12px; color:var(--dim); text-align:end}
-  #upd.stale{color:#ffd479}
-  #upd .sep{display:none}
-  #queueBadge{background:var(--amber); color:#000; font-size:12px; font-weight:700; border-radius:9px; padding:2px 8px}
-  #refreshBtn{padding:7px 11px; font-size:15px; min-height:36px}
-  .olink{display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:0 12px; border:1px solid var(--teal); border-radius:10px; color:#c9e6f2; text-decoration:none; font-size:14px; font-weight:600; white-space:nowrap}
+  #dot{width:10px; height:10px; border-radius:50%; background:#f87171; flex:none}
+  #dot.on{background:#34d399}
+  #topcnt{padding:1px 10px; border-radius:10px; background:#4338ca; color:#fff; font-size:13px; font-weight:600; line-height:22px; margin-inline-start:10px}
+  #topcnt:empty{display:none}
+  #queueBadge{padding:1px 10px; border-radius:10px; background:var(--ui-warn); color:#111; font-size:13px; font-weight:700; line-height:22px}
+  .strip:has(#upd:empty){display:none}
+  .strip{display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; min-height:24px; margin:-8px 0 12px; color:var(--ui-dim); font-size:13.5px}
+  #upd br{display:none}
+  #upd.stale{color:var(--ui-warn)}
+  #ordersLink{margin-inline-start:auto}
 
-  #layout{max-width:640px; margin:0 auto; padding:0 12px}
-  .banner{border-radius:12px; padding:10px 12px; font-size:14px; margin:10px 0}
-  .banner.red{background:var(--red-soft); color:#f0b4ac; border:1px solid var(--red)}
-  .banner.amber{background:#3a2c10; color:#ffd479; border:1px solid #5a4418}
-  .banner.info{background:#10303a; color:#9fd8ea; border:1px solid #1f5a6a}
-  .banner b{color:var(--ink)}
-  .banner .row{margin-top:8px}
+  .banner{padding:10px 16px; margin:0 0 8px; border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-card); font-size:14px}
+  .banner.red{border-color:#7f1d1d; background:#2a1218; color:var(--ui-bad)}
+  .banner.amber{border-color:#78500b; background:#231a0a; color:var(--ui-warn)}
+  .banner.info{color:var(--ui-quiet)}
+  .banner > p{margin:4px 0 6px}
+  .banner b{color:inherit}
+  .banner summary{cursor:pointer; min-height:24px; font-weight:700}
+  .banner details summary{font-weight:400}
+  .banner .row{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
+  #failedBox{border:1px solid #7f1d1d; border-radius:10px; background:#2a1218; color:var(--ui-bad); padding:12px 16px; font-size:14px; margin:0 0 12px}
+  #failedBox > div{display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:4px 0}
 
-  /* filters: the kind chips always; the rest behind one "סינון" toggle on a phone, always open on a wide screen (as the order pages) */
-  #kinds{display:flex; gap:6px; overflow-x:auto; padding:10px 0 4px; scrollbar-width:none}
+  /* the kinds, the suppliers and the buttons of this page */
+  .chip,#cnt button,.more,.empty button,.banner button,#failedBox button,.acts > *,.opt,.editor button{display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:8px 14px; border:1px solid var(--ui-btn-line); border-radius:8px;
+    background:var(--ui-btn); color:var(--ui-text); font-size:14.5px; font-weight:600; line-height:1.25; text-align:center; text-decoration:none}
+  .chip{flex:none; border-color:var(--ui-line); border-radius:20px; background:var(--ui-in); color:var(--ui-quiet); font-weight:400; white-space:nowrap}
+  .chip.on{border-color:var(--ui-sel-line); background:var(--ui-sel); color:#fff; font-weight:700}
+  .chip .n{margin-inline-start:8px; color:var(--ui-dim); font-size:13px}
+  .chip.on .n{color:#c7d2fe}
+  .chip.act .x{margin-inline-start:8px}
+  :is(.chip,.acts > *,.opt,.more,.editor button,.banner button,#cnt button):hover:not(:disabled){filter:brightness(1.15)}
+  #kinds{display:flex; gap:8px; margin:0 calc(-1 * var(--ui-edge)); padding:0 var(--ui-edge) 8px; overflow-x:auto; scrollbar-width:none; scroll-padding-inline:var(--ui-edge)}
   #kinds::-webkit-scrollbar{display:none}
-  .chip{flex:none; background:var(--surface2); border:1px solid var(--line); border-radius:18px; padding:8px 13px; font-size:14px; white-space:nowrap; min-height:40px}
-  .chip.on{background:var(--teal); border-color:var(--teal)}
-  .chip .n{font-family:var(--mono); font-size:12px; margin-inline-start:6px; opacity:.85}
-  .chip.tog{border-color:var(--teal-hi)}
-  .chip.act{background:#2a4450; border-color:var(--teal-hi)}
-  .chip.act .x{margin-inline-start:6px; opacity:.85; font-weight:700}
-  #fbar{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0 2px}
-  #fpanel{border:1px solid var(--line); border-radius:12px; padding:6px 10px 10px; margin:6px 0; background:var(--surface)}
-  #fpanel .flbl{font-size:13px; font-weight:600; color:#c9d6dc; margin:8px 0 4px}
-  #fpanel .chips{display:flex; flex-wrap:wrap; gap:6px}
-  #q{padding:8px 10px; font-size:15px}
-  #cnt{font-size:13px; color:var(--dim); margin:8px 2px 2px; display:flex; gap:10px; align-items:center; flex-wrap:wrap}
-  #cnt button{background:none; border:1px solid var(--line); color:#ffd479; padding:6px 10px; font-size:13px; min-height:36px}
+  #fbar{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px}
+  #fbar:empty,#kinds:empty,#fpanel:empty{display:none}
+  #fpanel{border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-card); padding:4px 16px 16px; margin:0 0 12px}
+  #fpanel .flbl{margin:12px 0 6px; color:var(--ui-title); font-size:14px; font-weight:600}
+  #fpanel .chips{display:flex; flex-wrap:wrap; gap:8px}
+  #q{width:100%}
+  #cnt{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; min-height:24px; margin:12px 0 10px; color:var(--ui-dim); font-size:14px}
+  #cnt b{color:var(--ui-text)}
 
-  .card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px; margin:8px 0}
+  /* a card: its tags and the "?" on one line, the name, what is known, and one row of buttons at its foot */
+  #list{display:grid; gap:12px}
+  .card{position:relative; display:flex; flex-direction:column; min-width:0; padding:12px 16px 14px; border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-card)}
   .card.pend{opacity:.6}
-  .card.urgent{border-inline-start:4px solid var(--red)}
-  .card .kind{display:inline-block; font-size:11px; color:#c9e6f2; border:1px solid var(--line); border-radius:10px; padding:1px 8px; margin-bottom:6px}
-  .card .nm{font-size:16px; font-weight:700}
-  .card .cd{font-family:var(--mono); font-size:12px; color:var(--dim); margin-inline-start:6px; font-weight:400}
-  .meta{display:flex; flex-wrap:wrap; gap:4px 14px; color:var(--dim); font-size:13px; margin-top:4px}
-  .meta b{color:var(--ink); font-family:var(--mono); font-weight:600}
-  .rec{margin-top:8px; font-size:14px}
-  .rec b{color:var(--teal-hi)}
-  .warn{color:#ffb4a8; font-size:13px; margin-top:6px}
-  .why{color:var(--dim); font-size:12px; margin-top:4px}
-  .offers{width:100%; border-collapse:collapse; margin-top:8px; font-size:13px}
-  .offers td{padding:4px 2px; border-top:1px solid var(--line)}
-  .offers td.p{font-family:var(--mono); text-align:end}
-  .acts{display:flex; gap:6px; margin-top:10px; flex-wrap:wrap}
-  .acts button{flex:1; min-width:92px; padding:10px 8px; font-size:14px}
-  .acts .go{background:var(--green); font-weight:700}
-  .acts .alt{background:var(--surface2); border:1px solid var(--teal)}
-  .acts .no{background:none; border:1px solid var(--line); color:var(--dim)}
-  .acts .lk{flex:1; min-width:92px; min-height:40px; display:inline-flex; align-items:center; justify-content:center; padding:10px 8px; font-size:14px; font-weight:700; border-radius:10px; text-decoration:none; color:var(--ink); background:var(--green)}
-  .acts .lk.alt{background:var(--surface2); border:1px solid var(--teal); font-weight:400}
-  .chipline{display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 2px}
-  .pendline{margin-top:8px; font-size:13px; color:#ffd479}
-  .editor{margin-top:10px; background:var(--surface2); border-radius:12px; padding:10px}
-  .editor label{display:block; font-size:12px; color:var(--dim); margin:8px 0 4px}
-  .editor label.chk{display:flex; align-items:center; gap:10px; font-size:15px; color:inherit; margin:0; padding:9px 0; border-bottom:1px solid rgba(128,128,128,.25)}
-  .editor label.chk input{width:24px; height:24px; flex:none}
+  body[data-ui] .card.urgent{border-inline-start:4px solid #f87171}
+  .card > .help-q{position:absolute; top:12px; inset-inline-end:14px}
+  .tags{display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; min-height:34px; margin-inline-end:44px}
+  .card .kind{padding:2px 10px; border-radius:10px; background:var(--ui-btn); color:var(--ui-quiet); font-size:13px; line-height:20px}
+  .cardlink{display:inline-flex; align-items:center; min-height:34px; font-size:14px}
+  .card .nm{margin-top:6px; font-size:16px; font-weight:700; line-height:1.4; overflow-wrap:anywhere}
+  .cd{margin-inline-start:8px; color:var(--ui-dim); font-size:13px; font-weight:400}
+  .meta{display:flex; flex-wrap:wrap; gap:2px 16px; margin-top:4px; color:var(--ui-dim); font-size:13.5px}
+  .meta b{color:var(--ui-text)}
+  .rec{margin-top:8px; font-size:14.5px}
+  .warn{margin-top:6px; color:var(--ui-bad); font-size:14px}
+  .why{margin-top:4px; color:var(--ui-dim); font-size:13.5px}
+  .opts,.chipline{margin-top:10px}
+  .chipline{display:flex; flex-wrap:wrap; gap:8px}
+  .opt{display:block; width:100%; margin-top:8px; text-align:start; font-weight:400}
+  .opt .s{color:var(--ui-dim); font-size:13px}
+  .card > .acts:first-of-type,.card > .acts{margin-top:auto; padding-top:12px}
+  .acts{display:grid; grid-template-columns:repeat(auto-fit,minmax(92px,1fr)); gap:8px; padding-top:12px}
+  .acts > *{padding-inline:8px}
+  .acts .go,.acts .lk:not(.alt){border-color:var(--ui-yes); background:var(--ui-yes); color:#fff; font-weight:700}
+  .editor{margin-top:12px; padding:8px 14px 14px; border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-in)}
+  .editor label{display:block; margin:10px 0 6px; color:var(--ui-dim); font-size:13.5px}
+  .editor input:not([type=checkbox]),.editor select{width:100%}
+  .editor label.chk{display:flex; align-items:center; gap:12px; min-height:44px; margin:0; border-bottom:1px solid var(--ui-line); color:var(--ui-text); font-size:15px}
+  .editor label.chk input{width:22px; height:22px; flex:none}
   .editor .row{display:flex; gap:8px}
-  .editor .row > *{flex:1}
-  .opt{display:block; width:100%; text-align:start; margin-top:6px; background:var(--surface2); border:1px solid var(--line); padding:10px}
-  .opt .s{font-size:12px; color:var(--dim)}
-  .more{display:block; width:100%; margin:8px 0; background:none; border:1px dashed var(--line); color:var(--dim)}
-  .empty{color:var(--dim); text-align:center; padding:30px 10px; font-size:15px}
-  .cardlink{font-size:13px; margin-inline-start:8px}
+  .editor .row > *{flex:1; min-width:0}
+  .more{width:100%}
+  .empty{padding:32px 16px; color:var(--ui-dim); font-size:15px; line-height:1.7; text-align:center}
+  #toast{display:none; align-items:center; gap:14px}
+  #toast{background:var(--ui-yes)}
+  #toast.err{background:var(--ui-red)}
+  #toast.warn{background:#78500b}
+  #toast button{min-height:36px; padding:4px 14px; border:1px solid #fff6; border-radius:8px; background:none; color:inherit; font-weight:700}
+  #foot{margin-top:20px; color:var(--ui-dim); font-size:13px; text-align:center}
+  #gate .ui-card{max-width:760px}
+  #gate p{margin:0 0 12px}
+  #gate summary{display:flex; align-items:center; min-height:44px; margin-top:12px; color:var(--ui-link); font-size:14.5px; cursor:pointer}
+  #gate input{width:100%; margin-bottom:8px}
+  #gateMsg{min-height:22px; color:var(--ui-warn)}
 
-  #toast{position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--green); color:#fff; padding:12px 18px; border-radius:12px; font-size:15px; font-weight:700;
-         z-index:200; display:none; box-shadow:0 4px 20px rgba(0,0,0,.5); max-width:92vw; text-align:center; align-items:center; gap:12px}
-  #toast.err{background:var(--red)} #toast.warn{background:var(--amber); color:#000}
-  #toast button{background:rgba(0,0,0,.25); padding:6px 12px; font-size:14px; color:inherit}
-  #gate{max-width:480px; margin:60px auto; padding:0 20px}
-  #gate h1{color:var(--teal-hi); font-size:24px}
-  #gate p{color:var(--dim); line-height:1.6}
-  .bigbtn{width:100%; padding:14px; font-size:17px; font-weight:700; margin-top:10px}
-  .bigbtn.go{background:var(--green)}
-  #failedBox{background:var(--red-soft); border:1px solid var(--red); border-radius:10px; padding:10px; font-size:13px; margin:10px 0; color:#f0b4ac}
-  #foot{color:var(--dim); font-size:12px; text-align:center; margin-top:24px}
-
-  /* SCR-26: the screen's help. "?" in the top bar and on every card; text only, it writes and sends nothing */
-  .hq{flex:none; min-width:44px; width:44px; min-height:44px; height:44px; padding:0; border-radius:50%; border:1px solid #6b8793; background:var(--surface); font-size:18px; font-weight:700; line-height:1}
-  .acts .hq{flex:none; min-width:44px; padding:0; font-size:18px}
-  .card > .hq{float:left; margin:-4px 8px 4px -4px}
-  #help{width:min(600px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); margin:auto; padding:0; overflow:auto; overscroll-behavior:contain; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:14px; font-size:17px; line-height:1.55}
-  #help::backdrop{background:#000b}
-  #help .hin{padding:0 16px 18px}
-  #help .hhead{position:sticky; top:0; z-index:1; display:flex; align-items:center; gap:10px; background:var(--surface); border-bottom:1px solid var(--line); padding:10px 0; margin-bottom:6px}
-  #help h2{flex:1; margin:0; font-size:19px}
-  #help .hhead button{min-height:44px; min-width:72px; border:1px solid #6b8793}
-  #help .hlinks{display:flex; flex-wrap:wrap; gap:0 18px; margin:4px 0}
-  #help .hlinks a{display:inline-flex; align-items:center; min-height:44px; font-weight:600}
-  #help section{border-top:1px solid var(--line); padding:10px 0 4px; outline:none}
-  #help h3{margin:0 0 4px; font-size:17px; color:#ffd479}
-  #help ol{margin:4px 0 6px; padding-inline-start:24px}
-  #help li{margin:6px 0}
-  #help .hfoot{color:#a9bcc5; font-size:15px; margin:8px 0 0}
-
-  /* a phone: nothing in the top bar may be wider than the screen (a wider bar makes the whole page zoom out) */
-  @media (max-width:600px){
-    #ver,#upd br{display:none}
-    #upd .sep{display:inline}
-    #upd{font-size:12px; order:9; flex:1 1 100%; text-align:start}   /* the times stand on a row of their own; the buttons stay beside the title */
-    #refreshBtn{margin-inline-start:auto}
-    #ordersLink .lbl{display:none}
-    #ordersLink{padding:0 10px}
-  }
-  /* a wide screen (his PC): the filters always open at the side, the cards in two columns */
+  /* a computer: the filters always open at the right, the cards in two or three columns; cards of one row have one height */
   @media (min-width:1000px){
-    #layout{max-width:1180px; display:grid; grid-template-columns:300px 1fr; gap:0 18px; align-items:start}
-    #side{position:sticky; top:58px}
+    #layout{display:grid; grid-template-columns:300px minmax(0,1fr); gap:0 16px; align-items:start}
+    #side{position:sticky; top:calc(var(--ui-top) + 16px); max-height:calc(100dvh - var(--ui-top) - 32px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--ui-line) transparent}
     #fbtn{display:none}
     #fpanel{display:block !important}
-    #kinds{flex-wrap:wrap; overflow:visible}
-    #list{display:grid; grid-template-columns:1fr 1fr; gap:0 12px; align-items:start}
+    #fpanel:empty{display:none !important}
+    #layout:has(#fpanel:empty) #main{grid-column:1/-1}
+    #kinds{flex-wrap:wrap; margin:0; padding:0 0 12px; overflow:visible}
+    #list{grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px}
     #list .more,#list .empty{grid-column:1 / -1}
+    #list:has(.editor){align-items:start}
+    .more{width:auto; justify-self:center}
+    #cnt{margin-top:4px}
   }
+  @media (min-width:1400px){ #list{grid-template-columns:repeat(3,minmax(0,1fr))} }
 </style>
+<link rel="stylesheet" href="./help.css">
+<link rel="stylesheet" href="./ui.css" media="screen">
 </head>
-<body>
-<div id="gate" class="hide">
-  <h1>משימות ספקים</h1>
-  <p id="gateSign" class="hide"></p>
-  <p>כדי להיכנס צריך את המפתח האישי שלך. הוא נשמר בטלפון הזה בלבד. אם כבר נכנסת לדף הספקים בטלפון הזה, אין צורך בכלום: המפתח שם.</p>
-  <input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="מפתח">
-  <button id="keyBtn" class="bigbtn go">שמור והמשך</button>
-  <p id="gateMsg"></p>
-  <button type="button" class="bigbtn" data-help="">? איך עובד המסך</button>
-  <p id="gateLine">מנהלים נכנסים דרך <a id="gateApp" href="#">FREAK צוות</a>.</p>
-</div>
-
-<div id="app" class="hide">
-  <div id="top">
-    <div id="topline">
-      <span id="dot"></span><span id="title">משימות ספקים</span><span id="topcnt">0</span><span id="ver"></span>
-      <span id="queueBadge" class="hide">0</span>
-      <span id="upd"></span>
-      <a id="ordersLink" class="olink" href="order.html" title="הזמנות מספקים">🛒<span class="lbl"> הזמנות מספקים</span></a>
-      <button id="refreshBtn" title="רענון">⟳</button>
-      <button type="button" class="hq" data-help="" title="עזרה" aria-label="עזרה: איך עובד המסך" aria-haspopup="dialog">?</button>
-    </div>
+<body data-ui="suptasks">
+<header class="ui-bar">
+  <span class="ui-brand">FREAK TLV</span>
+  <a class="ui-home" href="https://epic-pita.github.io/freak-app/">ל-FREAK צוות</a>
+  <button type="button" class="help-open" data-help="" aria-label="עזרה: איך עובד המסך" aria-haspopup="dialog">?</button>
+</header>
+<main id="gate" class="ui-page hide">
+  <div class="ui-head"><h1>משימות ספקים</h1><button type="button" class="help-q" data-help="" aria-label="עזרה: איך עובד המסך">?</button></div>
+  <div class="ui-card">
+    <p id="gateSign"></p>
+    <p id="gateMsg"></p>
+    <a class="ui-btn main" id="gateApp" href="#">ל-FREAK צוות</a>
+    <details id="gateKey"><summary>יש לי מפתח אישי</summary>
+      <p class="ui-dim">המפתח נשמר במכשיר הזה בלבד.</p>
+      <input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="מפתח" aria-label="המפתח האישי">
+      <button id="keyBtn" class="ui-btn">לשמור ולהמשיך</button>
+    </details>
   </div>
+</main>
+
+<main id="app" class="ui-page hide">
+  <div class="ui-head"><h1>משימות ספקים<span id="topcnt"></span></h1><span id="queueBadge" class="hide">0</span><button id="refreshBtn" type="button" class="ui-ref">↻ רענון</button><button type="button" class="help-q" data-help="list" aria-label="עזרה: הרשימה והסינון">?</button></div>
+  <div class="strip"><span id="dot"></span><span id="upd"></span><span id="ver"></span><a id="ordersLink" class="ui-btn" href="order.html">הזמנה מספק</a></div>
   <div id="layout">
     <div id="side">
       <div id="kinds"></div>
@@ -180,29 +152,29 @@
     </div>
     <div id="main">
       <div id="passMsg" class="hide"></div>
-      <div id="banners"></div>
       <div id="failedBox" class="hide"></div>
+      <div id="banners"></div>
       <div id="cnt"></div>
       <div id="list"></div>
       <div id="foot"></div>
     </div>
   </div>
-</div>
+</main>
 <!-- SCR-26: the screen's help, one part per function (id="help-<part>"). Opened by every button with data-help. Text only. -->
-<dialog id="help" aria-labelledby="helpH"><div class="hin">
-  <div class="hhead"><h2 id="helpH">עזרה: משימות ספקים</h2><button type="button" data-hclose="1">סגור</button></div>
-  <div class="hlinks"><a href="./tasks-quickstart.html">הדף המהיר</a><a href="./tasks-guide.html">המדריך המלא עם תמונות</a></div>
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">עזרה: משימות ספקים</h2><button type="button" data-hclose="1">לסגור</button></div>
+  <p class="help-links"><a href="./tasks-quickstart.html">הדף המהיר</a><a href="./tasks-guide.html">המדריך המלא</a></p>
   <section id="help-list" tabindex="-1"><h3>הרשימה והסינון</h3><ol>
     <li>כל כרטיס הוא דבר אחד שצריך לענות עליו. המספר ליד הכותרת הוא מספר המשימות לפי הסינון שבחרתם.</li>
     <li>הכפתורים למעלה מסננים לפי סוג. "הכול" מראה את כל הסוגים.</li>
     <li>בטלפון לוחצים "סינון" כדי לבחור ספק או לחפש לפי שם, קוד או ספק. במחשב הסינון פתוח תמיד.</li>
     <li>בהתחלה רואים רק פריטים שמחכים בהזמנה פתוחה. לחיצה על "רק משימות על שורת הזמנה פתוחה" מראה גם את השאר. הזמנות בדרך ובקשות מופיעות תמיד.</li>
-    <li>"נקה סינון" מחזיר את הרשימה הרגילה.</li>
-    <li>אחרי תשובה הכרטיס יורד מהרשימה. במשך 5 שניות אפשר ללחוץ "בטל" בתחתית המסך והוא חוזר.</li>
+    <li>"לנקות את הסינון" מחזיר את הרשימה הרגילה.</li>
+    <li>אחרי תשובה הכרטיס יורד מהרשימה. במשך 5 שניות אפשר ללחוץ "ביטול" בהודעה שלמעלה והוא חוזר.</li>
   </ol></section>
   <section id="help-nosup" tabindex="-1"><h3>בלי ספק</h3><ol>
     <li>פריט שלא רשום אצלנו ממי קונים אותו.</li>
-    <li>לוחצים על שם הספק. אם הוא לא מופיע לוחצים "אחר…", בוחרים מהרשימה ולוחצים "שמור".</li>
+    <li>לוחצים על שם הספק. אם הוא לא מופיע לוחצים "אחר…", בוחרים מהרשימה ולוחצים "לשמור".</li>
     <li>"לא יודע" מוריד את השאלה לחודש.</li>
     <li>כשכתוב "כבר כתוב" עם שם של ספק, מישהו כבר רשם אותו. מנהלים לא מחליפים אותו מכאן.</li>
   </ol></section>
@@ -218,7 +190,7 @@
   </ol></section>
   <section id="help-transit" tabindex="-1"><h3>בדרך</h3><ol>
     <li>הזמנה שנשלחה לספק ועוד לא הגיעה כולה. בכרטיס כתוב מתי נשלחה ולפעמים גם מתי היא צפויה.</li>
-    <li>כשהסחורה מגיעה לוחצים "הגיע". אם יש כמה שורות נפתחת רשימה. מורידים את הסימון ממה שלא הגיע ולוחצים "סמן שהגיעו".</li>
+    <li>כשהסחורה מגיעה לוחצים "הגיע". אם יש כמה שורות נפתחת רשימה. מורידים את הסימון ממה שלא הגיע ולוחצים "לסמן שהגיעו".</li>
     <li>אחרי שביררתם שהסחורה עוד לא הגיעה לוחצים "בדקתי, עדיין בדרך" והכרטיס יורד לשבוע.</li>
     <li>"הערה" מוסיף משפט לכרטיס. כל מי שפותח את המסך רואה אותו.</li>
     <li>אם סימנתם שורה שלא הגיעה לוחצים "סימנתי בטעות" והסימון מתבטל. הכפתור נשאר בכרטיס שעה אחת אחרי הסימון.</li>
@@ -226,25 +198,26 @@
   </ol></section>
   <section id="help-req" tabindex="-1"><h3>בקשת קטלוג ומחירי שילוח</h3><ol>
     <li>בקשה מוכנה לספק שישלח קטלוג מעודכן או לחברת שילוח שתשלח מחירים.</li>
-    <li>"פתח מייל" פותח את המייל עם הטקסט מוכן. שולחים מהמייל של החנות, כדי שהקובץ שיחזור ייקלט אצלנו לבד.</li>
-    <li>בחלק מהכרטיסים יש גם "פתח וואטסאפ". "העתק את הטקסט" מעתיק את הבקשה.</li>
+    <li>"לפתוח מייל" פותח את המייל עם הטקסט מוכן. שולחים מהמייל של החנות, כדי שהקובץ שיחזור ייקלט אצלנו לבד.</li>
+    <li>בחלק מהכרטיסים יש גם "לפתוח וואטסאפ". "להעתיק את הטקסט" מעתיק את הבקשה.</li>
     <li>אחרי ששלחתם לוחצים "שלחתי" והבקשה יורדת לשבועיים. הלחיצה רק רושמת, היא לא שולחת.</li>
     <li>"לא עכשיו" מחזיר את הבקשה בעוד 3 ימים.</li>
   </ol></section>
   <section id="help-notices" tabindex="-1"><h3>ההודעות שמעל הרשימה</h3><ol>
-    <li>"קפיצת מחיר אצל" ספק: מחירי הקנייה עלו. "הרשימה" פותחת את הפריטים. בודקים את מחיר המדף לפני ההזמנה הבאה.</li>
+    <li>"קפיצת מחיר אצל" ספק: מחירי הקנייה עלו. לחיצה על ההודעה פותחת את הפריטים. בודקים את מחיר המדף לפני ההזמנה הבאה.</li>
     <li>"הכניסה לאתר של" ספק פגה: צריך להתחבר לאתר שלו פעם אחת במחשב בחנות.</li>
+    <li>מי שנכנס דרך FREAK צוות עונה על ספק, מוצר שאזל, משלוחים ובקשות מספקים.</li>
     <li>"הקטלוג מתעדכן עכשיו": ממשיכים לענות. התשובות נשלחות לבד כשהעדכון נגמר.</li>
   </ol></section>
   <section id="help-net" tabindex="-1"><h3>בלי קליטה ותשובות שלא נשמרו</h3><ol>
     <li>כשאין קליטה ממשיכים לענות. התשובות נשמרות בטלפון ונשלחות כשהקליטה חוזרת.</li>
     <li>המספר הכתום למעלה הוא מספר התשובות שמחכות לשליחה. הנקודה ירוקה כשיש חיבור ואדומה כשאין.</li>
     <li>קופסה אדומה "תשובות שלא נשמרו" אומרת מה לא נשמר ולמה. לוחצים "לשלוח שוב", או "למחוק" כדי לוותר.</li>
-    <li>"עודכן" היא השעה שבה המסך קרא את הרשימה. "הרשימה נבנתה" היא השעה שבה המחשב הכין אותה. הכפתור ⟳ קורא אותה שוב עכשיו.</li>
+    <li>"עודכן" היא השעה שבה המסך קרא את הרשימה. "הרשימה נבנתה" היא השעה שבה המחשב הכין אותה. "רענון" קורא אותה שוב עכשיו.</li>
   </ol></section>
-  <p class="hfoot">המסך לא מזמין מהספק, לא שולח הודעות ולא משנה כלום בכספית. ה-? שבכל כרטיס פותח את ההסבר שלו.</p>
+  <p class="help-dim">המסך לא מזמין מהספק, לא שולח הודעות ולא משנה כלום בכספית. ה-? שבכל כרטיס פותח את ההסבר שלו.</p>
 </div></dialog>
-<div id="toast"><span id="toastMsg"></span><button id="toastUndo" class="hide">בטל</button></div>
+<div id="toast"><span id="toastMsg"></span><button id="toastUndo" class="hide">ביטול</button></div>
 
 <script>
 'use strict';
@@ -306,7 +279,6 @@ const T_SIGNIN = 'כדי לענות על שאלות הספקים נכנסים ל
 const T_NOTALLOWED = 'שאלות הספקים פתוחות למנהלים בלבד.';
 const T_RETRY = 'אין תשובה מ-FREAK צוות. לנסות שוב בעוד דקה.';
 const T_BADPASS = 'הכניסה דרך FREAK צוות לא התקבלה. לסגור את הדף ולפתוח אותו שוב מהאפליקציה.';
-const T_TOP = 'נכנסת דרך FREAK צוות. אפשר לענות על ספק, מוצר שאזל, משלוחים ובקשות מספקים.';
 const ERR_HE = { ALREADY_ANSWERED: 'מישהו כבר ענה על זה. התשובה שלו נשמרה ושלך לא נשלחה.', TOO_LATE: 'עברה יותר משעה מהסימון. אי אפשר לבטל אותו מכאן.', NOT_ALLOWED: 'התשובה הזאת לא מותרת לך. אפשר לענות על: ספק, מוצר שאזל, משלוחים והערות', BAD_PASS: T_BADPASS };
 const T_CHANGED = 'בגיליון כבר כתוב משהו אחר. לא דרסתי.';
 const T_SAVED = 'נשמר';
@@ -335,11 +307,11 @@ const num = n => n==null||n==='' ? '—' : Number(n).toLocaleString('he-IL', {ma
 // a number from the backend that goes into HTML: forced to a finite number first ('' when it is not one), never raw text (security review 16/11)
 const ni = n => { const x = Number(n); return n == null || n === '' || !Number.isFinite(x) ? '' : String(Math.round(x * 10) / 10); };
 const hhmm = iso => { const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('he-IL',{timeZone:TZ,hour:'2-digit',minute:'2-digit'}); };
-const ddmm = iso => { const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('he-IL',{timeZone:TZ,day:'2-digit',month:'2-digit'}); };
+const ddmm = iso => { const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('he-IL',{timeZone:TZ,day:'2-digit',month:'2-digit'}).replace('.', '/'); };
 function saveLS(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 function loadLS(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } }
 function toast(msg, cls='', ms=2600, undo=null){
-  const t=$('toast'); $('toastMsg').textContent=msg; t.className=cls; t.style.display='flex';
+  const t=$('toast'); $('toastMsg').textContent=msg; t.className='ui-toast '+cls; t.style.display='flex';
   const u=$('toastUndo'); u.classList.toggle('hide', !undo); u.onclick = undo ? ()=>{ undo(); t.style.display='none'; } : null;
   clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none', ms);
 }
@@ -454,20 +426,19 @@ async function checkKey(k){ KEY = k; try{ return await post({ action:'ping' }, 3
 function showGate(msg, signIn){
   $('app').classList.add('hide'); $('gate').classList.remove('hide'); $('gateMsg').textContent = msg || '';
   // no key and no app session: the sign-in sentence and the link come first (a manager has no personal key); the key text and box stay below for the operator
-  const g = $('gateSign'); g.textContent = ''; g.classList.toggle('hide', !signIn); $('gateLine').classList.toggle('hide', !!signIn);
-  if (signIn){ g.appendChild(document.createTextNode(T_SIGNIN + ' ')); const a = document.createElement('a'); a.href = APP_PAGE; a.textContent = 'ל-FREAK צוות'; g.appendChild(a); }
+  const g = $('gateSign'); g.textContent = signIn ? T_SIGNIN : 'מנהלים נכנסים דרך FREAK צוות.'; $('gateKey').open = !signIn;
 }
 /* PASSMODE messages: a sentence on top of the screen (the list stays) or, with block(), instead of the list */
-let blocked = false;
+let blocked = false, noAnswer = '';   // noAnswer: why there is no list yet
 function passNote(text, withLink){
   const m = $('passMsg'); m.textContent = '';
   if (!text){ m.className = 'hide'; return; }
-  m.className = 'banner amber'; m.appendChild(document.createTextNode(text + (withLink ? ' ' : '')));
-  if (withLink){ const a = document.createElement('a'); a.href = APP_PAGE; a.textContent = 'ל-FREAK צוות'; m.appendChild(a); }
+  m.className = 'banner'; m.appendChild(document.createTextNode(text));
+  if (withLink){ const a = document.createElement('a'); a.href = APP_PAGE; a.className = 'ui-btn main'; a.textContent = 'ל-FREAK צוות'; a.style.cssText = 'display:flex; width:fit-content; margin-top:12px'; m.appendChild(a); }
 }
 function block(text, withLink){
   blocked = true; data = null; passNote(text, withLink);
-  $('list').innerHTML = ''; $('cnt').innerHTML = ''; $('banners').innerHTML = ''; bannersHtml = ''; $('kinds').innerHTML = ''; $('fbar').innerHTML = ''; $('fpanel').classList.add('hide'); $('topcnt').textContent = '';
+  $('list').innerHTML = ''; $('cnt').innerHTML = ''; $('banners').innerHTML = ''; bannersHtml = ''; $('kinds').innerHTML = ''; $('fbar').innerHTML = ''; $('fpanel').innerHTML = ''; $('fpanel').classList.add('hide'); $('topcnt').textContent = ''; $('upd').textContent = '';
 }
 // why a PASSMODE request did not go out: the app's own code, or a refused pass
 function passProblem(js){
@@ -518,6 +489,7 @@ const whatOf = job => { const b = job.body, l = pend[b.key] && pend[b.key].label
 function notSaved(job, err, noretry, plain){
   const raw = err;
   if (ERR_HE[raw]){ err = ERR_HE[raw]; noretry = true; }   // a refusal by the key's rules, or a task someone else answered first: retrying changes nothing
+  if (!/[א-ת]/.test(String(err || ''))){ console.warn('not saved:', err); err = 'השרת לא קיבל אותה'; }
   const f = loadLS('fst_failed2_'+MODE, []);
   f.push({ key: job.body.key, uuid: job.uuid, what: whatOf(job), err: err || '?', noretry: !!noretry, body: job.body, at: Date.now() });
   saveLS('fst_failed2_'+MODE, f); delete pend[job.body.key]; renderFailed(); render();
@@ -585,7 +557,7 @@ function renderFailed(){
   let f = loadLS('fst_failed2_'+MODE, []); const b = $('failedBox');
   { const g = f.filter(x => !(x.body && x.body.dryRun && !previewFor(x.body.kind))); if (g.length !== f.length){ f = g; saveLS('fst_failed2_'+MODE, f); } }   // an entry made in preview never becomes real
   b.classList.toggle('hide', !f.length);
-  b.innerHTML = f.length ? '<b>תשובות שלא נשמרו ('+f.length+'):</b>' + f.map((x,i)=>'<div>'+esc(x.what)+(x.body&&x.body.note?' · "'+esc(x.body.note)+'"':'')+(x.body&&x.body.value&&x.body.value.price?' · '+esc(x.body.value.price)+' '+esc(x.body.value.cur):'')+' · '+esc(x.err)+(x.noretry ? '' : ' <button data-retry="'+i+'">לשלוח שוב</button>')+' <button data-drop="'+i+'">'+(x.noretry ? 'סגור' : 'למחוק')+'</button></div>').join('') : '';
+  b.innerHTML = f.length ? '<b>תשובות שלא נשמרו ('+f.length+'):</b>' + f.map((x,i)=>'<div>'+esc(x.what)+(x.body&&x.body.note?' · "'+esc(x.body.note)+'"':'')+(x.body&&x.body.value&&x.body.value.price?' · '+esc(x.body.value.price)+' '+esc(x.body.value.cur):'')+' · '+esc(x.err)+(x.noretry ? '' : ' <button data-retry="'+i+'">לשלוח שוב</button>')+' <button data-drop="'+i+'">'+(x.noretry ? 'לסגור' : 'למחוק')+'</button></div>').join('') : '';
   b.querySelectorAll('[data-retry]').forEach(el => el.onclick = async ()=>{ const f2 = loadLS('fst_failed2_'+MODE, []), x = f2[Number(el.dataset.retry)]; if (!x || !x.body) return;
     f2.splice(Number(el.dataset.retry), 1); saveLS('fst_failed2_'+MODE, f2); renderFailed();
     const job = { uuid: x.uuid || uuid(), ts: Date.now(), mode: MODE, via: VIA, att: 0, soft: 0, notBefore: 0, body: x.body };   // the same uuid: the server answers it once
@@ -604,7 +576,7 @@ async function load(full){
     if (PASSMODE && passProblem(js)) return;
     if (PASSMODE && js && (js.error === 'NOT_ALLOWED' || (js.ok && js.role !== 'answerer'))){ block(T_NOTALLOWED); return; }   // a reply that does not say role 'answerer': no list, nothing real is sent
     if (js && js.ok){
-      blocked = false; passNote('');
+      blocked = false; noAnswer = ''; passNote('');
       const rows = js.rows || (data && data.stamp === js.stamp ? data.rows : null);
       if (!rows){ loading = false; return load(true); }
       data = { ...js, rows };
@@ -616,8 +588,8 @@ async function load(full){
         const a = latest(k); if (a && new Date(a.at).getTime() >= p.at - 120000) delete pend[k]; else if (Date.now() - p.at > 6*3600000) delete pend[k]; }
       $('dot').classList.add('on');
     } else if (js && js.error === 'BAD_KEY') showGate(GATE_BAD);
-    else toast('לא הצלחתי לקרוא את הרשימה: ' + (js && js.error || '?'), 'err', 4000);
-  } catch(e){ $('dot').classList.remove('on'); if (PASSMODE && !data) passNote(T_NONET); }
+    else { noAnswer = 'הרשימה לא נקראה מהשרת.'; if (data) toast('הרשימה לא נקראה. מוצגת הרשימה הקודמת.', 'err', 4000); console.warn('list not read:', js && js.error); }
+  } catch(e){ $('dot').classList.remove('on'); if (!data) noAnswer = 'אין חיבור לשרת. בודקים את הרשת ומנסים שוב.'; }
   finally { loading = false; $('refreshBtn').disabled = false; render(); if (loadAgain){ loadAgain = false; setTimeout(()=>load(false), 300); } }
 }
 
@@ -674,7 +646,7 @@ function setF(patch){ F = { ...F, ...patch }; saveLS(LS.filters, F); shown = PAG
 /* ================= RENDER ================= */
 function render(){
   if (blocked) return;
-  if (!data){ $('list').innerHTML = '<div class="empty">' + (PASSMODE ? 'טוען את שאלות הספקים…' : 'טוען…') + '</div>'; return; }
+  if (!data){ $('list').innerHTML = '<div class="empty">' + (noAnswer ? esc(noAnswer) + '<br><button data-again="1" style="margin-top:12px">לנסות שוב</button>' : 'נטען…') + '</div>'; return; }
   const age = Date.now() - (lastOk || new Date(data.at).getTime());
   $('upd').innerHTML = 'עודכן ' + esc(hhmm(data.at)) + (data.built ? '<span class="sep"> · </span><br>הרשימה נבנתה ' + esc(hhmm(data.built)) : '');
   $('upd').classList.toggle('stale', age > 10*60000);
@@ -691,7 +663,7 @@ function render(){
   $('fbar').innerHTML = '<button id="fbtn" class="chip tog'+(panelOpen?' on':'')+'" data-ftoggle="1">סינון'+(act.length?' ('+act.length+')':'')+'</button>' + act.join('');
   const fp = $('fpanel'); fp.classList.toggle('hide', !panelOpen);
   fp.innerHTML = '<div class="flbl">ספק</div><div class="chips"><button class="chip'+(!F.sup?' on':'')+'" data-fs="">כל הספקים</button>' +
-    supOptions().map(([k, n]) => '<button class="chip'+(F.sup===k?' on':'')+'" data-fs="'+esc(k)+'">'+esc(supLabel(k))+'<span class="n">'+n+'</span></button>').join('') + '</div>' +
+    supOptions().map(([k, n]) => '<button class="chip'+(F.sup===k?' on':'')+'" data-fs="'+esc(k)+'"><bdi>'+esc(supLabel(k))+'</bdi><span class="n">'+n+'</span></button>').join('') + '</div>' +
     '<div class="flbl">מה להראות</div><div class="chips"><button class="chip'+(F.open?' on':'')+'" data-fo="1">רק משימות על שורת הזמנה פתוחה</button></div>' +
     '<div class="flbl">חיפוש</div><input id="q" type="search" placeholder="שם, קוד או ספק" value="'+esc(query)+'">';
   $('q').addEventListener('input', e => { clearTimeout(window._qT); window._qT = setTimeout(()=>{ query = e.target.value.trim(); shown = PAGE; renderList(); }, 200); });
@@ -704,8 +676,8 @@ function renderList(){
   const owner = openEditor + '|' + editorKind;
   const keep = ED_IDS.map(id => [id, $(id) ? $(id).value : null]).filter(x => x[1] !== null), focus = document.activeElement && document.activeElement.id;
   const all = filtered(false), n = shown;
-  $('cnt').innerHTML = '<span><b>' + all.length + '</b> משימות' + (all.length > n ? ' · מוצגות ' + n : '') + '</span>' +
-    ((F.sup || F.kind || !F.open || query) ? '<button data-fclear="1">נקה סינון</button>' : '') +
+  $('cnt').innerHTML = '<span>' + (all.length === 1 ? '<b>משימה אחת</b>' : all.length ? '<b>' + all.length + '</b> משימות' : 'אין משימות') + (all.length > n ? ' · מוצגות ' + n : '') + '</span>' +
+    ((F.sup || F.kind || !F.open || query) ? '<button data-fclear="1">לנקות את הסינון</button>' : '') +
     (all.slice(0, n).some(t => REQ_KINDS[t.kind]) ? '<span style="flex-basis:100%">' + esc(T_REQHINT + (all.slice(0, n).some(t => REQ_KINDS[t.kind] && can(t.kind, 'sent')) ? T_REQHINT2 : '')) + '</span>' : '');   // t1.3; t1.4: the words about "שלחתי" only where the button is
   $('list').innerHTML = all.slice(0, n).map(t => withHelp(t, cardHtml(t))).join('') + (all.length > n ? '<button class="more" data-more="1">עוד ' + Math.min(PAGE, all.length - n) + ' (נשארו ' + (all.length - n) + ')</button>' : '') ||
     '<div class="empty">אין משימות לפי הסינון הזה.' + (F.open ? ' <br><button data-fo="1" style="margin-top:10px">להראות גם משימות בלי שורת הזמנה</button>' : '') + '</div>';
@@ -724,15 +696,14 @@ function priceJumpBanner(r){
   const n = Number(d.count) > L.length ? Number(d.count) : L.length;
   // the name is isolated and the prices run left to right, so an English name cannot flip the arrow: old price → new price
   const line = x => '<bdi>' + esc(x.name || x.code) + '</bdi>' + (x.code ? ' <span class="cd">' + esc(x.code) + '</span>' : '') + ': <span dir="ltr">' + esc(x.from) + ' → <b>' + esc(x.to) + '</b> ' + esc(x.cur) + ' (+' + esc(x.pct) + '%)</span>';
-  return '<div class="banner amber"><b>קפיצת מחיר אצל ' + esc(r.sup) + '.</b> ' + (n === 1 ? 'מחיר של פריט אחד שלנו עלה' : 'המחירים של ' + esc(n) + ' פריטים שלנו עלו') + ' ב-' + esc(d.pct) + '% ומעלה' + (d.day ? ' (עד ' + esc(ddmm(d.day)) + ')' : '') + '. כדאי לבדוק את מחיר המדף לפני ההזמנה הבאה.' +
-    '<details style="margin-top:6px"><summary>' + (n === 1 ? 'הפריט' : 'הרשימה') + '</summary>' + L.map(x => '<div>' + line(x) + '</div>').join('') + (n > L.length ? '<div>ועוד ' + esc(n - L.length) + '</div>' : '') + '</details></div>';
+  return '<details class="banner amber"><summary>קפיצת מחיר אצל <bdi>' + esc(r.sup) + '</bdi></summary><p>' + (n === 1 ? 'מחיר של פריט אחד שלנו עלה' : 'המחירים של ' + esc(n) + ' פריטים שלנו עלו') + ' ב-' + esc(d.pct) + '% ומעלה' + (d.day ? ' (עד ' + esc(ddmm(d.day)) + ')' : '') + '. כדאי לבדוק את מחיר המדף לפני ההזמנה הבאה.</p>' + L.map(x => '<div>' + line(x) + '</div>').join('') + (n > L.length ? '<div>ועוד ' + esc(n - L.length) + '</div>' : '') + '</details>';
 }
 function renderBanners(){
   const b = [];
   for (const r of ((data.rows || []).filter(x => x.kind === 'pricejump'))){ const h = priceJumpBanner(r); if (h) b.push(h); }
   for (const r of ((data.rows || []).filter(x => x.kind === 'login'))){
     const d = r.d;
-    b.push('<div class="banner red"><b>הכניסה לאתר של ' + esc(d.site) + (d.state === 'expired' ? ' פגה' : '') + '.</b> ' + (d.state === 'expired' ? 'המחירים והמלאי שלהם לא מתעדכנים מאז ' + esc(d.since) + '. ' : '') + 'צריך להתחבר שוב פעם אחת במחשב בחנות.</div>');
+    b.push('<details class="banner red"><summary>הכניסה לאתר של <bdi>' + esc(d.site) + '</bdi>' + (d.state === 'expired' ? ' פגה' : '') + '</summary><p>' + (d.state === 'expired' ? 'המחירים והמלאי שלהם לא מתעדכנים מאז ' + esc(d.since) + '. ' : '') + 'צריך להתחבר שוב פעם אחת במחשב בחנות.</p></details>');
   }
   for (const l of (ALLOW() ? [] : (data.lost || []))){   // an answerer has no "write mine again" button (the lost-answer answers are not his)
     const ack = 'lost|'+l.key+'|'+l.at; if (snoozed(ack) || pend[ack] || pend[l.key]) continue;
@@ -740,8 +711,7 @@ function renderBanners(){
     b.push('<div class="banner red">ענית ב-' + esc(ddmm(l.at)) + ' על <b>' + esc(r.name) + '</b>: ' + esc(l.val) + ' ובגיליון כתוב עכשיו ' + (l.now === '' ? 'כלום' : '"' + esc(l.now) + '"') + '.<div class="row"><button data-lost="'+esc(l.key)+'" data-act2="again">לכתוב שוב את שלי</button> <button data-lost="'+esc(l.key)+'" data-act2="keep">להשאיר מה שבגיליון</button></div></div>');
   }
   if (data.busy && data.busy.refresh) b.push('<div class="banner amber">הקטלוג מתעדכן עכשיו (מאז ' + esc(data.busy.refresh) + '). התשובות נשמרות בטלפון ונשלחות לבד כשהעדכון נגמר.</div>');
-  if (PASSMODE) b.push('<div class="banner info">' + esc(T_TOP) + '</div>');
-  if (PREVIEW) b.push('<div class="banner info"><b>תצוגה לניסיון.</b> זו הרשימה האמיתית, אבל שום תשובה לא נשמרת: אפשר ללחוץ בחופשיות. מה שלחצת יחזור אחרי רענון. חוץ משני דברים שנשמרים באמת: כל תשובה על הזמנה בדרך (גם "הגיע") וגם "שלחתי" ו"לא עכשיו" בבקשת קטלוג ובמחירי שילוח.</div>');
+  if (PREVIEW) b.push('<details class="banner info"><summary>תצוגה לניסיון: רוב התשובות לא נשמרות</summary><p>זו הרשימה האמיתית, אבל שום תשובה לא נשמרת: אפשר ללחוץ בחופשיות. מה שלחצת יחזור אחרי רענון. חוץ משני דברים שנשמרים באמת: כל תשובה על הזמנה בדרך (גם "הגיע") וגם "שלחתי" ו"לא עכשיו" בבקשת קטלוג ובמחירי שילוח.</p></details>');
   const h = b.join('');   // t1.6: redrawn only when it changed, so an opened list of a price notice stays open through the 20-second poll
   if (h !== bannersHtml){ bannersHtml = h; $('banners').innerHTML = h; }
 }
@@ -759,13 +729,13 @@ const knownSups = () => ((data && data.suppliers) || []);
 const offered = list => { const k = knownSups(); return k.length ? list.filter(s => k.includes(s)) : list; };
 function supSelect(id, current, extra){
   const all = [...new Set(offered([...(extra||[]), ...COMMON_SUPS, ...knownSups()]))].filter(Boolean);
-  return '<select id="'+id+'">' + (all.includes(current) ? '' : '<option value="" selected>בחר ספק…</option>') + all.map(s => '<option'+(s===current?' selected':'')+'>'+esc(s)+'</option>').join('') + '</select>';
+  return '<select id="'+id+'">' + (all.includes(current) ? '' : '<option value="" selected>לבחור ספק…</option>') + all.map(s => '<option'+(s===current?' selected':'')+'>'+esc(s)+'</option>').join('') + '</select>';
 }
 const linkFor = sup => { const h = PASSMODE ? '' : orderLinkOf(sup); return h ? '<a class="cardlink" href="'+esc(h)+'">להזמנה</a>' : ''; };
-function head(t, name, code){ return '<span class="kind">'+esc(KIND_HE[t.kind])+'</span> '+(t.sup ? '<span class="kind">'+esc(t.sup)+'</span>' : '')+linkFor(t.sup)+'<div class="nm">'+esc(name)+(code?'<span class="cd">'+esc(code)+'</span>':'')+'</div>'; }
+function head(t, name, code){ return '<div class="tags"><span class="kind">'+esc(KIND_HE[t.kind])+'</span>'+(t.sup ? '<span class="kind"><bdi>'+esc(t.sup)+'</bdi></span>' : '')+linkFor(t.sup)+'</div><div class="nm"><bdi>'+esc(name)+'</bdi>'+(code?' <bdi class="cd">'+esc(code)+'</bdi>':'')+'</div>'; }
 // SCR-26: the "?" of a card, the first thing inside it; it opens the help at the part of the card's kind (values are escaped, so the first ">" ends the card's own tag)
 const HELP_OF = { nosup: 'nosup', noprice: 'noprice', out: 'out', transit: 'transit', catreq: 'req', shipreq: 'req' };
-const withHelp = (t, html) => html.replace('>', () => '><button type="button" class="hq" data-help="' + HELP_OF[t.kind] + '" aria-label="עזרה: ' + esc(KIND_HE[t.kind]) + '">?</button>');
+const withHelp = (t, html) => html.replace('>', () => '><button type="button" class="help-q" data-help="' + HELP_OF[t.kind] + '" aria-label="עזרה: ' + esc(KIND_HE[t.kind]) + '">?</button>');
 function cardHtml(t){
   const key = t.key;
   if (t.kind === 'nosup') return cNosup(t);
@@ -776,13 +746,13 @@ function cardHtml(t){
 }
 /* t1.3: a request card. Why it is here, the date of what we hold, the person's own mail app (mailto) or WhatsApp with the text filled in, a copy button,
    and two answers. Every text goes through esc(); the links come only from mailtoHref / waHref (above). */
-const T_NOADDR = 'אין אצלנו כתובת: הוסף אותה במייל';
+const T_NOADDR = 'אין אצלנו כתובת. מוסיפים אותה במייל.';
 const T_REQHINT = 'בקשות לספקים ולחברות שילוח: שולחים מהמייל של החנות, כדי שהקובץ שיחזור ייקלט אצלנו לבד.';
-const T_REQHINT2 = ' אחרי ששלחת מסמנים "שלחתי".';
+const T_REQHINT2 = ' אחרי ששלחתם מסמנים "שלחתי".';
 function reqText(d){ const s = String(d.subject || ''), b = String(d.body || ''); return s ? s + '\n\n' + b : b; }
 // t1.4: the head of a request card. The company stands once, at the start of the title (the badge beside the kind said it a second time and cost a line at 375 px).
 function reqHead(t, r){
-  return '<span class="kind">'+esc(KIND_HE[t.kind])+'</span> '+linkFor(t.sup)+'<div class="nm">'+esc((t.sup ? t.sup + ': ' : '') + r.name)+'</div>';
+  return '<div class="tags"><span class="kind">'+esc(KIND_HE[t.kind])+'</span>'+linkFor(t.sup)+'</div><div class="nm">'+(t.sup ? '<bdi>'+esc(t.sup)+'</bdi>: ' : '')+'<bdi>'+esc(r.name)+'</bdi></div>';
 }
 function cReq(t){
   const r = t.r, d = r.d || {}, cat = r.kind === 'catreq', last = ymdHe(d.last);
@@ -797,13 +767,13 @@ function cReq(t){
     (d.why ? '<div class="rec">'+esc(d.why)+'</div>' : '<div class="why">'+esc(held)+'</div>') +
     (toOk ? '<div class="why">אל: '+esc(d.to)+'</div>' : '<div class="warn">'+esc(T_NOADDR)+'</div>') +
     (d.subject ? '<div class="why">נושא: '+esc(d.subject)+'</div>' : '') +
-    '<div class="acts"><a class="lk'+(toOk ? '' : ' alt')+'" href="'+esc(mail)+'">פתח מייל</a>' + (wa ? '<a class="lk alt" href="'+esc(waHref(wa))+'" target="_blank" rel="noopener noreferrer">פתח וואטסאפ</a>' : '') +
-    '<button class="alt" data-act="rqcopy">העתק את הטקסט</button></div>' +
-    (acts.length ? '<div class="acts">' + acts.join('') + '</div>' : '<div class="why">כאן לצפייה בלבד.</div>') + '</div>';
+    '<div class="acts"><a class="lk'+(toOk ? '' : ' alt')+'" href="'+esc(mail)+'">לפתוח מייל</a>' + (wa ? '<a class="lk alt" href="'+esc(waHref(wa))+'" target="_blank" rel="noopener noreferrer">לפתוח וואטסאפ</a>' : '') +
+    '<button class="alt" data-act="rqcopy">להעתיק את הטקסט</button></div>' +
+    (acts.length ? '<div class="acts">' + acts.join('') + '</div>' : '') + '</div>';
 }
 /* t1.2: the new answers row (gone / handled / wait until / note) and its two editors; the note button is on every nosup, noprice and out card */
-function moreActs(t){
-  const r = t.r, k = r.kind, out = k === 'out', np = k === 'noprice', b = [];
+function moreActs(t, first, opened){   // first = the card's own buttons (html), opened = the editor one of them opened
+  const r = t.r, k = r.kind, out = k === 'out', np = k === 'noprice', b = first ? [first] : [];
   if ((out || np) && can(k, 'gone')) b.push('<button class="no" data-act="gone">'+(pend['gone?'+r.key] ? 'בטוח? לא יחזור' : 'לא יחזור')+'</button>');
   if ((out || np) && can(k, 'handled')) b.push('<button class="alt" data-act="handled">כבר טופל</button>');
   if (out && can(k, 'wait_until')) b.push('<button class="alt" data-act="untilopen">לחכות עד</button>');
@@ -811,12 +781,12 @@ function moreActs(t){
   let ed = '';
   if (out && can(k, 'wait_until') && openEditor === r.key && editorKind === 'until'){
     const t0 = todayYmd();
-    ed = '<div class="editor"><label>לחכות עד תאריך</label><input id="edUntil" type="date" min="'+addDays(t0, 1)+'" max="'+addDays(t0, 365)+'" value="'+addDays(t0, 14)+'"><label>הערה (לא חובה)</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-act="untilsave">שמור</button><button class="no" data-act="edclose">סגור</button></div></div>';
+    ed = '<div class="editor"><label>לחכות עד תאריך</label><input id="edUntil" type="date" min="'+addDays(t0, 1)+'" max="'+addDays(t0, 365)+'" value="'+addDays(t0, 14)+'"><label>הערה (לא חובה)</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-act="untilsave">לשמור</button><button class="no" data-act="edclose">לסגור</button></div></div>';
   } else if (can(k, 'note') && openEditor === r.key && editorKind === 'rnote'){
-    ed = '<div class="editor"><label>הערה (עד 300 תווים)</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-act="rnotesave">שמור הערה</button><button class="no" data-act="edclose">סגור</button></div></div>';
+    ed = '<div class="editor"><label>הערה (עד 300 תווים)</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-act="rnotesave">לשמור הערה</button><button class="no" data-act="edclose">לסגור</button></div></div>';
   }
   const sv = pend[r.key] && pend[r.key].uuid && !hidingAns(pend[r.key].ans) ? '<div class="why" data-saving="'+esc(r.key)+'">'+(pend[r.key].queued ? WAITING : SAVING)+'</div>' : '';   // a card that stays (a note) says it is saving until the answer is done
-  return (b.length ? '<div class="acts">' + b.join('') + '</div>' : '') + sv + ed;
+  return (b.length ? '<div class="acts">' + b.join('') + '</div>' : '') + sv + (opened || '') + ed;
 }
 function cNosup(t){
   const r = t.r, d = r.d, ro = ((data.overlay && data.overlay.real) || {})[r.code] || {};
@@ -825,31 +795,31 @@ function cNosup(t){
   const supOk = can('nosup', 'supplier') && !(PASSMODE && ro.other);   // a manager never replaces a filled cell: what is written is shown as text
   return '<div class="card'+(d.sug?' urgent':'')+'" data-key="'+esc(r.key)+'">' + head(t, r.name, r.code) + metaLine(d) +
     (d.sug ? '<div class="rec">המוח רוצה להזמין <b>'+num(d.sug)+'</b></div>' : '') + (hint ? '<div class="why">'+esc(hint)+'</div>' : '') + (ro.other ? '<div class="why">כבר כתוב: '+esc(ro.other)+'</div>' : '') +
-    (supOk ? '<div class="chipline">' + quick.map(s => '<button class="chip" data-act="nsquick" data-sup="'+esc(s)+'">'+esc(s)+'</button>').join('') + '<button class="chip" data-act="nsother">אחר…</button></div>' : '') +
-    (can('nosup', 'unknown') ? '<div class="acts"><button class="no" data-act="nsunknown">לא יודע</button></div>' : '') +
+    (supOk ? '<div class="chipline">' + quick.map(s => '<button class="chip" data-act="nsquick" data-sup="'+esc(s)+'"><bdi>'+esc(s)+'</bdi></button>').join('') + '<button class="chip" data-act="nsother">אחר…</button></div>' : '') +
     (!supOk && !can('nosup', 'unknown') ? '<div class="why">כאן לצפייה בלבד.</div>' : '') +
-    (supOk && openEditor === r.key && editorKind === 'sup' ? '<div class="editor"><label>מאיפה קונים את זה</label>'+supSelect('edSup', d.guess, [d.guess])+'<label>הערה (לא חובה)</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-act="nssave">שמור</button><button class="no" data-act="edclose">סגור</button></div></div>' : '') + moreActs(t) + '</div>';
+    moreActs(t, can('nosup', 'unknown') ? '<button class="no" data-act="nsunknown">לא יודע</button>' : '', supOk && openEditor === r.key && editorKind === 'sup' ? '<div class="editor"><label>מאיפה קונים את זה</label>'+supSelect('edSup', d.guess, [d.guess])+'<label>הערה (לא חובה)</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-act="nssave">לשמור</button><button class="no" data-act="edclose">לסגור</button></div></div>' : '') + '</div>';
 }
 function cNoprice(t){
   const r = t.r, d = r.d;
   return '<div class="card'+(d.sug?' urgent':'')+'" data-key="'+esc(r.key)+'">' + head(t, r.name, r.code) + metaLine(d) +
-    '<div class="rec">ספק: <b>'+esc(d.eff)+'</b>' + (d.sug ? ' · המוח מציע <b>'+num(d.sug)+'</b>' + (d.est ? ' (מוערך '+ils(d.est)+' לפי מחיר המדף)' : '') : '') + '</div>' + (d.why ? '<div class="why">'+esc(d.why)+'</div>' : '') +
+    '<div class="rec">ספק: <b><bdi>'+esc(d.eff)+'</bdi></b>' + (d.sug ? ' · המוח מציע <b>'+num(d.sug)+'</b>' + (d.est ? ' (מוערך '+ils(d.est)+' לפי מחיר המדף)' : '') : '') + '</div>' + (d.why ? '<div class="why">'+esc(d.why)+'</div>' : '') +
     (can('noprice', 'price') && openEditor === r.key && editorKind === 'price'
       ? '<div class="editor"><div class="row"><div><label>מחיר ליחידה שלנו</label><input id="edPrice" type="number" inputmode="decimal" step="0.01" min="0"></div><div><label>מטבע</label><select id="edCur"><option>₪</option><option>€</option><option>$</option><option>£</option></select></div></div>' +
         '<label>לפי מה</label><select id="edSrc"><option>חשבונית</option><option>מחירון</option><option>הצעת מחיר</option><option>הערכה שלי</option></select>' +
-        '<label>הערה (לא חובה)</label><input id="edNote" maxlength="300" placeholder="למשל: קופסה של 24 ב-€74, אז 3.1 לחבילה"><div class="acts"><button class="go" data-act="npsave">שמור</button><button class="no" data-act="edclose">סגור</button></div></div>'
-      : (!can('noprice', 'price') && !can('noprice', 'skip') ? '<div class="why">כאן לצפייה בלבד: את המחיר מקליד מי שמזמין.</div>'
-        : '<div class="acts">' + (can('noprice', 'price') ? '<button class="go" data-act="npedit">להקליד מחיר</button>' : '') + (can('noprice', 'skip') ? '<button class="no" data-act="npskip">דלג</button>' : '') + '</div>')) + moreActs(t) + '</div>';
+        '<label>הערה (לא חובה)</label><input id="edNote" maxlength="300" placeholder="למשל: קופסה של 24 ב-€74, אז 3.1 לחבילה"><div class="acts"><button class="go" data-act="npsave">לשמור</button><button class="no" data-act="edclose">לסגור</button></div></div>'
+      : !can('noprice', 'price') && !can('noprice', 'skip') ? '<div class="why">את המחיר מקליד מי שמזמין.</div>' : '') +
+    moreActs(t, openEditor === r.key && editorKind === 'price' ? '' : (can('noprice', 'price') ? '<button class="go" data-act="npedit">להקליד מחיר</button>' : '') + (can('noprice', 'skip') ? '<button class="no" data-act="npskip">לדלג</button>' : '')) + '</div>';
 }
 function cOut(t){
   const r = t.r, d = r.d, alts = (d.offers||[]).filter(o => o.s !== d.out);
   return '<div class="card'+((d.stock||0)<=0?' urgent':'')+'" data-key="'+esc(r.key)+'">' + head(t, r.name, r.code) + metaLine(d) +
-    '<div class="warn">⚠ '+esc(d.outLabel)+'</div>' + (d.sug ? '<div class="rec">המוח מציע להזמין <b>'+num(d.sug)+'</b></div>' : '') +
+    '<div class="warn">⚠ <bdi>'+esc(d.outLabel)+'</bdi></div>' + (d.sug ? '<div class="rec">המוח מציע להזמין <b>'+num(d.sug)+'</b></div>' : '') +
     (alts.length ? '<div class="why">אפשר במקום:</div>' + alts.map(o => can('out', 'switch')
-        ? '<button class="opt" data-act="outswitch" data-sup="'+esc(o.s)+'">להזמין מ-<b>'+esc(o.s)+'</b> · '+ils(o.ils)+(ni(o.lead)!==''?' · '+ni(o.lead)+' ימים':'')+'<div class="s">'+esc(o.stock || 'מלאי לא ידוע')+'</div></button>'
-        : '<div class="why">'+esc(o.s)+' · '+ils(o.ils)+(ni(o.lead)!==''?' · '+ni(o.lead)+' ימים':'')+' · '+esc(o.stock || 'מלאי לא ידוע')+'</div>').join('') : '<div class="why">אין ספק אחר עם מחיר בקטלוג.</div>') +
-    ((can('out', 'switch') || can('out', 'wait') || can('out', 'drop')) ? '<div class="acts">' + (can('out', 'switch') ? '<button class="alt" data-act="outother">ספק אחר…</button>' : '') + (can('out', 'wait') ? '<button class="alt" data-act="outwait">לחכות שיחזור</button>' : '') + (can('out', 'drop') ? '<button class="no" data-act="outdrop">'+(pend['drop?'+r.key] ? 'בטוח? ללא הבאה נוספת' : 'לא להביא יותר')+'</button>' : '') + '</div>' : '<div class="why">כאן לצפייה בלבד.</div>') +
-    (can('out', 'switch') && openEditor === r.key && editorKind === 'out' ? '<div class="editor"><label>מאיזה ספק להזמין</label>'+supSelect('edSup', '', [])+'<label>הערה (לא חובה)</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-act="outsave">שמור</button><button class="no" data-act="edclose">סגור</button></div></div>' : '') + moreActs(t) + '</div>';
+        ? '<button class="opt" data-act="outswitch" data-sup="'+esc(o.s)+'">להזמין מ-<b><bdi>'+esc(o.s)+'</bdi></b> · <bdi>'+ils(o.ils)+'</bdi>'+(ni(o.lead)!==''?' · '+ni(o.lead)+' ימים':'')+'<div class="s">'+esc(o.stock || 'מלאי לא ידוע')+'</div></button>'
+        : '<div class="why"><bdi>'+esc(o.s)+'</bdi> · <bdi>'+ils(o.ils)+'</bdi>'+(ni(o.lead)!==''?' · '+ni(o.lead)+' ימים':'')+' · '+esc(o.stock || 'מלאי לא ידוע')+'</div>').join('') : '<div class="why">אין ספק אחר עם מחיר בקטלוג.</div>') +
+    ((can('out', 'switch') || can('out', 'wait') || can('out', 'drop')) ? '' : '<div class="why">כאן לצפייה בלבד.</div>') +
+    moreActs(t, (can('out', 'switch') ? '<button class="alt" data-act="outother">ספק אחר…</button>' : '') + (can('out', 'wait') ? '<button class="alt" data-act="outwait">לחכות שיחזור</button>' : '') + (can('out', 'drop') ? '<button class="no" data-act="outdrop">'+(pend['drop?'+r.key] ? 'בטוח? ללא הבאה נוספת' : 'לא להביא יותר')+'</button>' : ''),
+      can('out', 'switch') && openEditor === r.key && editorKind === 'out' ? '<div class="editor"><label>מאיזה ספק להזמין</label>'+supSelect('edSup', '', [])+'<label>הערה (לא חובה)</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-act="outsave">לשמור</button><button class="no" data-act="edclose">לסגור</button></div></div>' : '') + '</div>';
 }
 // t1.5: the lines of an order that are still on the way (not received at the till, not marked as arrived here or on another phone)
 const lineHere = (o, l) => !!l.arr || !!(pend[o.key] && pend[o.key].codes && pend[o.key].codes.indexOf(String(l.code)) >= 0);
@@ -865,23 +835,23 @@ const canUnmark = (o) => !!o.no && !o.external && can('transit', 'restore') && (
 const byLines = (o) => !!o.no && !o.external && can('transit', 'arrived_lines') && openLines(o).length > 1;
 function cTransit(t){
   const o = t.o, exp = ni(o.lead)!=='' && o.at && !isNaN(new Date(o.at)) ? new Date(new Date(o.at).getTime() + Number(o.lead)*86400000) : null;
-  return '<div class="card'+(o.late?' urgent':'')+'" data-tkey="'+esc(o.key)+'"><span class="kind">בדרך</span>'+linkFor(o.sup)+'<div class="nm">'+esc(o.sup)+'<span class="cd">'+esc(o.no || 'לא מהקטלוג')+'</span></div>' +
+  return '<div class="card'+(o.late?' urgent':'')+'" data-tkey="'+esc(o.key)+'"><div class="tags"><span class="kind">בדרך</span>'+linkFor(o.sup)+'</div><div class="nm"><bdi>'+esc(o.sup)+'</bdi> <bdi class="cd">'+esc(o.no || 'לא מהקטלוג')+'</bdi></div>' +
     '<div class="meta"><span>נשלח <b>'+esc(ddmm(o.at))+'</b></span>'+(ni(o.days)!==''?'<span>לפני <b>'+ni(o.days)+'</b> ימים</span>':'')+(exp?'<span>צפוי <b>'+esc(ddmm(exp))+'</b></span>':'')+(o.total?'<span><b>'+ils(o.total)+'</b></span>':'')+'</div>' +
     (o.justMarked ? '<div class="why"><b>סומן שהכול הגיע.</b> הכרטיס יירד מהרשימה בתוך שעה.</div>' : '') +
     (o.late ? '<div class="warn">⚠ מאחר: עברו '+ni(o.days)+' ימים ובדרך כלל לוקח '+ni(o.lead)+'</div>' : '') +
-    '<div class="why">'+(o.lines||[]).slice(0,3).map(l => esc(l.name)+' ×'+esc(l.qty)+(l.state?' · '+esc(l.state):'')+(lineHere(o, l)?' · <b>✓ הגיע</b>':'')).join('<br>')+((o.lines||[]).length>3?'<br>ועוד '+((o.lines||[]).length-3)+' שורות':'')+'</div>' +
+    '<div class="why">'+(o.lines||[]).slice(0,3).map(l => '<bdi>'+esc(l.name)+'</bdi> ×'+esc(l.qty)+(l.state?' · '+esc(l.state):'')+(lineHere(o, l)?' · <b>✓ הגיע</b>':'')).join('<br>')+((o.lines||[]).length>3?((o.lines||[]).length===4?'<br>ועוד שורה אחת':'<br>ועוד '+((o.lines||[]).length-3)+' שורות'):'')+'</div>' +
     (safeUrl(o.doc) ? '<div class="why"><a href="'+esc(safeUrl(o.doc))+'" target="_blank" rel="noopener">מסמך ההזמנה</a></div>' : '') +
     ((latest(o.key)||{}).note ? '<div class="why">הערה: '+esc(latest(o.key).note)+'</div>' : '') +
     ((can('transit', 'arrived') || can('transit', 'checked') || can('transit', 'note')) ? '<div class="acts">' + (can('transit', 'arrived') && !o.justMarked ? '<button class="go" data-tact="arrived">הגיע</button>' : '') + (can('transit', 'checked') && !o.justMarked ? '<button class="alt" data-tact="checked">בדקתי, עדיין בדרך</button>' : '') + (can('transit', 'note') ? '<button class="no" data-tact="note">הערה</button>' : '') + (canUnmark(o) ? '<button class="no" data-tact="unmark">סימנתי בטעות</button>' : '') + '</div>' : '<div class="why">כאן לצפייה בלבד.</div>') +
-    (openEditor === o.key && editorKind === 'arr' ? '<div class="editor"><label>מה הגיע? הורידו את הסימון ממה שלא הגיע</label>' + openLines(o).map(l => '<label class="chk"><input type="checkbox"'+(arrOff.has(String(l.code))?'':' checked')+' data-arr="'+esc(l.code)+'"><span>'+esc(l.name)+' ×'+esc(l.qty)+'</span></label>').join('') + '<div class="acts"><button class="go" data-tact="arrsave">סמן שהגיעו</button><button class="no" data-act="edclose">סגור</button></div></div>' : '') +
-    (can('transit', 'note') && openEditor === o.key && editorKind === 'note' ? '<div class="editor"><label>הערה על ההזמנה</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-tact="notesave">שמור</button><button class="no" data-act="edclose">סגור</button></div></div>' : '') + '</div>';
+    (openEditor === o.key && editorKind === 'arr' ? '<div class="editor"><label>מה הגיע? הורידו את הסימון ממה שלא הגיע</label>' + openLines(o).map(l => '<label class="chk"><input type="checkbox"'+(arrOff.has(String(l.code))?'':' checked')+' data-arr="'+esc(l.code)+'"><span><bdi>'+esc(l.name)+'</bdi> ×'+esc(l.qty)+'</span></label>').join('') + '<div class="acts"><button class="go" data-tact="arrsave">לסמן שהגיעו</button><button class="no" data-act="edclose">לסגור</button></div></div>' : '') +
+    (can('transit', 'note') && openEditor === o.key && editorKind === 'note' ? '<div class="editor"><label>הערה על ההזמנה</label><input id="edNote" maxlength="300"><div class="acts"><button class="go" data-tact="notesave">לשמור</button><button class="no" data-act="edclose">לסגור</button></div></div>' : '') + '</div>';
 }
 
 /* SCR-26: the help. data-help="" opens it at the top, data-help="<part>" at that part. Esc, "סגור" or a tap beside the card closes it. */
 function openHelp(part){
   const b = $('help'), at = part ? $('help-' + part) : null;
   if (!b.open) b.showModal();
-  b.scrollTop = at ? at.offsetTop - b.querySelector('.hhead').offsetHeight - 6 : 0;
+  b.scrollTop = at ? at.offsetTop - b.querySelector('.help-head').offsetHeight - 6 : 0;
   if (at) at.focus({ preventScroll: true });
 }
 $('help').addEventListener('click', ev => { if (ev.target === $('help')) $('help').close(); });
@@ -899,6 +869,7 @@ document.addEventListener('click', ev => {
   if (d.ftoggle){ panelOpen = !panelOpen; render(); return; }
   if (d.fclear){ query = ''; setF({ kind: '', sup: '', open: true }); return; }
   if (d.more){ shown += PAGE; renderList(); return; }
+  if (d.again){ noAnswer = ''; render(); load(true); return; }
   if (d.lost){
     const l = ((data && data.lost) || []).find(x => x.key === d.lost); if (!l) return;
     const r = ((data.rows) || []).find(x => x.key === l.key) || { kind: l.kind, key: l.key, code: l.code, sup: '' };
@@ -1000,23 +971,24 @@ async function start(){
   KEY = PASSMODE ? '' : (()=>{ try{ return localStorage.getItem(LS.key) || ''; }catch(e){ return ''; } })();
   if (!KEY && !PASSMODE){ showGate('', true); return; }
   $('gate').classList.add('hide'); $('app').classList.remove('hide');
-  $('ver').textContent = BUILD + (MODE !== 'live' ? ' · ' + MODE : '') + (PREVIEW ? ' · תצוגה' : '');
+  $('ver').textContent = PREVIEW ? 'תצוגה' : '';   // the version stands at the foot of the page
   F = { ...F, ...loadLS(LS.filters, {}) };
   if (PASSMODE) $('ordersLink').classList.add('hide');
   if (MODE === 'live' && !PREVIEW && !PASSMODE){ const dd = loadLS(LS.data, null); if (dd && dd.rows) data = dd; }
   if (!PASSMODE) $('ordersLink').href = orderHref(null);
   renderFailed(); render();
   loadOrderSups();
-  try{ db = await idb(); }catch(e){ toast('אין אחסון בטלפון — התשובות יישלחו רק עם קליטה', 'warn', 5000); }
+  try{ db = await idb(); }catch(e){ toast('אין אחסון במכשיר. התשובות יישלחו רק כשיש קליטה.', 'warn', 5000); }
   // answers still in the queue count as answered on this phone (a reopened app must not offer the same task again)
   if (db){ try{ for (const j of await qAll()) if (j.mode === MODE && mine(j) && !j.body.dryRun && !previewFor(j.body.kind)) pend[j.body.key] = { ans: j.body.answer, at: j.ts, uuid: j.uuid, label: '', queued: (j.soft || 0) > 0, ...(j.body.answer === 'arrived_lines' && j.body.value && Array.isArray(j.body.value.codes) ? { codes: j.body.value.codes.map(String) } : {}) }; }catch(e){} }   // t1.3: in the preview only the request cards' real jobs
   badge(); sync(); load(!data);
   setInterval(() => { if (!document.hidden) load(false); }, POLL_MS);
 }
-$('gateApp').href = APP_PAGE;
+$('gateApp').href = document.querySelector('.ui-home').href = APP_PAGE;
 takeKeyFromHash();
 if (navigator.onLine) $('dot').classList.add('on');
 start();
 </script>
+<script src="./ui.js" defer></script>
 </body>
 </html>
