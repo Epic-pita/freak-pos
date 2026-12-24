@@ -101,17 +101,26 @@
   #help ol{margin:4px 0 6px; padding-inline-start:24px} #help li{margin:5px 0} #help p{margin:6px 0} #help .dim{color:#a8b5c8; font-size:15px}
   @media print{.help-q,#help{display:none !important}}
 </style>
+<link rel="stylesheet" href="./help.css">
+<link rel="stylesheet" href="./ui.css" media="screen">
 </head>
-<body>
+<body data-ui="orders">
 <div id="busy"></div>
-<div id="top">
-  <div id="topline">
-    <span id="title">הזמנות לקוחות</span><span id="env" class="hide"></span>
-    <span id="me"></span>
-    <button type="button" class="help-q" data-help="" aria-label="עזרה">?</button>
-    <button id="menuBtn" type="button" aria-label="תפריט">☰</button>
+<header id="top" class="ui-bar">
+  <span class="ui-brand">FREAK TLV</span>
+  <a class="ui-home" href="/freak-app/">ל-FREAK צוות</a>
+  <span id="env" class="hide"></span>
+  <span id="me" class="ui-who"></span>
+  <button type="button" class="help-open" data-help="" aria-label="עזרה">?</button>
+</header>
+<div id="listHead" class="ui-page">
+  <div class="ui-head">
+    <h1 id="title">הזמנות לקוחות</h1>
+    <button id="menuBtn" type="button" class="ui-ref">תפריט</button>
+    <button id="again" type="button" class="ui-ref">⟳ רענון</button>
+    <button type="button" class="help-q" id="tabHelp" data-help="today" aria-label="עזרה על הרשימה הזאת">?</button>
   </div>
-  <div id="tabs" class="hide"></div>
+  <div id="tabs" class="ui-tabs hide"></div>
 </div>
 
 <!-- gate: the one sign-in of the staff app; the box for a code is for practice on the TEST copy only -->
@@ -129,10 +138,9 @@
 
 <!-- home -->
 <div id="home" class="wrap hide">
-  <button id="newBtn" class="primary bigbtn" type="button">➕ בקשה חדשה</button>
   <div class="tools">
-    <input id="q" placeholder="שם פרטי, מוצר או טלפון" aria-label="חיפוש" autocomplete="off">
-    <button type="button" class="help-q" id="tabHelp" data-help="today" aria-label="עזרה על הרשימה הזאת">?</button>
+    <button id="newBtn" class="primary" type="button">➕ בקשה חדשה</button>
+    <input id="q" placeholder="חיפוש: שם פרטי, מוצר או טלפון" aria-label="חיפוש" autocomplete="off">
   </div>
   <div id="listMsg"></div>
   <div id="listAt" class="muted"></div>
@@ -140,13 +148,13 @@
 </div>
 
 <!-- one request -->
-<div id="reqSheet" class="sheet hide">
+<div id="reqSheet" class="sheet hide" data-close="#reqBack">
   <div class="head"><button id="reqBack" type="button" aria-label="חזרה">→</button><b id="reqTitle"></b><button type="button" class="help-q" data-help="req" aria-label="עזרה על הבקשה">?</button></div>
   <div class="wrap" id="reqBody"></div>
 </div>
 
 <!-- new request -->
-<div id="newSheet" class="sheet hide">
+<div id="newSheet" class="sheet hide" data-close="#newBack">
   <div class="head"><button id="newBack" type="button" aria-label="חזרה">→</button><b>בקשה חדשה</b><button type="button" class="help-q" data-help="new" aria-label="עזרה על בקשה חדשה">?</button></div>
   <div class="wrap">
     <label for="itemQ">מה הלקוח רוצה</label>
@@ -178,7 +186,7 @@
 </div>
 
 <!-- menu -->
-<div id="menuSheet" class="sheet hide">
+<div id="menuSheet" class="sheet hide" data-close="#menuBack">
   <div class="head"><button id="menuBack" type="button" aria-label="חזרה">→</button><b>תפריט</b><button type="button" class="help-q" data-help="menu" aria-label="עזרה על התפריט">?</button></div>
   <div class="wrap" id="menuBody"></div>
 </div>
@@ -230,9 +238,9 @@
   <section id="help-triage" tabindex="-1"><h3>מיון (מנהלים)</h3>
     <ol><li>כאן נמצאות בקשות ישנות מהגיליון הקודם. הלשונית מופיעה רק כשיש כאלה.</li>
       <li>בכל אחת בוחרים "עדיין רלוונטי" או "כבר לא".</li></ol></section>
-  <section id="help-menu" tabindex="-1"><h3>תפריט ☰</h3>
-    <ol><li>"רענון" טוען מחדש את הרשימה ואת הפריטים.</li>
-      <li>מנהלים מסמנים כאן פעם אחת את טלפון החנות. רק בו מופיע הכפתור "וואטסאפ ללקוח".</li></ol></section>
+  <section id="help-menu" tabindex="-1"><h3>רענון ותפריט</h3>
+    <ol><li>"רענון" בראש הרשימה טוען מחדש את הבקשות ואת הפריטים.</li>
+      <li>מנהלים פותחים את "תפריט" ומסמנים פעם אחת את טלפון החנות. רק בו מופיע הכפתור "וואטסאפ ללקוח".</li></ol></section>
 </div></dialog>
 <div id="toast"><span id="toastMsg"></span></div>
 <script>
@@ -261,9 +269,9 @@ const pending = new Set();  // request ids (and 'new') with a write that has no 
 const $ = id => document.getElementById(id);
 const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxxxxxx4xxxyxxxxxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16)}));
-const ddmm = iso => { const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('he-IL',{timeZone:TZ,day:'2-digit',month:'2-digit'}); };
+const ddmm = iso => { const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('he-IL',{timeZone:TZ,day:'2-digit',month:'2-digit'}).replace('.','/'); };
 /** "29/11 03:19" */
-const ddhm = iso => { const d=new Date(iso); return iso && !isNaN(d) ? ddmm(iso).replace('.','/')+' '+d.toLocaleTimeString('he-IL',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}) : ''; };
+const ddhm = iso => { const d=new Date(iso); return iso && !isNaN(d) ? ddmm(iso)+' '+d.toLocaleTimeString('he-IL',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false}) : ''; };
 const daysAgo = iso => { const d=new Date(iso); return isNaN(d) ? '' : Math.max(0, Math.round((Date.now()-d.getTime())/86400000)); };
 const daysHe = n => n==='' ? '' : n===0 ? 'היום' : n===1 ? 'יום אחד' : n===2 ? 'יומיים' : n+' ימים';
 const norm = s => String(s||'').toLowerCase().replace(/["'׳״`.,:;!?()\[\]{}\/\\_\-]+/g,' ').replace(/\s+/g,' ').trim();
@@ -419,7 +427,7 @@ async function loadList(){
   }
   $('listMsg').innerHTML='';
   LIST = r; listAt = Date.now();
-  $('listAt').textContent = 'נכון ל-' + new Date(listAt).toLocaleString('he-IL', { timeZone:TZ, day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit' });
+  $('listAt').textContent = 'נכון ל-' + ddhm(listAt);
   renderTabs(); renderList();
 }
 /** a page that was left open (the shop's computer, a phone in a pocket) reads the list again when somebody comes back to it */
@@ -439,7 +447,7 @@ function renderTabs(){
   if(!t.some(x=>x[0]===tab)) tab='today';
   $('tabHelp').dataset.help = tab;
   $('tabs').innerHTML = t.map(x=>'<button type="button" class="tab'+(x[0]===tab?' on':'')+'" data-t="'+x[0]+'">'+x[1]+'<span class="n'+(x[3]&&x[2]?' red':'')+'">'+x[2]+'</span></button>').join('');
-  $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; lsSet(LS.tab, tab); $('q').value = query = ''; renderTabs(); renderList(); });
+  $('tabs').querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ tab=b.dataset.t; lsSet(LS.tab, tab); $('q').value = query = ''; renderTabs(); renderList(); window.scrollTo(0, 0); });
 }
 const CLOSED = { PICKED:1, CANCELLED:1, SHELF:1, CANT_TOLD:1 };
 const isClosed = s => !!CLOSED[s];
@@ -476,7 +484,7 @@ function renderList(){
   const box=$('list');
   if(isPhone(query)) return findPhone(query);
   if(!LIST){ box.innerHTML = '<div class="empty">הרשימה עוד לא נטענה</div>'; return; }
-  if(tab==='order') return renderOrder();
+  if(tab==='order' && !query) return renderOrder();      // a search looks at everything, on every tab
   const rows = rowsForTab().filter(x=>matches(x, query));
   if(!rows.length){ box.innerHTML = '<div class="empty">'+(query ? T_NOTFOUND : tab==='today' ? 'אין מה לטפל היום ✓' : 'אין בקשות כאן')+'</div>'; return; }
   if(!query && (tab==='today' || tab==='open')){
@@ -584,6 +592,7 @@ async function openReq(id){
   if(!r.ok){ $('reqBody').innerHTML = '<div class="banner red">'+esc(r.error)+' <button type="button" id="reqAgain">לנסות שוב</button></div>'; $('reqAgain').onclick = ()=>openReq(id); return; }
   pending.delete(id);                          // what is written is on the screen now
   CUR = r.request; renderReq();
+  $('reqTitle').innerHTML = esc(CUR.item)+' <span class="muted">'+esc(CUR.id)+'</span>';
 }
 function renderReq(){
   const x = CUR, l = L();
@@ -869,17 +878,21 @@ document.addEventListener('click', e=>{
 /* ================= MENU ================= */
 $('menuBtn').onclick = ()=>{
   const mgr = BOOT && BOOT.me.role==='manager';
-  let h = '<div class="muted">גרסה '+BUILD+(BOOT?' · שרת '+esc(BOOT.version):'')+'</div>';
-  h += '<button type="button" class="bigbtn" onclick="sheet(\'menuSheet\',false);CAT=null;loadList();loadCatalog()">🔄 רענון</button>';
-  if(mgr) h += '<button type="button" class="bigbtn" id="shopBtn">'+(BOOT.shopPhone?'הטלפון הזה כבר מסומן כטלפון החנות':'📱 לסמן: הטלפון הזה הוא טלפון החנות')+'</button>';
-  h += KEY ? '<button type="button" class="bigbtn ghost" id="logoutBtn">יציאה (לשכוח את הקוד בטלפון הזה)</button>' : BOOT ? '<div class="muted">נכנסת דרך <a href="'+APP_PAGE+'">FREAK צוות</a>. יוצאים משם.</div>' : '';
+  let h = '';
+  if(mgr) h += BOOT.shopPhone ? '<p>הטלפון הזה מסומן כטלפון החנות.</p><button type="button" class="hide" id="shopBtn"></button>' : '<button type="button" id="shopBtn">לסמן את הטלפון הזה כטלפון החנות</button>';
+  h += KEY ? '<button type="button" class="bigbtn ghost" id="logoutBtn">יציאה (לשכוח את הקוד בטלפון הזה)</button>' : BOOT ? '<p>נכנסת דרך <a href="'+APP_PAGE+'">FREAK צוות</a>. יוצאים משם.</p>' : '';
+  h += '<p class="muted">גרסה '+BUILD+(BOOT?' · '+esc(BOOT.version):'')+'</p>';
   $('menuBody').innerHTML = h; sheet('menuSheet', true);
   if(mgr) $('shopBtn').onclick = async ()=>{ if(BOOT.shopPhone) return; busy(true); const r=await post({ action:'registerDevice' }); busy(false); if(r.ok){ BOOT.shopPhone=true; toast('סומן כטלפון החנות','ok'); sheet('menuSheet',false); start(); } else toast(r.error,'warn'); };
   if(KEY) $('logoutBtn').onclick = ()=>{ lsDel(LS.key); KEY=''; gate(T_SIGNIN); };
 };
 $('menuBack').onclick = ()=>sheet('menuSheet', false);
+$('again').onclick = ()=>{ if(!BOOT) return start(); CAT=null; loadList(); loadCatalog(); };
+// what was missing is being typed: the red line goes
+$('newSheet').addEventListener('input', ()=>{ if($('newMsg').querySelector('.red')) $('newMsg').innerHTML=''; });
 window.addEventListener('beforeunload', e=>{ if(pending.size){ e.preventDefault(); e.returnValue=''; } });
 start();
 </script>
+<script src="./ui.js" defer></script>
 </body>
 </html>
