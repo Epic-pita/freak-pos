@@ -1449,6 +1449,7 @@ $('pPhotoFile').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; 
 async function saveItem(){
   if(yearOn()) return saveYear();
   if(yearStuck()){ yearPaint(); return; }   // never an ordinary count from a phone that did not choose it
+  if(yearInfo && yearInfo.open && !yearChose()){ yearAsk('פתוחה עכשיו '+yearName()+'. לאן לשמור את המספר הזה?', [[yearName(), ()=>{ yearPick(true); saveItem(); }, 1], ['ספירה רגילה. היא משנה את המלאי', ()=>{ yearPick(false); saveItem(); }]]); return; }
   const act = activeLocs();
   // v3.5.7: a quantity typed in a row with no place was dropped in silence, and the save said "נשמר"
   if(locRowsData.some(x=>!x._del && !x.l && String(x.q==null?'':x.q).trim()!=='')){ toast('יש כמות בלי מיקום. בוחרים מיקום לכל שורה','err'); return; }
@@ -1819,7 +1820,7 @@ function yearBoot(){
   try{ if(!OFF_LIVE){ yearInfo = JSON.parse(localStorage.getItem(LS.year)); yearRows = JSON.parse(localStorage.getItem(LS.yearRows))||[]; yearMine = JSON.parse(localStorage.getItem(LS.yearMine))||[]; } }catch(e){}
   yearKnown = !!yearInfo;
   yearFold(); yearPaint(); yearPull();
-  setInterval(()=>{ if(!document.hidden && navigator.onLine && (yearOn() || Date.now()-yearPoll>300000)) yearPull(); }, 20000);
+  setInterval(()=>{ if(!document.hidden && navigator.onLine && (yearOn() || yearStuck() || Date.now()-yearPoll>300000)) yearPull(); }, 20000);
 }
 function yearSetInfo(v){
   const was = JSON.stringify(yearInfo), first = !yearKnown; yearInfo = v || null; yearKnown = true;
@@ -1881,7 +1882,7 @@ function yearPaint(){
   if(yearStuck()){
     if(!yearKnown){ toast('בודק איזו ספירה פתוחה. לנסות שוב בעוד רגע.', 'warn', 3000); yearPull(); return; }
     const typed = $('screen-item').classList.contains('active') && activeLocs().length;
-    const leave = on => { localStorage.setItem(LS.yearOn, (on ? '' : '-')+(yearInfo ? yearInfo.id : 'none')); currentItem = null; returnScreen = 'screen-scan'; show('screen-scan'); yearPaint(); ensureScanning(); };
+    const leave = on => { localStorage.setItem(LS.yearOn, on ? yearInfo.id : '-'+(yearInfo ? yearInfo.id : 'none')+(open ? '' : ' closed'));   /* closed: when it opens again this phone is asked again */ currentItem = null; returnScreen = 'screen-scan'; show('screen-scan'); yearPaint(); ensureScanning(); };
     yearAsk('ספירת סוף השנה שהטלפון הזה היה בה נסגרה.'+(typed ? ' המספר שהקלדת עכשיו לא נשמר.' : '')+' מה סופרים עכשיו?',
       (open ? [['להצטרף: '+yearName(), ()=>leave(true), 1]] : []).concat([['ספירה רגילה. היא משנה את המלאי', ()=>leave(false)]]), true);
     $('yearAsk').dataset.stuck = '1';
