@@ -188,18 +188,26 @@
     @keyframes pop { from { transform: translate(-50%, 8px); opacity: 0; } }
   }
 </style>
+<link rel="stylesheet" href="./help.css">
+<link rel="stylesheet" href="./ui.css" media="screen">
 </head>
 
-<body>
+<body data-ui="till">
 <div id="app">
 
   <div id="unsaved" class="hide" role="alert"></div>
+  <header class="ui-bar">
+    <span class="ui-brand">FREAK TLV</span>
+    <a class="ui-home hide" id="app-link" href="/freak-app/">ל-FREAK צוות</a>
+    <span class="ui-who in-sale" id="h-staff">—</span>
+    <button type="button" class="help-open" data-help="" aria-label="עזרה: איך עובדים עם הקופה">?</button>
+  </header>
 
   <!-- ============ GATE ============ -->
   <div id="gate">
-    <main>
+    <main class="ui-page">
+      <div class="ui-head"><h1>דוכן FREAK</h1></div>
       <div class="card">
-        <h2 style="margin:0 0 14px;font-size:22px;">דוכן FREAK</h2>
         <label for="g-staff">שם עובד</label>
         <select id="g-staff" class="pick"><option value="">בחר עובד…</option></select>
         <div style="height:12px"></div>
@@ -209,28 +217,27 @@
         <div style="height:16px"></div>
         <button class="btn" id="g-go">התחל מכירה</button>
       </div>
-      <p class="empty" id="g-status">טוען קטלוג…</p>
-      <p class="empty" style="padding-top:0"><a class="quiet" href="./quickstart.html">התחלה מהירה</a> &nbsp;·&nbsp; <a class="quiet" href="./guide.html">מדריך מלא</a> &nbsp;·&nbsp; <a class="quiet" href="./report.html">סיכום אירוע</a></p>
+      <div class="card" id="g-more">
+        <p id="g-status">הקטלוג נטען…</p>
+        <a class="quiet" href="./quickstart.html">התחלה מהירה</a>
+        <a class="quiet" href="./guide.html">המדריך המלא</a>
+        <a class="quiet" href="./report.html">סיכום אירוע</a>
+      </div>
     </main>
   </div>
 
   <!-- ============ MAIN ============ -->
   <div id="main" class="hide">
-    <header>
-      <button class="who" id="who-btn" title="החלף עובד או אירוע">
-        <b id="h-event">—</b>
-        <span id="h-staff">—</span>
-      </button>
-      <a class="quiet hide" id="app-link" href="/freak-app/">ל-FREAK צוות</a>
-      <button class="pill ok" id="h-pill" title="מצב סנכרון">מסונכרן</button>
-    </header>
-
-    <main>
+    <main class="ui-page">
+      <div class="ui-head">
+        <h1><button id="who-btn" title="להחליף מוכר או אירוע"><span id="h-event">—</span></button></h1>
+        <button class="pill ok" id="h-pill" title="מצב סנכרון">מסונכרן</button>
+      </div>
       <p id="no-catalog" class="hide">אין קטלוג בטלפון: אפשר למכור רק בהקלדה ידנית עד שיהיה חיבור.</p>
       <div class="card">
-        <label for="q">סרוק או חפש</label>
+        <label for="q">סריקה או חיפוש</label>
         <input id="q" type="search" placeholder="ברקוד, שם פריט או קטגוריה" autocomplete="off" enterkeyhint="search">
-        <p class="hint">אקדח ברקוד: לחץ כאן פעם אחת, אחר כך פשוט סרוק. השדה נשאר פעיל.</p>
+        <p class="hint">אקדח ברקוד: לוחצים כאן פעם אחת ואז רק סורקים. השדה נשאר פעיל.</p>
         <div id="results"></div>
         <div style="height:10px"></div>
         <button class="btn ghost" id="cam-btn">הפעל מצלמה</button>
@@ -248,21 +255,20 @@
           </div>
           <div style="height:10px"></div>
           <button class="btn ghost hide" id="torch-btn">🔦 פנס</button>
-          <p class="hint" id="cam-hint">ברקוד קטן? אל תתקרב — הישאר 20 ס״מ ותזום. מתחת ל-10 ס״מ המצלמה לא מצליחה למקד. תמונה מטושטשת? לחץ "החלף מצלמה".</p>
+          <p class="hint" id="cam-hint">ברקוד קטן? נשארים במרחק 20 ס״מ ומגדילים את הזום. מתחת ל-10 ס״מ המצלמה לא מצליחה למקד. תמונה מטושטשת? לוחצים "החלף מצלמה".</p>
           <p class="hint" id="cam-info"></p>
         </div>
       </div>
 
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-          <b>סל</b>
-          <button id="cart-clear" style="color:var(--danger);font-size:14px;font-weight:700">רוקן סל</button>
+        <div class="ui-t">סל
+          <button id="cart-clear" class="hide">רוקן סל</button>
         </div>
         <div id="cart"></div>
       </div>
 
-      <button class="btn ghost hide" id="stuck-btn" style="margin-bottom:12px">מכירות תקועות (<span id="stuck-n">0</span>)</button>
-      <a class="btn ghost" id="fix-link" href="./report.html" style="margin-bottom:12px;text-decoration:none">מכירות אחרונות · תיקון תשלום · החזרה</a>
+      <button class="btn ghost hide" id="stuck-btn"><span>מכירות תקועות (<span id="stuck-n">0</span>)</span></button>
+      <a class="btn ghost" id="fix-link" href="./report.html">מכירות אחרונות · תיקון תשלום · החזרה</a>
     </main>
 
     <div id="totalbar">
@@ -276,8 +282,8 @@
 </div>
 
 <!-- ============ ITEM SHEET ============ -->
-<div class="sheet hide" id="sh-item">
-  <div class="panel">
+<div class="sheet ui-pop hide" id="sh-item">
+  <div class="panel" data-close="#i-cancel">
     <h2 id="i-name">—</h2>
     <p class="sub" id="i-meta">—</p>
     <div class="row">
@@ -291,15 +297,16 @@
       </div>
     </div>
     <p class="sub" id="i-list" style="margin:8px 0 14px"></p>
-    <button class="btn" id="i-add">הוסף לסל</button>
-    <div style="height:10px"></div>
-    <button class="btn ghost" id="i-cancel">ביטול</button>
+    <div class="ui-acts">
+      <button class="btn" id="i-add">הוסף לסל</button>
+      <button class="btn ghost" id="i-cancel">ביטול</button>
+    </div>
   </div>
 </div>
 
 <!-- ============ PAY SHEET ============ -->
-<div class="sheet hide" id="sh-pay">
-  <div class="panel">
+<div class="sheet ui-pop hide" id="sh-pay">
+  <div class="panel" data-close="#p-cancel">
     <h2>תשלום</h2>
     <p class="sub" id="p-sum">—</p>
 
@@ -325,27 +332,59 @@
     </div>
 
     <div id="remain" class="bad">—</div>
-    <button class="btn" id="p-done" disabled>סיים מכירה</button>
-    <div style="height:10px"></div>
-    <button class="btn ghost" id="p-cancel">חזור לסל</button>
+    <div class="ui-acts">
+      <button class="btn" id="p-done" disabled>סיים מכירה</button>
+      <button class="btn ghost" id="p-cancel">חזור לסל</button>
+    </div>
   </div>
 </div>
 
 <!-- ============ STUCK SHEET ============ -->
-<div class="sheet hide" id="sh-stuck">
-  <div class="panel">
+<div class="sheet ui-pop hide" id="sh-stuck">
+  <div class="panel" data-close="#s-close">
     <h2>מכירות תקועות</h2>
-    <p class="sub">מכירות שהשרת דחה — הן לא נרשמו בגיליון ולא נספרות בהכנסות. העתק את הפרטים לפני מחיקה; מחיקה היא סופית.</p>
+    <p class="sub">המכירות האלה לא נרשמו בגיליון ולא נספרות בהכנסות. מעתיקים את הפרטים ושולחים למנהל. מכירה שנמחקת כאן לא נשמרת בשום מקום.</p>
     <div id="stuck-list"></div>
     <button class="btn ghost hide" id="q-copy" style="margin-top:10px">העתק את המכירות שלא נשלחו</button>
     <div id="q-text-wrap" class="hide" style="margin-top:10px">
       <p class="sub" style="margin-bottom:6px">ההעתקה לא הצליחה. לסמן את הטקסט, להעתיק ולשלוח למנהל.</p>
       <textarea id="q-text" readonly rows="6" dir="ltr" style="width:100%;font:13px monospace"></textarea>
     </div>
-    <div style="height:14px"></div>
-    <button class="btn ghost" id="s-close">סגור</button>
+    <div class="ui-acts" style="margin-top:14px"><button class="btn ghost" id="s-close">סגור</button></div>
   </div>
 </div>
+
+<!-- ============ THE "?" ============ -->
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">איך עובדים עם הקופה</h2><button type="button" data-help-close>לסגור</button></div>
+  <p class="help-links"><a href="./quickstart.html">הדף המהיר</a><a href="./guide.html">המדריך המלא</a></p>
+  <section id="help-start" tabindex="-1"><h3>מתחילים</h3><ol>
+    <li>נכנסתם דרך FREAK צוות? השם כבר כתוב ובוחרים רק אירוע. לא נכנסתם? בוחרים את השם שלכם ואת האירוע ולוחצים "התחל מכירה".</li>
+    <li>השם או האירוע לא ברשימה? המנהל מוסיף אותם בגיליון.</li>
+    <li>מחליפים משמרת? לוחצים על שם האירוע למעלה ובוחרים שם מחדש.</li>
+  </ol></section>
+  <section id="help-sell" tabindex="-1"><h3>מוכרים</h3><ol>
+    <li>אקדח ברקוד: לוחצים פעם אחת בשדה החיפוש ואז רק סורקים. בלי אקדח לוחצים "הפעל מצלמה" או כותבים חלק מהשם.</li>
+    <li>בודקים כמות ומחיר ולוחצים "הוסף לסל".</li>
+    <li>"פריט לא מזוהה"? מחפשים לפי שם. לא נמצא? כותבים את המחיר מהמדבקה ומוסיפים.</li>
+    <li>× מוחק שורה מהסל. כשסיימתם לוחצים "לתשלום".</li>
+  </ol></section>
+  <section id="help-pay" tabindex="-1"><h3>תשלום</h3><ol>
+    <li>"השלם" ליד מזומן או אשראי ממלא את היתרה. אפשר לחלק בין כמה אמצעי תשלום.</li>
+    <li>כשכתוב "מאוזן" לוחצים "סיים מכירה".</li>
+    <li>"אחר" הוא ביט, העברה או החלפה. שם חייבים לכתוב פירוט.</li>
+    <li>את האשראי עצמו מעבירים במסופון כרגיל.</li>
+  </ol></section>
+  <section id="help-sync" tabindex="-1"><h3>הכפתור שליד שם האירוע</h3><ul>
+    <li><b>מסונכרן</b>: הכול נשלח.</li>
+    <li><b>ממתין</b>: נשלח לבד תוך שניות. אפשר ללחוץ.</li>
+    <li><b>לא מקוון</b>: אין קליטה. ממשיכים למכור והמכירות יישלחו כשהקליטה תחזור.</li>
+    <li><b>תקוע</b>: לוחצים "מכירות תקועות" מתחת לסל, מעתיקים ושולחים למנהל. לא מוחקים.</li>
+  </ul><p>יש מספר על הכפתור? לא מוחקים את האפליקציה ולא מנקים את הדפדפן.</p></section>
+  <section id="help-fix" tabindex="-1"><h3>טעות במכירה שנסגרה</h3>
+    <p>הלקוח שילם אחרת, החזיר מוצר או שהמכירה הוקלדה פעמיים? לוחצים "מכירות אחרונות · תיקון תשלום · החזרה" מתחת לסל. לא מקלידים מכירה חדשה.</p></section>
+  <p class="help-dim" id="help-ver"></p>
+</div></dialog>
 
 <script src="./app-pass.js"></script>
 <script src="./html5-qrcode.min.js"></script>
@@ -456,7 +495,10 @@ function saveCart(shorter) {
   if (cart.length) toast('הסל לא נשמר בטלפון');
 }
 const $ = id => document.getElementById(id);
-const money = n => '₪' + (Math.round(n * 100) / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 });
+const money = n => { const v = Math.round(n * 100) / 100; return '₪' + v.toLocaleString('he-IL', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
+const rowsText = n => n === 1 ? 'שורה אחת' : n + ' שורות';
+/** What the seller reads under a sale the server refused. The server's own words go only into the copied details. */
+const whyRefused = e => /NO_EVENT|UNKNOWN_EVENT/.test(e || '') ? 'השרת לא מכיר את האירוע הזה' : 'השרת לא קיבל את המכירה הזאת';
 const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -605,9 +647,11 @@ function renderGate() {
   if (keepE && !shown.some(e => e.name === keepE)) eSel.insertAdjacentHTML('beforeend', `<option value="${esc(keepE)}">${esc(keepE)}</option>`);
   eSel.value = keepE;
 
-  $('g-event-hint').textContent = !events.length
-    ? 'אין אירועים בגיליון — מוסיפים שורה בלשונית "אירועים" (שם, התחלה, סיום, פעיל = כן).'
-    : current.length ? '' : 'אין אירוע בתאריכים האלה — מוצגים האירועים הבאים. אירוע חדש נרשם בלשונית "אירועים" בגיליון.';
+  $('g-event-hint').textContent = !catalog
+    ? (catalogFailed ? 'רשימת האירועים לא נטענה.' : 'רשימת האירועים נטענת…')
+    : !events.length
+    ? 'אין אירועים בגיליון. מנהל מוסיף שורה בלשונית "אירועים": שם, התחלה, סיום ופעיל = כן.'
+    : current.length ? '' : 'אין אירוע בתאריכים האלה, לכן מוצגים האירועים הבאים. אירוע חדש נרשם בלשונית "אירועים" בגיליון.';
 }
 
 /* ==================================================================
@@ -642,8 +686,9 @@ const beepHit = () => beep(880, 90);
 const beepMiss = () => beep(220, 220);
 
 function toast(msg, ms) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
   const t = document.createElement('div');
-  t.className = 'toast'; t.textContent = msg;
+  t.className = 'toast ui-toast'; t.textContent = msg;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), ms || 1900);
 }
@@ -668,7 +713,7 @@ window.addEventListener('load', async () => {
       // the catalog copy out, "close and open" may open a till with no catalog.
       // The toast comes when both are over (renderUnsaved).
       if (unsavedSales() || catalogDropped) { updateHeld = true; return; }
-      if (cart.length) { toast('עדכון מוכן — סגור ופתח את האפליקציה'); return; }
+      if (cart.length) { toast('יש עדכון. סוגרים ופותחים את האפליקציה.'); return; }
       location.reload();
     });
     navigator.serviceWorker.register('./sw.js').catch(() => {});
@@ -709,7 +754,9 @@ window.addEventListener('load', async () => {
   window.addEventListener('online', () => { if (!flat.length) fetchCatalog(); });
 });
 
+$('help-ver').textContent = 'גרסה ' + BUILD;
 let fetchingCatalog = false;
+var catalogFailed = false;   // the last try to load it ended with nothing (var: the gate is drawn before this line)
 async function fetchCatalog() {
   if (fetchingCatalog) return;
   fetchingCatalog = true;
@@ -727,16 +774,17 @@ async function fetchCatalog() {
       if (save(LS.catalog, catalog)) catalogDropped = false;
       indexCatalog();
       renderGate(); renderPill();
-      $('g-status').textContent = n() + ' פריטים · ' + (catalog.staff.length) + ' עובדים · ' + (catalog.events.length) + ' אירועים · ' + BUILD;
+      const ev = catalog.events.length;
+      $('g-status').textContent = 'הקטלוג נטען: ' + n() + ' פריטים, ' + catalog.staff.length + ' עובדים, ' + (ev === 1 ? 'אירוע אחד' : ev + ' אירועים') + '.';
       break;
     } catch (err) {
       const last = i === waits.length - 1 || !navigator.onLine;
       $('g-status').textContent = (!navigator.onLine
-        ? (flat.length ? 'אין רשת — קטלוג שמור (' + n() + ' פריטים)' : 'אין רשת, והקטלוג עוד לא נטען בטלפון הזה')
+        ? (flat.length ? 'אין רשת. עובדים עם הקטלוג השמור (' + n() + ' פריטים).' : 'אין רשת והקטלוג עוד לא נטען בטלפון הזה.')
         : flat.length
-          ? (last ? 'השרת לא ענה — עובדים עם הקטלוג השמור (' + n() + ' פריטים)' : 'קטלוג שמור (' + n() + ' פריטים) · השרת איטי, מתעדכן…')
-          : (last ? 'הקטלוג לא נטען: השרת לא ענה. סגור ופתח את האפליקציה' : 'טוען קטלוג… השרת איטי, מנסה שוב')) + ' · ' + BUILD;
-      if (last) break;
+          ? (last ? 'השרת לא ענה. עובדים עם הקטלוג השמור (' + n() + ' פריטים).' : 'קטלוג שמור (' + n() + ' פריטים). השרת איטי, הקטלוג מתעדכן…')
+          : (last ? 'הקטלוג לא נטען כי השרת לא ענה. סוגרים ופותחים את האפליקציה.' : 'הקטלוג נטען… השרת איטי, מנסים שוב.'));
+      if (last) { catalogFailed = true; renderGate(); break; }
     }
   }
   fetchingCatalog = false;
@@ -745,8 +793,8 @@ async function fetchCatalog() {
 $('g-go').onclick = () => {
   unlockAudio();
   const staff = $('g-staff').value.trim(), event = $('g-event').value.trim();
-  if (!staff) return toast('בחר עובד');
-  if (!event) return toast('בחר אירוע');
+  if (!staff) return toast('בוחרים קודם עובד');
+  if (!event) return toast('בוחרים קודם אירוע');
   session = { staff, event }; save(LS.session, session);
   enterMain();
 };
@@ -767,7 +815,7 @@ function enterMain() {
    event once saved — the gate only ever showed on a phone's very first open,
    which read as the app "jumping straight to scanning". */
 $('who-btn').onclick = async () => {
-  if (cart.length) return toast('סיים או רוקן את הסל קודם');
+  if (cart.length) return toast('קודם מסיימים את המכירה או מרוקנים את הסל');
   if (scanning) await stopCam();
   renderGate();
   $('g-staff').value = session.staff;
@@ -1073,17 +1121,17 @@ function camFailed(e) {
   const msg = String((e && e.message) || e || '');
   let text;
   if (/NotAllowed|Permission|denied/i.test(name + msg)) {
-    text = 'אין הרשאה למצלמה. בכרום: לחץ על המנעול ליד הכתובת → הרשאות → מצלמה → אפשר, ואז נסה שוב.';
+    text = 'אין הרשאה למצלמה. בכרום לוחצים על המנעול ליד הכתובת, הרשאות, מצלמה, אפשר. אחר כך מנסים שוב.';
   } else if (/NotFound|DevicesNotFound/i.test(name + msg)) {
     text = 'לא נמצאה מצלמה. אפשר לסרוק עם אקדח ברקוד או לחפש לפי שם.';
   } else if (/NotReadable|TrackStart|in use|Could not start/i.test(name + msg)) {
-    text = 'המצלמה תפוסה על ידי אפליקציה אחרת. סגור אותה (או הפעל מחדש את הטלפון) ונסה שוב.';
+    text = 'המצלמה תפוסה באפליקציה אחרת. סוגרים אותה או מפעילים מחדש את הטלפון ומנסים שוב.';
   } else if (/NotSupported|Not supported|insecure|secure context/i.test(name + msg)) {
-    text = 'הדפדפן הזה לא מאפשר מצלמה בדף. פתח את הכתובת המלאה בכרום או בספארי מעודכנים.';
+    text = 'הדפדפן הזה לא מאפשר מצלמה בדף. פותחים את הכתובת המלאה בכרום או בספארי מעודכנים.';
   } else {
-    text = 'המצלמה לא נפתחה: ' + (msg || name || 'שגיאה') + '. נסה "החלף מצלמה" או חיפוש לפי שם.';
+    text = 'המצלמה לא נפתחה. מנסים "החלף מצלמה" או מחפשים לפי שם.';
   }
-  if (navigator.standalone === true) text += ' באייפון, אם זה לא עובד מהאייקון במסך הבית — פתח את הכתובת בספארי.';
+  if (navigator.standalone === true) text += ' באייפון, אם זה לא עובד מהאייקון במסך הבית, פותחים את הכתובת בספארי.';
   scanning = false; wantScanning = false;
   $('cam-wrap').classList.add('hide');
   $('cam-btn').textContent = 'הפעל מצלמה';
@@ -1159,7 +1207,7 @@ function drawHits() {
     ? hits.slice(0, hitsShown).map(({ i, n }) => `<div class="line" data-hit="${n}">
          <div class="info"><b>${esc(i.name)}</b><small>${esc(i.category)}${i.item_id ? ' · קוד ' + esc(i.item_id) : ''} · ${money(i.price)}</small></div>
        </div>`).join('') + (hits.length > hitsShown ? `<button type="button" class="btn ghost small" id="hitsMore">להציג עוד (${hits.length - hitsShown})</button>` : '')
-    : `<div class="line"><div class="info"><b>לא נמצא</b><small>לחץ Enter כדי להוסיף ידנית</small></div></div>`;
+    : `<div class="line"><div class="info"><b>לא נמצא</b><small>לוחצים Enter כדי להוסיף ידנית</small></div></div>`;
 
   box.querySelectorAll('[data-hit]').forEach(el => {
     el.onclick = () => { $('q').value = ''; box.innerHTML = ''; openItem(flat[+el.dataset.hit]); };
@@ -1188,15 +1236,15 @@ function openItem(item) {
 
   $('i-name').textContent = unknown ? 'פריט לא מזוהה' : item.name;
   $('i-meta').textContent = unknown
-    ? 'ברקוד ' + item.barcode + ' — יירשם כהזנה ידנית ויסומן לניקוי אחרי האירוע'
+    ? 'ברקוד ' + item.barcode + '. נרשם כהזנה ידנית ואחרי האירוע מנהל משייך אותו לפריט הנכון.'
     : [item.category, item.item_id ? 'קוד ' + item.item_id : '', item.barcode].filter(Boolean).join(' · ');
   $('i-qty').value = 1;
 
   // Empty on purpose when there's no price. A pre-filled 0 is a free item one
   // careless tap away, and 1,687 rows would be exactly one tap away.
   $('i-price').value = item.price > 0 ? item.price : '';
-  $('i-list').textContent = unknown ? 'הקלד מחיר'
-    : unpriced ? 'אין מחיר במחירון — הקלד מחיר'
+  $('i-list').textContent = unknown ? 'כותבים את המחיר מהמדבקה'
+    : unpriced ? 'אין מחיר במחירון. כותבים את המחיר מהמדבקה'
     : 'מחירון: ' + money(item.price);
 
   $('sh-item').classList.remove('hide');
@@ -1244,7 +1292,7 @@ const cartTotal = () => r2(cart.reduce((s, l) => s + l.qty * l.unit_price, 0));
 function renderCart() {
   const box = $('cart');
   if (!cart.length) {
-    box.innerHTML = '<div class="empty">סרוק פריט כדי להתחיל</div>';
+    box.innerHTML = '<div class="empty">הסל ריק. סורקים פריט כדי להתחיל.</div>';
   } else {
     box.innerHTML = cart.map((l, i) => `
       <div class="line">
@@ -1263,6 +1311,7 @@ function renderCart() {
   }
   $('t-total').textContent = money(cartTotal());
   $('pay-btn').disabled = !cart.length;
+  $('cart-clear').classList.toggle('hide', !cart.length);
 }
 
 $('cart-clear').onclick = () => {
@@ -1276,7 +1325,7 @@ $('cart-clear').onclick = () => {
    ================================================================== */
 $('pay-btn').onclick = () => {
   $('p-cash').value = 0; $('p-card').value = 0; $('p-other').value = 0; $('p-note').value = '';
-  $('p-sum').textContent = cart.length + ' שורות · ' + money(cartTotal());
+  $('p-sum').textContent = rowsText(cart.length) + ' · ' + money(cartTotal());
   $('sh-pay').classList.remove('hide');
   recalcTender();
 };
@@ -1372,7 +1421,7 @@ async function flush() {
       // silence here meant a phone that queued all day and never synced.
       lastFlushErr = (res && res.error) || 'NO_RESPONSE';
       // With unsaved sales an update (a reload) would lose them: the banner says what to do instead.
-      if (lastFlushErr === 'BAD_TOKEN' && !unsavedSales()) toast('השרת דחה את הטוקן — עדכן את האפליקציה');
+      if (lastFlushErr === 'BAD_TOKEN' && !unsavedSales()) toast('המכירות לא נשלחות כי הקופה לא מעודכנת. סוגרים ופותחים את האפליקציה.', 5000);
       flushing = false; renderPill(); return;
     }
 
@@ -1423,7 +1472,7 @@ function renderPill() {
   const lost = unsavedSales();
   if (lost) { p.className = 'pill bad'; p.textContent = 'לא שמור · ' + lost; }
   // Token death outranks everything: nothing will sync until the app updates.
-  if (lastFlushErr === 'BAD_TOKEN') { p.className = 'pill bad'; p.textContent = 'טוקן שגוי · ' + queue.length; }
+  if (lastFlushErr === 'BAD_TOKEN') { p.className = 'pill bad'; p.textContent = 'לא נשלח · ' + queue.length; }
   p.title = lastFlushErr;   // last transport error, for whoever debugs at the stall
   renderUnsaved(lost);
   renderHeld();
@@ -1436,7 +1485,7 @@ function renderUnsaved(lost) {
   box.classList.toggle('hide', !lost && !catalogDropped);
   box.classList.toggle('calm', !lost);
   document.body.classList.toggle('unsaved', !!lost || catalogDropped);
-  if (updateHeld && !lost && !catalogDropped) { updateHeld = false; toast('עדכון מוכן — סגור ופתח את האפליקציה'); }
+  if (updateHeld && !lost && !catalogDropped) { updateHeld = false; toast('יש עדכון. סוגרים ופותחים את האפליקציה.'); }
   if (!lost) {
     box.textContent = navigator.onLine ? 'הקטלוג פינה מקום למכירות. בפתיחה הבאה של האפליקציה צריך חיבור.'
       : 'הקטלוג פינה מקום למכירות. לא לסגור את האפליקציה עד שיש חיבור.';
@@ -1452,7 +1501,7 @@ function renderUnsaved(lost) {
   box.textContent = 'אין מקום לשמור בטלפון. '
     + (lost === 1 ? 'מכירה אחת נקלטה אבל לא נשמרה בטלפון' : lost + ' מכירות נקלטו אבל לא נשמרו בטלפון')
     + '. לא לסגור את האפליקציה! אפשר להמשיך למכור. ' + send
-    + (refused ? ' יש ' + (refused === 1 ? 'מכירה' : refused + ' מכירות') + ' שהשרת דחה: פתח "מכירות תקועות" והעתק את הפרטים.' : '');
+    + (refused ? ' יש ' + (refused === 1 ? 'מכירה' : refused + ' מכירות') + ' שהשרת דחה: פותחים "מכירות תקועות" ומעתיקים את הפרטים.' : '');
 }
 $('h-pill').onclick = flush;
 
@@ -1465,21 +1514,22 @@ $('h-pill').onclick = flush;
 function renderHeld() {
   const held = lastFlushErr === 'BAD_TOKEN' || unsavedIn(LS.queue, queue) > 0;   // an empty queue has neither (renderPill)
   $('stuck-btn').classList.toggle('hide', !stuck.length && !held);
+  $('stuck-n').textContent = stuck.length + (held ? queue.length : 0);
   $('q-copy').classList.toggle('hide', !queue.length);
 }
 
 function renderStuck() {
-  $('stuck-n').textContent = stuck.length;
+  renderHeld();
   $('stuck-list').innerHTML = stuck.length ? stuck.map((s, i) => `
     <div class="line">
       <div class="info">
-        <b>${money(s.pay_cash + s.pay_card + s.pay_other)} · ${s.lines.length} שורות</b>
+        <b>${money(s.pay_cash + s.pay_card + s.pay_other)} · ${rowsText(s.lines.length)}</b>
         <small style="display:block">${esc(s.lines.map(l => l.qty + '× ' + l.name).join(' · '))}</small>
-        <small style="display:block;color:var(--danger)">${esc(s.error)}</small>
+        <small style="display:block;color:var(--danger)">${esc(whyRefused(s.error))}</small>
       </div>
       <button class="x" data-copy="${i}" aria-label="העתק פרטים" style="color:var(--ink);font-size:17px">⧉</button>
       <button class="x" data-del="${i}" aria-label="מחק">×</button>
-    </div>`).join('') : '<div class="empty">אין</div>';
+    </div>`).join('') : '<div class="empty">אין מכירות שהשרת דחה.</div>';
   $('stuck-list').querySelectorAll('[data-copy]').forEach(b => {
     b.onclick = async () => {
       try { await navigator.clipboard.writeText(JSON.stringify(stuck[+b.dataset.copy], null, 2)); toast('הועתק'); }
@@ -1514,5 +1564,7 @@ window.addEventListener('beforeunload', e => {
 });
 </script>
 <script src="./till-door.js" defer></script>
+<script src="./help.js" defer></script>
+<script src="./ui.js" defer></script>
 </body>
 </html>

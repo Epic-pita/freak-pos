@@ -1,0 +1,186 @@
+/* FREAK: one look for every page of this folder (24/12/2026, APP-67, APP-68). The measure is the staff app's screen "ניהול"; the rules are in the
+   project's LOOK.md. Loaded LAST by a page, after its own styles, with media="screen", so a printed sheet gets nothing from it:
+     <link rel="stylesheet" href="./help.css"><link rel="stylesheet" href="./ui.css" media="screen">   ...   <script src="./ui.js" defer></script>
+   and <body data-ui="NAME">: the part of one page stands at the end of the file under its own name.
+
+   What each class does (a page uses what it needs; nothing here touches an element without one of them, except the colour names, focus and fields):
+     header.ui-bar    the top bar, full width, 64 high (phone 72). Inside, in this order:
+       .ui-brand      "FREAK TLV"          .ui-home   the link back to the staff app
+       .ui-who        the pill of the person, pushed to the left end       .help-open   the "?" (help.css), last
+     .ui-page         the content: one right line and one left line, 24 from the edge (phone 16), up to 1760 wide
+     .ui-head         the title line: h1 at the right, then .ui-ref, then .help-q last at the left
+     .ui-ref          the refresh: a word with a sign, no box
+     .ui-btn          a button (44 high); with .main (one in a view), .red, .yes; .ui-acts = a row of them, the main one first
+     .ui-card         a card; its title is .ui-t (a line with the "?" at its end)
+     .ui-cols         cards beside each other on a computer: 2 columns; .c3 = 3, .c4 = 4
+     .ui-tabs         a row of parts of one width; the chosen one has .on or aria-pressed="true"
+     .ui-form         a form or long prose: up to 760, at the right line
+     .ui-empty        one sentence for an empty place        .ui-bad  an error, in Hebrew      .ui-dim  second text
+     .ui-pop          the dark place of a pop-up, its one child .panel is the box: in the middle on a computer, at the foot on a phone.
+                      data-close="#id" on the box: ui.js puts the ✕ in its title line and Escape presses that button
+     .ui-toast        the passing message, at the top                 .ui-num  digits of one width
+   Signs: ui.js draws the pictures of the keyboard as line icons (.dk-ic) and leaves out those that only decorate (.dk-em). */
+
+:root {
+  color-scheme: dark;
+  --ui-bg: #090d16; --ui-bar: #0f172a; --ui-card: #151d30; --ui-in: #0d1322; --ui-field: #0b0f19; --ui-line: #23304c;
+  --ui-text: #f8fafc; --ui-dim: #94a3b8; --ui-quiet: #b6c2d4; --ui-title: #a5b4fc; --ui-link: #38bdf8;
+  --ui-main: #4f46e5; --ui-btn: #1f2c48; --ui-btn-line: #334366; --ui-sel: #312e81; --ui-sel-line: #6366f1; --ui-red: #b91c1c; --ui-yes: #166534;
+  --ui-good: #6ee7b7; --ui-warn: #fbbf24; --ui-bad: #fca5a5;
+  --ui-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ui-edge: 16px; --ui-top: 72px;
+  /* the colour names the pages already use */
+  --bg: var(--ui-bg); --surface: var(--ui-card); --surface2: var(--ui-btn); --line: var(--ui-line); --thin: var(--ui-line); --edge: var(--ui-btn-line); --field: var(--ui-field);
+  --bar: var(--ui-bar); --primary: var(--ui-main); --ink: var(--ui-text); --dim: var(--ui-dim); --muted: var(--ui-dim); --mono: inherit;
+}
+@media (min-width: 1000px) { :root { --ui-edge: 24px; --ui-top: 64px; } }
+
+body[data-ui] { margin: 0; background: var(--ui-bg); color: var(--ui-text); font-family: var(--ui-font); font-size: 15px; line-height: 1.45; font-variant-numeric: tabular-nums; }
+body[data-ui] :is(button, input, select, textarea) { font-family: inherit; font-variant-numeric: inherit; }
+body[data-ui] :is(b, strong) { font-weight: 700; }
+body[data-ui] .hide { display: none !important; }
+body[data-ui] :is(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 3px solid var(--ui-link); outline-offset: 2px; }
+
+/* the top bar */
+body[data-ui] .ui-bar { position: sticky; top: 0; z-index: 50; box-sizing: border-box; display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; width: auto; max-width: none; height: var(--ui-top); margin: 0;
+  padding: 0 max(var(--ui-edge), calc((100% - 1760px) / 2 + var(--ui-edge))); background: var(--ui-bar); border: 0; border-bottom: 1px solid var(--ui-line); }
+.ui-brand { flex: none; font-size: 18px; font-weight: 900; line-height: 1.3; letter-spacing: .5px; color: var(--ui-title); white-space: nowrap; }
+.ui-home { display: inline-flex; align-items: center; min-height: 44px; color: var(--ui-link); font-size: 14px; text-decoration: none; white-space: nowrap; }
+.ui-home:hover { text-decoration: underline; }
+.ui-bar > .ui-who { max-width: 40vw; margin-inline-start: auto; padding: 5px 12px; border-radius: 20px; background: var(--ui-line); color: var(--ui-text); font-size: 13px; font-weight: 600; line-height: 1.4;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-bar > .ui-who:empty { visibility: hidden; }
+.ui-bar > .help-open:first-of-type { margin-inline-start: 0; }
+.ui-bar:not(:has(> .ui-who)) > .help-open { margin-inline-start: auto; }
+
+/* the page and its title line */
+body[data-ui] .ui-page { box-sizing: border-box; width: auto; max-width: 1760px; margin: 0 auto; padding: 16px var(--ui-edge) 32px; }
+.ui-head { display: flex; align-items: center; gap: 0 12px; min-height: 44px; margin: 0 0 12px; }
+.ui-head > :is(h1, h2) { flex: 0 1 auto; min-width: 0; margin: 0; margin-inline-end: auto; font-size: 18px; font-weight: 700; line-height: 1.3; color: var(--ui-text); }
+body[data-ui] .ui-ref { display: inline-flex; align-items: center; gap: 6px; flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 4px; border: 0; background: none; color: var(--ui-link); font-size: 14px; font-weight: 400; text-decoration: none; white-space: nowrap; cursor: pointer; }
+body[data-ui] .ui-ref:disabled { opacity: .5; }
+@media (min-width: 1000px) { body[data-ui] .ui-page { padding-top: 20px; } .ui-head > :is(h1, h2) { font-size: 20px; } }
+
+/* buttons */
+body[data-ui] .ui-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-height: 44px; margin: 0; padding: 8px 18px; border: 1px solid var(--ui-btn-line); border-radius: 8px;
+  background: var(--ui-btn); color: var(--ui-text); font-size: 14.5px; font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer; }
+body[data-ui] .ui-btn.main { background: var(--ui-main); border-color: var(--ui-main); color: #fff; font-weight: 700; }
+body[data-ui] .ui-btn.red { background: var(--ui-red); border-color: var(--ui-red); color: #fff; }
+body[data-ui] .ui-btn.yes { background: var(--ui-yes); border-color: var(--ui-yes); color: #fff; }
+body[data-ui] .ui-btn:hover:not(:disabled) { filter: brightness(1.15); }
+body[data-ui] :is(.ui-btn, .btn, button):disabled { opacity: .45; cursor: default; }
+.ui-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 999.9px) { .ui-acts > * { flex: 1 1 0; min-width: min-content; } }
+
+/* fields */
+body[data-ui] :is(input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=hidden]), select, textarea) { box-sizing: border-box; min-height: 46px; padding: 10px 12px; border: 1px solid var(--ui-btn-line); border-radius: 8px; background: var(--ui-field); color: var(--ui-text); font-size: 16px; }
+body[data-ui] :is(input, select, textarea):focus { border-color: var(--ui-sel-line); }
+body[data-ui] ::placeholder { color: #7f8ea6; opacity: 1; }
+body[data-ui] :is(input[type=checkbox], input[type=radio]) { accent-color: var(--ui-main); }
+
+/* cards */
+body[data-ui] .ui-card { box-sizing: border-box; margin: 0; padding: 16px 18px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-card); }
+.ui-t { display: flex; align-items: center; gap: 12px; min-height: 34px; margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--ui-text); }
+.ui-t > .help-q { margin-inline-start: auto; }
+.ui-cols { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 1000px) { .ui-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ui-cols.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ui-cols.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ui-form { max-width: 760px; }
+.ui-dim { color: var(--ui-dim); font-size: 13.5px; }
+.ui-empty { margin: 0; padding: 40px 20px; color: var(--ui-dim); font-size: 15px; line-height: 1.7; text-align: center; }
+.ui-bad { margin: 0; padding: 12px 14px; border: 1px solid #7f1d1d; border-radius: 10px; background: #2a1218; color: var(--ui-bad); font-size: 14.5px; }
+.ui-num { font-variant-numeric: tabular-nums; }
+
+/* the parts of a page */
+.ui-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+body[data-ui] .ui-tabs > button { flex: 1 1 0; min-width: min-content; min-height: 44px; padding: 6px 8px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-in); color: var(--ui-quiet); font-size: 14.5px; font-weight: 600; line-height: 1.25; cursor: pointer; }
+body[data-ui] .ui-tabs > button:hover { border-color: var(--ui-sel-line); }
+body[data-ui] .ui-tabs > button:is(.on, [aria-pressed="true"]) { background: var(--ui-sel); border-color: var(--ui-sel-line); color: #fff; font-weight: 700; }
+@media (min-width: 1000px) { body[data-ui] .ui-tabs > button { max-width: 240px; } }
+
+/* a pop-up */
+body[data-ui] .ui-pop { position: fixed; inset: 0; z-index: 200; display: flex; align-items: flex-end; justify-content: center; padding: 0; background: rgba(0, 0, 0, .7); }
+body[data-ui] .ui-pop > .panel { position: relative; box-sizing: border-box; width: 100%; max-width: 560px; max-height: 92dvh; margin: 0; padding: 16px 18px calc(18px + env(safe-area-inset-bottom)); border: 1px solid var(--ui-line); border-radius: 16px 16px 0 0; background: var(--ui-card); overflow-y: auto; }
+body[data-ui] .ui-pop h2 { min-height: 40px; margin: 0 0 4px; padding-inline-end: 52px; font-size: 18px; line-height: 40px; color: var(--ui-text); }
+body[data-ui] .ui-x { position: absolute; top: 14px; inset-inline-end: 12px; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ui-quiet); font-size: 20px; line-height: 1; cursor: pointer; }
+body[data-ui] .ui-x:hover { background: var(--ui-in); }
+@media (min-width: 1000px) { body[data-ui] .ui-pop { align-items: center; padding: 24px; } body[data-ui] .ui-pop > .panel { border-radius: 16px; max-height: calc(100dvh - 48px); padding-bottom: 18px; } }
+
+/* the passing message */
+body[data-ui] .ui-toast { position: fixed; top: calc(var(--ui-top) + 8px); bottom: auto; left: 0; right: 0; inset-inline: 14px; z-index: 2000; box-sizing: border-box; width: fit-content; max-width: 480px; margin: 0 auto; padding: 12px 18px; border: 0; border-radius: 8px;
+  background: #1e3a8a; color: #fff; box-shadow: 0 6px 24px #000a; font-size: 14.5px; font-weight: 600; line-height: 1.45; text-align: center; transform: none; animation: none; }
+
+/* signs */
+.dk-em { display: none !important; }
+.dk-ic { display: inline-block !important; position: relative; flex: none; width: 17px; height: 17px; overflow: hidden; vertical-align: -3px; font-size: 0 !important; }
+.dk-ic svg { position: absolute; inset: 0; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.dk-ic.ok { color: #34d399; } .dk-ic.warn { color: #fbbf24; } .dk-ic.bad { color: #f87171; } .dk-ic.mute { color: var(--ui-dim); }
+
+/* ---- buttons, cards and fields by the names the till, the count, the sales report and the orders already use ---- */
+body[data-ui] .btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: auto; min-height: 44px; margin: 0; padding: 8px 18px; border: 1px solid var(--ui-main); border-radius: 8px; background: var(--ui-main); color: #fff; font-size: 14.5px; font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; }
+body[data-ui] .btn.ghost { background: var(--ui-btn); border-color: var(--ui-btn-line); color: var(--ui-text); font-weight: 600; }
+body[data-ui] :is(.btn, button.primary, .btn-primary, .btn-secondary):hover:not(:disabled) { filter: brightness(1.15); }
+body[data-ui] .card { box-sizing: border-box; margin: 0; padding: 16px 18px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-card); }
+body[data-ui] label { font-size: 13.5px; font-weight: 600; color: var(--ui-dim); }
+
+/* ==== the stall till (index.html) ==== */
+[data-ui=till] #app { max-width: none; }
+[data-ui=till]:has(#gate:not(.hide)) .in-sale { visibility: hidden; }
+[data-ui=till].unsaved .ui-bar { position: static; }
+[data-ui=till] main { flex: none; }
+[data-ui=till] #gate > main { display: grid; gap: 16px; align-items: start; }
+[data-ui=till] #gate .ui-head { margin: 0 0 -4px; }
+[data-ui=till] #g-go { width: 100%; }
+[data-ui=till] #g-more { display: flex; flex-direction: column; align-items: flex-start; }
+[data-ui=till] #g-status { margin: 0 0 8px; color: var(--ui-dim); font-size: 14.5px; }
+[data-ui=till] a.quiet { display: inline-flex; align-items: center; min-height: 44px; color: var(--ui-link); font-size: 15px; text-decoration: none; }
+[data-ui=till] a.quiet:hover { text-decoration: underline; }
+[data-ui=till] #g-door-other { min-height: 44px; border: 1px solid var(--ui-btn-line); border-radius: 8px; background: var(--ui-btn); font-size: 14.5px; font-weight: 600; }
+[data-ui=till] #g-door { margin: 4px 0 8px; color: var(--ui-text); font-size: 15px; }
+[data-ui=till] #g-door-bar { padding: 8px var(--ui-edge); background: #1e1b4b; border-color: var(--ui-sel-line); }
+[data-ui=till] #g-door-bar button { border: 1px solid var(--ui-btn-line); background: var(--ui-btn); font-size: 14.5px; font-weight: 600; }
+[data-ui=till] #who-btn { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 44px; padding: 0; color: inherit; font: inherit; text-align: start; }
+[data-ui=till] #who-btn::after { content: ''; flex: none; width: 8px; height: 8px; margin-top: -4px; border: solid var(--ui-link); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+[data-ui=till] .pill { min-height: 40px; padding: 6px 14px; border-width: 1px; font-size: 13.5px; }
+[data-ui=till] .hint { font-size: 13.5px; }
+[data-ui=till] #main > main { display: flex; flex-direction: column; gap: 12px; padding-bottom: 190px; }
+[data-ui=till] #main .ui-head { margin: 0; }
+[data-ui=till] #no-catalog { margin: 0; border: 1px solid var(--ui-warn); border-radius: 10px; color: var(--ui-warn); font-weight: 600; }
+[data-ui=till] #cart-clear { min-height: 44px; margin-inline-start: auto; padding: 0 4px; color: var(--ui-bad); font-size: 14px; font-weight: 600; }
+[data-ui=till] #cart .line:last-child { padding-bottom: 0; }
+[data-ui=till] .line .info b { font-size: 15.5px; }
+[data-ui=till] .line .info small { font-size: 13.5px; }
+[data-ui=till] #results [data-hit] { cursor: pointer; }
+[data-ui=till] #results [data-hit]:hover { background: var(--ui-in); }
+[data-ui=till] .empty { padding: 24px 10px; font-size: 15px; }
+[data-ui=till] #totalbar { padding: 12px var(--ui-edge) calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--ui-line); }
+[data-ui=till] #totalbar .inner { max-width: none; }
+[data-ui=till] #pay-btn { width: 100%; }
+[data-ui=till] #totalbar .sum b { font-size: 36px; }
+[data-ui=till] .sub { font-size: 14px; }
+[data-ui=till] #remain { border: 1px solid transparent; border-radius: 8px; font-size: 16px; font-weight: 700; }
+[data-ui=till] #remain.bad { border-color: #7f1d1d; background: #2a1218; } [data-ui=till] #remain.ok { border-color: #166534; background: #0b2a1c; }
+[data-ui=till] .tender .fill { min-height: 46px; border: 1px solid var(--ui-btn-line); border-radius: 8px; background: var(--ui-btn); font-size: 14.5px; font-weight: 600; }
+[data-ui=till] #cam-info { font-size: 13px; }
+[data-ui=till] #cam-info button { min-height: 40px; padding: 0 4px; color: var(--ui-link); font-size: 13px; }
+@media (max-width: 999.9px) {   /* at a stall, standing, in the sun: the big buttons stay */
+  [data-ui=till] :is(.btn, .tender .fill), [data-ui=till] :is(input[type=text], input[type=number], input[type=search], select) { min-height: 56px !important; font-size: 17px !important; }
+  [data-ui=till] #main .card .btn, [data-ui=till] #main > main > .btn { width: 100%; }
+}
+@media (min-width: 1000px) {
+  [data-ui=till] #gate > main { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  [data-ui=till] #gate .ui-head { grid-column: 1 / -1; }
+  [data-ui=till] #g-go { width: auto; min-width: 180px; }
+  /* the search on one side; the basket, its sum and the way to pay on the other */
+  [data-ui=till] #main:not(.hide) { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 38%); grid-template-rows: repeat(6, auto) 1fr; gap: 0 16px; align-items: start; width: 100%; max-width: 1760px; margin: 0 auto; padding: 20px var(--ui-edge) 32px; }
+  [data-ui=till] #main > main { display: contents; }
+  [data-ui=till] #main > * , [data-ui=till] #main > main > * { grid-column: 2; }
+  [data-ui=till] #main > #g-door-bar { grid-column: 1 / -1; margin-bottom: 16px; border: 1px solid var(--ui-sel-line); border-radius: 10px; }
+  [data-ui=till] #main .ui-head, [data-ui=till] #no-catalog { grid-column: 1 / -1; margin-bottom: 12px; }
+  [data-ui=till] #main > main > .card:has(#q) { grid-column: 1; grid-row: 4 / span 4; }
+  [data-ui=till] #main > main > .card:has(#cart) { grid-row: 4; border-bottom: 0; border-radius: 10px 10px 0 0; }
+  [data-ui=till] #totalbar { position: static; grid-row: 5; padding: 14px 18px 18px; border: 1px solid var(--ui-line); border-radius: 0 0 10px 10px; background: var(--ui-card); }
+  [data-ui=till] #stuck-btn { grid-row: 6; margin-top: 12px; }
+  [data-ui=till] #fix-link { grid-row: 7; margin-top: 12px; }
+  [data-ui=till] #cart { max-height: 46vh; overflow-y: auto; }
+  [data-ui=till] #reader { max-width: 640px; }
+}
