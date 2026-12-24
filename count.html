@@ -246,7 +246,7 @@
       <span>מחלקה <b id="itemDept"></b></span>
       <span>מחיר <b id="itemPrice"></b> ₪</span>
     </div>
-    <div id="itemBadges"></div>
+    <div id="itemBadges" class="noyear"></div>
     <div id="teamTask" class="banner"></div>
     <div id="countedInfo"></div>
     <div class="sysgrid noyear">
@@ -1266,7 +1266,7 @@ async function openItem(it, scannedCode){
   $('eqBtn').disabled = it.caspitQty==null;
   $('fRename').checked=false; $('newName').value=''; $('newName').style.display='none';
   $('fDept').checked=false; $('deptWrap').style.display='none';
-  $('selCond').value=''; $('infoLink').value=''; $('notes').value=''; $('selGap').value='';
+  $('selCond').value=''; $('infoLink').value=''; $('notes').value=''; $('selGap').value=''; $('yCond').value=''; $('yNote').value='';
   renderSupChips(); renderPickBtns();
   renderPhotoState();
 
@@ -1448,6 +1448,7 @@ $('pPhotoFile').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; 
 /* ================= SAVE ================= */
 async function saveItem(){
   if(yearOn()) return saveYear();
+  if(yearStuck()){ yearPaint(); return; }   // never an ordinary count from a phone that did not choose it
   const act = activeLocs();
   // v3.5.7: a quantity typed in a row with no place was dropped in silence, and the save said "נשמר"
   if(locRowsData.some(x=>!x._del && !x.l && String(x.q==null?'':x.q).trim()!=='')){ toast('יש כמות בלי מיקום. בוחרים מיקום לכל שורה','err'); return; }
@@ -1785,7 +1786,7 @@ $('pLoc').addEventListener('change', function(){
 async function savePending(){
   if(!$('pName').value.trim()){ toast('חסר שם מהאריזה','err'); return; }
   if(!pendingPhotoB64){ toast('לפריט שלא קיים בכספית חובה תמונה','err'); return; }
-  if(yearOn() && (!/^\d{1,4}$/.test($('pQty').value.trim()) || !$('pLoc').value)){ toast('בספירת סוף שנה צריך כמות ומיקום','err'); return; }
+  if(yearOn() && (!/^\d{1,4}$/.test($('pQty').value.trim()) || Number($('pQty').value)>MAX_COUNT || !$('pLoc').value)){ toast('בספירת סוף שנה צריך כמות ומיקום','err'); return; }
   await enqueue({action:'addPending',
     barcode: $('pBc').value.trim(), name: $('pName').value.trim(),
     qty: $('pQty').value, priceOnSticker: $('pPrice').value,
@@ -1793,7 +1794,9 @@ async function savePending(){
     imageBase64: pendingPhotoB64, mime:'image/jpeg'});
   if(yearOn()){   // v3.8.0: a product the till does not know is on the shelf all the same: it is in the year-end count too
     const q = $('pQty').value.trim(), bc = $('pBc').value.trim();
-    if(q!=='') await yearSend([{ code:'חדש:'+(bc || uuid().slice(0,8)), barcode:bc, name:$('pName').value.trim(), loc:$('pLoc').value, qty:Number(q), cond:'', note:$('pNotes').value.trim(), rep:[] }]);
+    const it = { code:'חדש:'+(bc || uuid().slice(0,8)), barcodes: bc ? [bc] : [], name:$('pName').value.trim() };
+    yearPlace(it, $('pLoc').value, Number(q), { note:$('pNotes').value.trim() }, async p=>{ await yearSend([p]); toast('נשמר ✓  סה"כ עד עכשיו: '+yearSum[it.code].total, '', 3000); backToScan(); }, 'לא להוסיף לספירה');
+    return;
   }
   toast('נשמר לרשימת טיפול ✓');
   backToScan();
@@ -1805,18 +1808,22 @@ async function savePending(){
    year-end count open (count-year.html), and each phone says once which of the two counts it is doing. */
 let yearInfo = null, yearRows = [], yearMine = [], yearBusy = false, yearTab = 'left', yearShown = 60, yearSum = {}, yearPoll = 0;
 const yearOn = () => !!(yearInfo && yearInfo.open && localStorage.getItem(LS.yearOn)===yearInfo.id);
+/** this phone is in a year-end count that is not open any more (closed, or another one was opened) */
+const yearStuck = () => { const v = localStorage.getItem(LS.yearOn)||''; return !!v && v[0]!=='-' && !yearOn(); };
+let yearKnown = false, yearSaving = false;   // known: this phone has heard from the server, or kept, which count is open
 const yearChose = () => !!(yearInfo && (localStorage.getItem(LS.yearOn)||'').replace(/^-/,'')===yearInfo.id);
 const yearName = () => /^\d/.test(yearInfo.id) ? 'ספירת סוף שנה '+yearInfo.id : 'ספירת ניסיון';
 const yearKeep = (k, v) => { if(!OFF_LIVE) try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
 function yearFold(){ yearSum = yearInfo ? FreakYear.fold(yearRows.concat(yearMine), yearInfo.id) : {}; }
 function yearBoot(){
   try{ if(!OFF_LIVE){ yearInfo = JSON.parse(localStorage.getItem(LS.year)); yearRows = JSON.parse(localStorage.getItem(LS.yearRows))||[]; yearMine = JSON.parse(localStorage.getItem(LS.yearMine))||[]; } }catch(e){}
+  yearKnown = !!yearInfo;
   yearFold(); yearPaint(); yearPull();
   setInterval(()=>{ if(!document.hidden && navigator.onLine && (yearOn() || Date.now()-yearPoll>300000)) yearPull(); }, 20000);
 }
 function yearSetInfo(v){
-  const was = JSON.stringify(yearInfo); yearInfo = v || null;
-  if(was===JSON.stringify(yearInfo)) return;
+  const was = JSON.stringify(yearInfo), first = !yearKnown; yearInfo = v || null; yearKnown = true;
+  if(was===JSON.stringify(yearInfo) && !first) return;
   yearKeep(LS.year, yearInfo); yearFold(); yearPaint();
 }
 /** the rows this phone does not have yet */
@@ -1862,18 +1869,29 @@ function yearPick(on){
   localStorage.setItem(LS.yearOn, (on ? '' : '-')+yearInfo.id); $('yearAsk').style.display='none';
   yearPaint(); if(on) yearPull(); if(onScanScreen()) ensureScanning();
 }
+function yearLeave(){ yearAsk('לצאת מ'+yearName()+'? בספירה הרגילה כל מספר נכנס למלאי ולאתר, והוא צריך להיות הסכום של כל החנות.', [['לצאת לספירה הרגילה', ()=>yearPick(false)], ['להישאר', ()=>{ if(onScanScreen()) ensureScanning(); }, 1]], true); }
 function yearPaint(){
   const open = !!(yearInfo && yearInfo.open);
-  if(open && !yearChose() && new URLSearchParams(location.search).get('year')==='1') localStorage.setItem(LS.yearOn, yearInfo.id);   // the link that is sent for this count
+  if(open && !localStorage.getItem(LS.yearOn) && new URLSearchParams(location.search).get('year')==='1') localStorage.setItem(LS.yearOn, yearInfo.id);   // the link that is sent for this count
   const on = yearOn(), bar = $('yearBar');
   document.body.classList.toggle('year', on);
   $('locLabel').textContent = on ? 'כמה יש כאן? כל מקום בשורה שלו' : 'ספירה לפי מיקום';
   $('totalLabel').textContent = on ? 'הקלדת עכשיו' : 'סה"כ בפועל';
   bar.style.display = open ? 'block' : 'none';
+  if(yearStuck()){
+    if(!yearKnown){ toast('בודק איזו ספירה פתוחה. לנסות שוב בעוד רגע.', 'warn', 3000); yearPull(); return; }
+    const typed = $('screen-item').classList.contains('active') && activeLocs().length;
+    const leave = on => { localStorage.setItem(LS.yearOn, (on ? '' : '-')+(yearInfo ? yearInfo.id : 'none')); currentItem = null; returnScreen = 'screen-scan'; show('screen-scan'); yearPaint(); ensureScanning(); };
+    yearAsk('ספירת סוף השנה שהטלפון הזה היה בה נסגרה.'+(typed ? ' המספר שהקלדת עכשיו לא נשמר.' : '')+' מה סופרים עכשיו?',
+      (open ? [['להצטרף: '+yearName(), ()=>leave(true), 1]] : []).concat([['ספירה רגילה. היא משנה את המלאי', ()=>leave(false)]]), true);
+    $('yearAsk').dataset.stuck = '1';
+    return;
+  }
+  if($('yearAsk').dataset.stuck){ $('yearAsk').dataset.stuck = ''; $('yearAsk').style.display = 'none'; if(onScanScreen()) ensureScanning(); }   // the count was opened again meanwhile
   if(open){
     const st = yearStats();
     bar.innerHTML = '<b>'+esc(yearName())+'</b><div class="sub">'+(on ? 'נספרו '+st.done+' מתוך '+st.all+' מוצרים'+(st.clash ? ' · '+st.clash+' לבדוק' : '') : 'הטלפון הזה בספירה הרגילה.')+'</div>'+
-      (on ? '<div class="row"><button class="on" onclick="openYearList()">מה עוד לא נספר</button><button onclick="yearPick(false)">לספירה הרגילה</button></div>'
+      (on ? '<div class="row"><button class="on" onclick="openYearList()">מה עוד לא נספר</button><button onclick="yearLeave()">לספירה הרגילה</button></div>'
           : '<div class="row"><button class="on" onclick="yearPick(true)">להצטרף לספירת סוף השנה</button></div>');
     if(!yearChose() && $('nameGate').style.display!=='flex' && onScanScreen()) yearAsk('פתוחה עכשיו '+yearName()+'. מה סופרים בטלפון הזה?', [[yearName(), ()=>yearPick(true), 1], ['ספירה רגילה', ()=>yearPick(false)]], true);
   }
@@ -1893,10 +1911,10 @@ function yearProgress(){
   const st = yearStats(), p = st.all ? st.done/st.all : 0;
   $('progress').textContent = st.done+' / '+st.all; $('bar').style.width = (p*100).toFixed(1)+'%'; $('bar').style.background = 'hsl('+Math.round(p*120)+',70%,45%)';
 }
-function yearAsk(text, acts, noCancel){
-  const box = $('yearAskBox'); box.innerHTML = ''; pauseScan();
+function yearAsk(text, acts, noCancel, cancel){
+  const box = $('yearAskBox'); box.innerHTML = ''; $('yearAsk').dataset.stuck = ''; pauseScan();
   const p = document.createElement('p'); p.textContent = text; box.appendChild(p);
-  acts.concat(noCancel ? [] : [['ביטול', ()=>{}]]).forEach(a=>{ const b=document.createElement('button'); b.textContent=a[0]; if(a[2]) b.className='main'; b.onclick=()=>{ $('yearAsk').style.display='none'; a[1](); }; box.appendChild(b); });
+  acts.concat(noCancel ? [] : [cancel || ['ביטול', ()=>{}]]).forEach(a=>{ const b=document.createElement('button'); b.textContent=a[0]; if(a[2]) b.className='main'; b.onclick=()=>{ $('yearAsk').style.display='none'; a[1](); }; box.appendChild(b); });
   $('yearAsk').style.display='block';
 }
 const yearAt = (code, loc) => ((yearSum[code]||{}).pieces||[]).filter(p=>p.loc===loc);
@@ -1904,13 +1922,22 @@ const yearWho = p => (p.by||'?')+' ב-'+(dayOf(p.at)===todayStr() ? '' : ddmm(p.
 /** pieces go out as one save. What this phone knows of the same place goes with each, so that nobody's shelf is taken twice in silence */
 async function yearSend(list){
   const id = uuid(), at = new Date().toISOString();
-  const pieces = list.map(x=>({...x, seen: yearAt(x.code, x.loc).map(p=>p.id)}));
+  const pieces = list.map((x,i)=>({...x, seen: yearAt(x.code, x.loc).map(p=>p.id).concat(list.slice(0,i).map((y,k)=>y.code===x.code && y.loc===x.loc ? id+'.'+k : '').filter(Boolean))}));
   await enqueue({action:'yearSave', year: yearInfo.id, scanTime: at, build: BUILD, pieces}, id);
   pieces.forEach((x,i)=>yearMine.push({ id:id+'.'+i, at, year:yearInfo.id, by:user, code:x.code, bc:x.barcode, name:x.name, loc:x.loc, qty:x.qty, cond:x.cond, note:x.note, rep:x.rep, seen:x.seen }));
   yearKeep(LS.yearMine, yearMine); yearFold(); yearPaint();
 }
 function yearPiece(it, loc, qty, rep, extra){ return { code:it.code, barcode:it.barcodes[0]||'', name:it.name, loc, qty, cond:'', note:'', rep: rep||[], ...(extra||{}) }; }
+/** one place of one product → the piece to save. When the same place holds units of the same condition already, the person says whether these are more of them or the same ones counted again */
+function yearPlace(it, loc, q, extra, done, cancelText){
+  const was = yearAt(it.code, loc).filter(p=>(p.cond||'')===((extra||{}).cond||'')), sum = was.reduce((a,p)=>a+p.qty,0);
+  if(!was.length) return done(yearPiece(it, loc, q, [], extra));
+  yearAsk('ב"'+loc+'" כבר נספרו '+sum+((extra||{}).cond ? ' ('+extra.cond+')' : '')+' ('+was.map(yearWho).join(', ')+'). עכשיו הקלדת '+q+'.', [
+    ['אלה יחידות אחרות. להוסיף: ביחד '+(sum+q), ()=>done(yearPiece(it, loc, q, [], extra))],
+    ['ספרתי שוב את אותו מקום. הנכון הוא '+q, ()=>done(yearPiece(it, loc, q, was.map(p=>p.id), extra))] ], false, cancelText ? [cancelText, ()=>{ toast('נשמר לרשימת טיפול בלבד', 'warn'); backToScan(); }] : null);
+}
 async function saveYear(){
+  if(yearSaving) return;
   const it = currentItem, act = activeLocs();
   if(locRowsData.some(x=>!x._del && !x.l && String(x.q==null?'':x.q).trim()!=='')){ toast('יש כמות בלי מיקום. בוחרים מיקום לכל שורה','err'); return; }
   if(!act.length){ toast('חסרה כמות. מזינים בשורת המיקום','err'); return; }
@@ -1919,17 +1946,15 @@ async function saveYear(){
   const list = [...by], out = [], extra = { cond:$('yCond').value, note:$('yNote').value.trim() };
   const step = async i=>{
     if(i===list.length){
-      await yearSend(out); const f = yearSum[it.code]; histPush(it, f ? f.total : 0);
+      if(yearSaving) return; yearSaving = true;
+      try{ await yearSend(out); } finally{ yearSaving = false; }
+      const f = yearSum[it.code]; histPush(it, f ? f.total : 0);
       toast('נשמר ✓  סה"כ עד עכשיו: '+(f ? f.total : 0), '', 3000);
       if(currentItem===it && $('screen-item').classList.contains('active')) backToScan();
       return;
     }
-    const [loc, q] = list[i], was = yearAt(it.code, loc);
-    if(!was.length){ out.push(yearPiece(it, loc, q, [], {...extra, barcode: scannedBc && it.barcodes.includes(scannedBc) ? scannedBc : it.barcodes[0]||''})); return step(i+1); }
-    const sum = was.reduce((a,p)=>a+p.qty,0);
-    yearAsk('ב"'+loc+'" כבר נספרו '+sum+' ('+was.map(yearWho).join(', ')+'). עכשיו הקלדת '+q+'.', [
-      ['אלה יחידות אחרות. להוסיף: ביחד '+(sum+q), ()=>{ out.push(yearPiece(it, loc, q, [], extra)); step(i+1); }],
-      ['ספרתי שוב את אותו מקום. הנכון הוא '+q, ()=>{ out.push(yearPiece(it, loc, q, was.map(p=>p.id), extra)); step(i+1); }] ]);
+    const [loc, q] = list[i];
+    yearPlace(it, loc, q, {...extra, barcode: scannedBc && it.barcodes.includes(scannedBc) ? scannedBc : it.barcodes[0]||''}, p=>{ out.push(p); step(i+1); });
   };
   step(0);
 }
@@ -1937,8 +1962,9 @@ function renderYearItem(){
   const box = $('yearPieces'); box.innerHTML = '';
   if(!yearOn() || !currentItem) return;
   const it = currentItem, f = yearSum[it.code];
-  if(!$('yCond').options.length || $('yCond').dataset.code!==it.code){ $('yCond').innerHTML = '<option value="">תקין</option>'+sorted('מצב פריט').filter(x=>x!=='תקין').map(x=>'<option>'+esc(x)+'</option>').join(''); $('yCond').dataset.code = it.code; $('yNote').value=''; }
+  if(!$('yCond').options.length || $('yCond').dataset.code!==it.code){ $('yCond').innerHTML = '<option value="">תקין</option>'+sorted('מצב פריט').filter(x=>x!=='תקין').map(x=>'<option>'+esc(x)+'</option>').join(''); $('yCond').dataset.code = it.code; }
   $('saveBtn').textContent = 'שמור ✓';
+  const tag = document.createElement('div'); tag.style.marginTop = '10px'; tag.innerHTML = '<span class="chip new">'+esc(yearName())+'</span>'; box.appendChild(tag);
   if(!f) return;
   const card = document.createElement('div'); card.className='sysbox'; card.style.marginTop='12px';
   const h = document.createElement('div'); h.className='t'; h.textContent = 'נספר עד עכשיו: '+f.total; h.style.cssText='font-size:16px;color:var(--ink);font-weight:700;margin-bottom:4px'; card.appendChild(h);
@@ -1951,9 +1977,10 @@ function renderYearItem(){
   f.clash.forEach(loc=>{
     const ps = yearAt(it.code, loc), sum = ps.reduce((a,p)=>a+p.qty,0), d = document.createElement('div'); d.className='yclash';
     d.appendChild(document.createTextNode('"'+loc+'" נספר פעמיים בלי לדעת זה על זה: '+ps.map(p=>p.qty+' ('+yearWho(p)+')').join(' וגם ')+'. מה נכון?')); d.appendChild(document.createElement('br'));
-    const add = (t, q) => { const b=document.createElement('button'); b.textContent=t; b.onclick=()=>yearSend([yearPiece(it, loc, q, ps.map(p=>p.id), { cond: ps.every(p=>p.cond===ps[0].cond) ? ps[0].cond : '' })]); d.appendChild(b); };
-    [...new Set(ps.map(p=>p.qty))].forEach(q=>add('אותו מדף, יש '+q, q));
-    add('מדפים שונים, ביחד '+sum, sum); box.appendChild(d);
+    const add = (t, list) => { const b=document.createElement('button'); b.textContent=t; b.onclick=()=>{ if(!yearAt(it.code, loc).some(p=>p.id===ps[0].id)) return renderYearItem(); yearSend(list.map((p,i)=>yearPiece(it, loc, p.qty, i ? [] : ps.map(x=>x.id), { cond:p.cond, note:p.note }))); }; d.appendChild(b); };
+    ps.filter((p,i)=>ps.findIndex(x=>x.qty===p.qty && x.cond===p.cond)===i).forEach(p=>add('אותו מדף, יש '+p.qty+(p.cond ? ' ('+p.cond+')' : ''), [p]));
+    const one = []; ps.forEach(p=>{ const x = one.find(y=>y.cond===p.cond); if(x) x.qty += p.qty; else one.push({ qty:p.qty, cond:p.cond, note:p.note }); });   // one row for each condition
+    add('מדפים שונים, ביחד '+sum, one); box.appendChild(d);
   });
 }
 function yearFix(it, p){

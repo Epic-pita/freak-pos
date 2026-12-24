@@ -43,7 +43,7 @@
   }
   function doc(left, clash, who, first, last) {
     var d = $('doc'); d.textContent = ''; d.classList.toggle('hide', !lines.length); if (!lines.length) return;
-    var draft = !!(left || clash || year.open), from = when(first), to = when(last);
+    var draft = !!(clash || year.open), from = when(first), to = when(last);
     d.appendChild(el('h1', (/^\d/.test(year.id) ? 'רשימת מצאי לסוף שנת ' + year.id : 'רשימת ניסיון, לא למסירה') + (draft && /^\d/.test(year.id) ? ' (טיוטה)' : '')));
     d.appendChild(el('p', 'FREAK TLV, תל אביב. הספירה נעשתה בחנות ' + (from === to ? 'ב-' + from : 'מ-' + from + ' עד ' + to) + ', בין ' + when(first, true).split(' ').pop() + ' ל-' + when(last, true).split(' ').pop() + '.'));
     d.appendChild(el('p', 'ספרו: ' + who.join(', ') + '.'));
