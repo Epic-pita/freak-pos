@@ -209,10 +209,10 @@
       <div class="ui-head"><h1>דוכן FREAK</h1></div>
       <div class="card">
         <label for="g-staff">שם עובד</label>
-        <select id="g-staff" class="pick"><option value="">בחר עובד…</option></select>
+        <select id="g-staff" class="pick"><option value="">לבחור עובד…</option></select>
         <div style="height:12px"></div>
         <label for="g-event">אירוע</label>
-        <select id="g-event" class="pick"><option value="">בחר אירוע…</option></select>
+        <select id="g-event" class="pick"><option value="">לבחור אירוע…</option></select>
         <p class="hint" id="g-event-hint"></p>
         <div style="height:16px"></div>
         <button class="btn" id="g-go">התחל מכירה</button>
@@ -350,7 +350,7 @@
       <p class="sub" style="margin-bottom:6px">ההעתקה לא הצליחה. לסמן את הטקסט, להעתיק ולשלוח למנהל.</p>
       <textarea id="q-text" readonly rows="6" dir="ltr" style="width:100%;font:13px monospace"></textarea>
     </div>
-    <div class="ui-acts" style="margin-top:14px"><button class="btn ghost" id="s-close">סגור</button></div>
+    <div class="ui-acts" style="margin-top:14px"><button class="btn ghost" id="s-close">לסגור</button></div>
   </div>
 </div>
 
@@ -629,7 +629,7 @@ function renderGate() {
   const keepS = sSel.value || (session && session.staff) || '';
   const keepE = eSel.value || (session && session.event) || '';
 
-  sSel.innerHTML = '<option value="">בחר עובד…</option>' + staff.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  sSel.innerHTML = '<option value="">לבחור עובד…</option>' + staff.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
   if (keepS && !staff.includes(keepS)) sSel.insertAdjacentHTML('beforeend', `<option value="${esc(keepS)}">${esc(keepS)}</option>`);
   sSel.value = keepS;
 
@@ -640,7 +640,7 @@ function renderGate() {
   const upcoming = events.filter(e => endOf(e) >= recent);
   const shown = current.length ? current : (upcoming.length ? upcoming : events);
 
-  eSel.innerHTML = '<option value="">בחר אירוע…</option>' + shown.map(e => {
+  eSel.innerHTML = '<option value="">לבחור אירוע…</option>' + shown.map(e => {
     const when = e.start ? ' · ' + fmtDay(e.start) + (e.end && e.end !== e.start ? '–' + fmtDay(e.end) : '') : '';
     return `<option value="${esc(e.name)}">${esc(e.name)}${when}</option>`;
   }).join('');

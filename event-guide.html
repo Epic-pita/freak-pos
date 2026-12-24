@@ -13,21 +13,21 @@
   No web fonts, nothing outside this folder.
 -->
 <style>
-  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#a9bcc5 }
+  :root{ --bg:#090d16; --surface:#151d30; --surface2:#1f2c48; --line:#23304c; --teal:#a5b4fc; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8 }
   *{box-sizing:border-box}
-  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
-  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
+  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid var(--line); padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
   header h1{margin:0; font-size:20px; color:var(--teal)}
   header p{margin:4px 0 0; color:var(--dim); font-size:15px}
   main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
-  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:16px}
-  nav a{color:var(--teal); text-decoration:none; display:inline-block; margin:3px 0 3px 14px; min-height:32px}
-  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px; scroll-margin-top:90px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:14px; font-size:16px}
+  nav a{color:var(--teal); text-decoration:none; display:inline-flex; align-items:center; min-height:44px; margin:3px 0 3px 14px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; scroll-margin-top:90px}
   h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
-  h2 .n{background:#33687e; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h2 .n{background:#4f46e5; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
   h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
   figure{margin:10px 0 14px; text-align:center}
-  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:14px; background:#000}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:10px; background:#000}
   figure.wide img{width:100%}
   figcaption{font-size:14px; color:var(--dim); margin-top:6px}
   ol,ul{padding-inline-start:22px; margin:8px 0}
@@ -36,14 +36,15 @@
   b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
   .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
   .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
-  a{color:var(--teal)}
+  a{color:#38bdf8}
+  header p a, .sub a, .foot a{display:inline-flex; align-items:center; min-height:44px}
   @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} header{position:static} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
 </style>
 </head>
 <body>
 <header>
   <h1>מדריך לצוות ולמנהלים · כרטיס אירוע</h1>
-  <p>המסך: <a href="./event.html">event.html</a> · דף מהיר: <a href="./event-quickstart.html">event-quickstart.html</a></p>
+  <p><a href="./event.html">לכרטיס האירוע</a> · <a href="./event-quickstart.html">הדף המהיר</a></p>
 </header>
 <main>
 <nav>
@@ -55,7 +56,7 @@
   <p>כרטיס האירוע פתוח לצוות החנות, למנחים ולמנהלים. אין לו סיסמה משלו: הוא סומך על הכניסה ל-FREAK צוות.</p>
   <ol>
     <li>פותחים את <a href="https://epic-pita.github.io/freak-app/">FREAK צוות</a> ונכנסים עם חשבון הגוגל. עושים את זה פעם אחת בכל טלפון.</li>
-    <li>פותחים את כרטיס האירוע מהכתובת <a href="./event.html">event.html</a>.</li>
+    <li>פותחים את <a href="./event.html">כרטיס האירוע</a>.</li>
     <li>מנהלים נכנסים פעם אחת גם לסידור באותו טלפון. בלי זה אפשר לתת משימה למשמרת, אבל לא לעובד בשם.</li>
   </ol>
   <figure><img src="./guide/ev13-signin.jpg" alt="המסך בלי כניסה: משפט וקישור ל-FREAK צוות"><figcaption>בלי כניסה ל-FREAK צוות</figcaption></figure>
@@ -93,7 +94,7 @@
     <li><b class="mark">3</b>שם האירוע, התאריכים, המקום ומספר האירוע. מתחת כתוב בעוד כמה ימים הוא, או שהוא נסגר.</li>
     <li><b class="mark">4</b>"עכשיו": הדבר הראשון שצריך לעשות באירוע הזה, עם הכפתור שלו. מתחת, "אחר כך" הוא מה שבא אחריו.</li>
     <li><b class="mark">5</b>השורות. לפני האירוע: משימות, ארגזים ומאפיינים. מהיום הראשון של אירוע שנפתח בקופת הדוכן נוספות להוריד בכספית, מכירות, סגירה ומול הקודם. לוחצים על שורה כדי לפתוח אותה ולוחצים שוב כדי לסגור.</li>
-    <li><b class="mark">6</b>"להוסיף לרשימת הארגזים" נמצא תמיד בתחתית הכרטיס.</li>
+    <li><b class="mark">6</b>"להוסיף לרשימת הארגזים" נמצא תמיד למטה. במחשב הוא בשורת הכותרת.</li>
   </ul>
 </section>
 
@@ -156,7 +157,7 @@
   <p>רשימת הארגזים אומרת מה יצא מהחנות לאירוע ובאיזה ארגז. רושמים אותה כשאורזים. את הרשימה ממלאים צוות החנות והמנהלים.</p>
   <figure><img src="./guide/ev06-box-form.jpg" alt="החלון להוסיף לרשימת הארגזים"><figcaption>החלון "להוסיף לרשימת הארגזים"</figcaption></figure>
   <ol>
-    <li>לוחצים "להוסיף לרשימת הארגזים" בתחתית הכרטיס.</li>
+    <li>לוחצים "להוסיף לרשימת הארגזים".</li>
     <li><b class="mark">1</b>משאירים את "יוצא לאירוע" מסומן.</li>
     <li><b class="mark">2</b>בוחרים ארגז. כשמתחילים ארגז נוסף לוחצים "ארגז חדש".</li>
     <li><b class="mark">3</b>כותבים שם, קוד או ברקוד. אפשר גם ללחוץ "לסרוק" ולכוון את המצלמה לברקוד.</li>
@@ -358,7 +359,7 @@
   <figure><img src="./guide/ev18-help.jpg" alt="חלון העזרה של המסך"><figcaption>העזרה בתוך המסך</figcaption></figure>
   <ul>
     <li><b class="mark">1</b>ה-? למעלה פותח את העזרה של כל המסך.</li>
-    <li>ה-? הקטן בתחתית כל שורה פתוחה ובחלון "להוסיף לרשימת הארגזים" פותח את ההסבר של אותו חלק.</li>
+    <li>ה-? העגול ליד הכותרת של כל שורה פתוחה ובחלון "להוסיף לרשימת הארגזים" פותח את ההסבר של אותו חלק.</li>
     <li><b class="mark">2</b>"הדף המהיר" ו"המדריך המלא" נפתחים מראש חלון העזרה.</li>
     <li><b class="mark">3</b>"לסגור" סוגר את העזרה ומחזיר למקום שבו הייתם.</li>
   </ul>

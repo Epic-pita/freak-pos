@@ -9,26 +9,27 @@
 <link rel="icon" href="./icon-192.png">
 <!-- One phone screen: how to use the event card (event.html). The long version is event-guide.html. No script, no data. Printable. -->
 <style>
-  :root{ --bg:#0f1a20; --surface:#16262e; --line:#2a4450; --teal:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#a9bcc5 }
+  :root{ --bg:#090d16; --surface:#151d30; --line:#23304c; --teal:#a5b4fc; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8 }
   *{box-sizing:border-box}
-  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.5; overflow-wrap:anywhere}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:18px; line-height:1.5; overflow-wrap:anywhere}
   main{max-width:640px; margin:0 auto; padding:18px 16px 50px}
   h1{color:var(--teal); font-size:24px; margin:0 0 4px}
   .sub{color:var(--dim); font-size:15px; margin-bottom:14px}
   ol{padding-inline-start:26px; margin:0}
   li{margin:10px 0}
-  .ghost{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-top:16px}
+  .ghost{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-top:16px}
   .ghost h2{font-size:18px; color:var(--amber-hi); margin:0 0 6px}
   .ghost ul{padding-inline-start:22px; margin:0}
   .foot{color:var(--dim); font-size:15px; margin-top:16px}
-  a{color:var(--teal)}
+  a{color:#38bdf8}
+  header p a, .sub a, .foot a{display:inline-flex; align-items:center; min-height:44px}
   @media print{ body{background:#fff; color:#000} .ghost{background:#f3f3f3; border-color:#ccc} h1,a{color:#1a4f66} .ghost h2{color:#7a4f00} .sub,.foot{color:#333} }
 </style>
 </head>
 <body>
 <main>
   <h1>כרטיס אירוע בדקה</h1>
-  <div class="sub">לצוות החנות ולמנהלים · המסך: <a href="./event.html">event.html</a> · המדריך המלא: <a href="./event-guide.html">event-guide.html</a></div>
+  <div class="sub">לצוות החנות ולמנהלים · <a href="./event.html">לכרטיס האירוע</a> · <a href="./event-guide.html">המדריך המלא</a></div>
   <ol>
     <li>נכנסים פעם אחת ל-<a href="https://epic-pita.github.io/freak-app/">FREAK צוות</a> עם חשבון הגוגל. אחר כך פותחים את כרטיס האירוע ולוחצים על האירוע ברשימה.</li>
     <li>בראש הכרטיס כתוב "עכשיו": הדבר הראשון שצריך לעשות באירוע, עם הכפתור שלו.</li>
@@ -39,7 +40,7 @@
     <li>השורה "ארגזים" מראה לכל פריט כמה יצא, כמה נמכר, כמה חזר וכמה חסר.</li>
     <li>אחרי האירוע פותחים את "להוריד בכספית": לכל מוצר כתוב כמה נמכר בדוכן וכמה נשאר להוריד. מורידים בכספית ביד ומסמנים ברשימה שבסיכום האירוע בקופת הדוכן.</li>
     <li>בשורה "סגירה" מנהל מסמן כל בדיקה שנעשתה. הבעלים לוחץ "לסגור את האירוע".</li>
-    <li>ה-? למעלה פותח את העזרה של המסך. ה-? הקטן בתוך שורה פותח את ההסבר שלה.</li>
+    <li>ה-? למעלה פותח את העזרה של המסך. ה-? העגול בתוך שורה פותח את ההסבר שלה.</li>
   </ol>
   <div class="ghost">
     <h2>טוב לדעת</h2>

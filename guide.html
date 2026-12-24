@@ -18,29 +18,29 @@
   :root { --ink: #f8fafc; --muted: #94a3b8; --line: #23304c; --bg: #090d16; --surface: #151d30; --primary: #4f46e5;
           --ok: #6ee7b7; --queued: #fcd34d; --danger: #fca5a5; --mark: #dc2626; }
   * { box-sizing: border-box; }
-  a { color: #a5b4fc; }
+  a { color: #38bdf8; }
   html, body { margin: 0; background: var(--bg); color: var(--ink);
-    font-family: system-ui, -apple-system, "Segoe UI", Rubik, Arial, sans-serif; font-size: 17px; line-height: 1.5; }
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 17px; line-height: 1.5; }
   #app { max-width: 720px; margin: 0 auto; }
-  header { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line);
+  header { position: sticky; top: 0; z-index: 20; background: #0f172a; border-bottom: 1px solid var(--line);
     padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
   header h1 { font-size: 18px; margin: 0; flex: 1; }
-  header a { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  header a { display: inline-flex; align-items: center; min-height: 44px; color: #38bdf8; font-size: 15px; white-space: nowrap; text-decoration: none; }
   main { padding: 14px; }
 
-  nav.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; }
+  nav.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
   nav.toc ol { margin: 0; padding-inline-start: 22px; columns: 2; column-gap: 24px; }
   nav.toc li { break-inside: avoid; margin: 2px 0; }
-  nav.toc a { color: var(--ink); text-decoration: none; }
+  nav.toc a { display: inline-flex; align-items: center; min-height: 40px; color: var(--ink); text-decoration: none; }
   @media (max-width: 480px) { nav.toc ol { columns: 1; } }
 
-  section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; scroll-margin-top: 64px; }
+  section { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; scroll-margin-top: 64px; }
   section h2 { margin: 0 0 8px; font-size: 21px; }
   section h2 .n { display: inline-flex; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: #fff;
     font-size: 16px; align-items: center; justify-content: center; margin-inline-end: 8px; vertical-align: middle; }
   .lead { color: var(--muted); margin: 0 0 12px; }
   figure { margin: 0 0 14px; }
-  figure img { display: block; width: 100%; max-width: 360px; border: 1px solid var(--line); border-radius: 14px; margin: 0 auto; }
+  figure img { display: block; width: 100%; max-width: 360px; border: 1px solid var(--line); border-radius: 10px; margin: 0 auto; }
   figure.wide img { max-width: 360px; }
   figcaption { font-size: 13px; color: var(--muted); text-align: center; margin-top: 6px; }
   ol.steps { padding-inline-start: 0; margin: 0; list-style: none; counter-reset: s; }
@@ -49,7 +49,7 @@
     width: 28px; height: 28px; border-radius: 50%; background: var(--mark); color: #fff; font-weight: 700; font-size: 15px;
     display: flex; align-items: center; justify-content: center; }
   ul.plain { margin: 8px 0 0; padding-inline-start: 20px; }
-  .tip { background: #78350f; border: 1px solid #b45309; border-radius: 10px; padding: 10px 12px; margin: 10px 0 0; font-size: 15px; }
+  .tip { background: #1e1b4b; color: #c7d2fe; border: 1px solid #3730a3; border-radius: 10px; padding: 10px 12px; margin: 10px 0 0; font-size: 15px; }
   .warn { background: #7f1d1d; border: 1px solid #b91c1c; border-radius: 10px; padding: 10px 12px; margin: 10px 0 0; font-size: 15px; }
   .pills { display: grid; grid-template-columns: 1fr; gap: 10px; }
   .pills figure { margin: 0; }
@@ -226,7 +226,7 @@
 
     <section id="s11">
       <h2><span class="n">11</span>סוף האירוע (מנהלים)</h2>
-      <figure class="wide"><img src="./guide/11-report-days.jpg" alt="דוח סיכום אירוע עם בחירת יום"><figcaption>סיכום אירוע: epic-pita.github.io/freak-pos/report.html</figcaption></figure>
+      <figure class="wide"><img src="./guide/11-report-days.jpg" alt="דוח סיכום אירוע עם בחירת יום"><figcaption><a href="./report.html">סיכום אירוע</a></figcaption></figure>
       <ol class="steps">
         <li>בוחרים אירוע. כל אירוע שהיו בו מכירות מופיע.</li>
         <li><b>כנס של כמה ימים:</b> בוחרים <kbd>כל האירוע</kbd> או יום אחד. היום הנוכחי מסומן "היום". כל הדוח מתעדכן לבחירה: הריבועים, גרף השעות, העובדים, הקטגוריות, הפריטים ופירוט המכירות. אפשר גם ללחוץ על שורה בטבלת "לפי יום".</li>
@@ -285,7 +285,8 @@
         <tr><td>המחיר במסך שונה מהמדבקה</td><td>הקלידו את המחיר הנכון בשדה המחיר. השינוי מסומן ומדווח.</td></tr>
         <tr><td>הלקוח שילם אחרת, החזיר מוצר, או שמכירה הוקלדה פעמיים</td><td>לא מקלידים מכירה חדשה. מתקנים את המכירה המקורית (סעיף 12).</td></tr>
         <tr><td>"ממתין" הרבה זמן</td><td>לחצו על הכפתור. אם אין קליטה, זה ישלח לבד אחר כך. אל תמחקו כלום.</td></tr>
-        <tr><td>"טוקן שגוי"</td><td>סגרו ופתחו את האפליקציה כדי לקבל עדכון. אם נשאר: למנהל.</td></tr>
+        <tr><td>"לא נשלח" עם מספר</td><td>השרת דחה את החיבור. לא סוגרים ולא מעדכנים. מעתיקים את המכירות מ"מכירות תקועות" או מראים למנהל.</td></tr>
+        <tr><td>"הקופה לא מעודכנת"</td><td>סוגרים ופותחים את האפליקציה.</td></tr>
         <tr><td>המסך "קפא"</td><td>סגרו ופתחו את האפליקציה. הסל והמכירות שממתינות נשמרים בטלפון.</td></tr>
       </table>
     </section>

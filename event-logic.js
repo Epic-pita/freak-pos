@@ -485,7 +485,7 @@
     if (!s) return c.closed ? '' : '<div class="next"><p class="dim">כרגע אין מה לעשות באירוע הזה.</p></div>';
     if (s.wait) return '<div class="next"><p class="wait">' + esc(s.text) + '</p></div>';
     var btn = (s.act ? '<button type="button" data-act="' + s.act + '"' + (s.id ? ' data-id="' + s.id + '"' : '') + (s.act === 'close' && S.busy.close ? ' disabled' : '') + '>' + s.label + '</button>' : '') + (s.check ? '<button type="button"' + (s.act ? ' class="quiet"' : '') + ' data-act="check" data-id="' + s.check + '" data-on="1">בוצע</button>' : '');
-    return '<div class="next"><h3>' + (c.closed ? 'עוד לא נסגר באירוע הזה' : 'עכשיו') + '</h3><p class="now">' + esc(s.text) + '</p>' + (btn ? '<div class="acts">' + btn + '</div>' : '') +
+    return '<div class="next"><h3>' + (c.closed ? 'האירוע נסגר. מה עוד נשאר' : 'עכשיו') + '</h3><p class="now">' + esc(s.text) + '</p>' + (btn ? '<div class="acts">' + btn + '</div>' : '') +
       (l.length > 1 ? '<h3>אחר כך</h3><ul>' + l.slice(1).map(function (x) { return '<li>' + esc(x.text) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
 

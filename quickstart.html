@@ -16,12 +16,12 @@
           --ok: #6ee7b7; --queued: #fcd34d; --danger: #fca5a5; --mark: #dc2626; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink);
-    font-family: system-ui, -apple-system, "Segoe UI", Rubik, Arial, sans-serif; font-size: 17px; line-height: 1.45; }
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 17px; line-height: 1.45; }
   #app { max-width: 720px; margin: 0 auto; }
-  header { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line);
+  header { position: sticky; top: 0; z-index: 20; background: #0f172a; border-bottom: 1px solid var(--line);
     padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
   header h1 { font-size: 18px; margin: 0; flex: 1; }
-  header a { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  header a { display: inline-flex; align-items: center; min-height: 44px; color: #38bdf8; font-size: 15px; white-space: nowrap; text-decoration: none; }
   main { padding: 14px; }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
   ol.steps { padding-inline-start: 0; margin: 0; list-style: none; counter-reset: s; }
@@ -41,7 +41,7 @@
   @media (max-width: 480px) { .pills { grid-template-columns: 1fr; } }
   b.ok { color: var(--ok); } b.queued { color: var(--queued); } b.bad { color: var(--danger); }
   .foot { color: var(--muted); font-size: 14px; text-align: center; margin: 8px 0 0; }
-  .foot a { color: var(--ink); }
+  .foot a { color: #38bdf8; }
   @media print {
     :root { --ink: #0c0a09; --muted: #57534e; --line: #d6d3d1; --bg: #ffffff; --surface: #ffffff; --primary: #0c0a09; --ok: #15803d; --queued: #b45309; --danger: #b91c1c; }
     header { display: none; } body { background: #fff; font-size: 13px; }

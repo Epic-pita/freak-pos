@@ -411,7 +411,7 @@
 <div id="searchOverlay" class="overlay" data-close="#searchOverlay .btn-secondary">
   <div class="row">
     <input id="searchInput" placeholder="שם / ברקוד / קוד פריט" oninput="searchN=50;runSearch()">
-    <button class="btn-secondary" style="flex:0 0 80px" onclick="closeSearch()">סגור</button>
+    <button class="btn-secondary" style="flex:0 0 80px" onclick="closeSearch()">לסגור</button>
   </div>
   <div id="searchList"></div>
 </div>
@@ -420,7 +420,7 @@
 <div id="pickerOverlay" class="overlay" data-close="#pickerOverlay .btn-secondary">
   <div class="row">
     <input id="pickerInput" placeholder="חיפוש…" oninput="renderPicker()">
-    <button class="btn-secondary" style="flex:0 0 80px" onclick="closePicker()">סגור</button>
+    <button class="btn-secondary" style="flex:0 0 80px" onclick="closePicker()">לסגור</button>
   </div>
   <div id="pickerList"></div>
 </div>
@@ -464,7 +464,7 @@
 <div id="reasonOverlay" class="overlay" data-close="#reasonOverlay .btn-secondary">
   <div class="row">
     <span style="padding:12px; font-size:16px">למה אין צורך בתמונה?</span>
-    <button class="btn-secondary" style="flex:0 0 80px" onclick="closeReason()">סגור</button>
+    <button class="btn-secondary" style="flex:0 0 80px" onclick="closeReason()">לסגור</button>
   </div>
   <div id="reasonList"></div>
 </div>
@@ -830,7 +830,7 @@ async function loadCatalog(showToast){
   }
   return false;
 }
-function refreshCatalog(){ toast('מרענן קטלוג…','warn',3000); fetchCatalog(true); }
+function refreshCatalog(){ toast('הקטלוג מתרענן…','warn',3000); fetchCatalog(true); }
 function updateProgress(){
   if(yearOn()){ yearProgress(); return; }
   const today = todayStr();
