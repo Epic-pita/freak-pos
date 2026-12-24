@@ -357,3 +357,33 @@ body[data-ui] label { font-size: 13.5px; font-weight: 600; color: var(--ui-dim);
   [data-ui=orders] .sheet .actions button { flex: 0 1 auto; } [data-ui=orders] .sheet .actions button.next { flex: 0 1 auto; min-height: 44px; font-size: 14.5px; }
 }
 @media (min-width: 880px) and (max-width: 1199.9px) { [data-ui=orders] #list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ==== the event's summary (report.html) ==== */
+[data-ui=report] { overflow-x: visible; } [data-ui=report] #app { max-width: none; }
+[data-ui=report] #stamp { font-size: 13.5px; } [data-ui=report] #ev { width: 100%; text-overflow: ellipsis; max-width: 760px; margin: 0 0 16px; }
+[data-ui=report] #rep .card { position: relative; margin: 0 0 16px; } [data-ui=report] .card h2 { min-height: 32px; margin: 0 0 8px; font-size: 16px; line-height: 32px; color: var(--ui-text); }
+[data-ui=report] .card > .help-at { position: absolute; top: 14px; inset-inline-end: 18px; margin: 0; } [data-ui=report] #salesCard > .row { padding-inline-end: 44px; } [data-ui=report] #scopeCard .chips { padding-inline-end: 44px; } [data-ui=report] #scopeCard #scope { min-height: 32px; margin: 10px 0 0; font-size: 16px; } [data-ui=report] #scopeCard .chips.hide + #scope { margin: 0; line-height: 32px; }
+[data-ui=report] .chip { min-height: 46px; border: 1px solid var(--ui-line); border-radius: 8px; background: var(--ui-in); color: var(--ui-quiet); font-size: 14.5px; font-weight: 600; } [data-ui=report] .chip small { font-size: 13px; } [data-ui=report] .chip.on { background: var(--ui-sel); border-color: var(--ui-sel-line); color: #fff; }
+[data-ui=report] .tiles { gap: 8px; margin-bottom: 16px; } [data-ui=report] .tile { padding: 12px 16px; border-radius: 10px; } [data-ui=report] .tile span { font-size: 13.5px; } [data-ui=report] .tile b { font-size: 20px; letter-spacing: 0; } [data-ui=report] .tile small { font-size: 13px; }
+[data-ui=report] table { font-size: 14.5px; } [data-ui=report] :is(th, .muted, .flag) { font-size: 13.5px; } [data-ui=report] svg.bars text { font-size: 13px; }
+[data-ui=report] .btn.small, [data-ui=report] .btn.tiny { min-height: 40px; padding: 4px 14px; font-size: 14px; } [data-ui=report] .btn.wide { width: 100%; }
+[data-ui=report] .pick.small { width: auto; min-height: 44px; font-size: 14.5px; } [data-ui=report] #who { width: 180px; }
+[data-ui=report] .net { border-radius: 8px; border-color: #5a4418; background: #2a1f0b; color: #fde68a; } [data-ui=report] .net.bad { border-color: #7f1d1d; background: #2a1218; color: var(--ui-bad); } [data-ui=report] .net button { min-height: 40px; color: var(--ui-link); text-decoration: none; }
+[data-ui=report] #days tr.day:hover td { background: var(--ui-in); } [data-ui=report] #days tr.day.on td { background: #14183a; } [data-ui=report] tr.total td { border-top: 1px solid var(--ui-dim); }
+[data-ui=report] .tk { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: -8px; cursor: pointer; } [data-ui=report] #fix input[type=checkbox] { width: 20px; height: 20px; min-height: 0; accent-color: var(--ui-main); }
+[data-ui=report] #fxClose { display: none; } [data-ui=report] .sheet label.f { margin: 12px 0 6px; font-size: 13.5px; } [data-ui=report] .sheet .tender .fill { min-height: 46px; border: 1px solid var(--ui-btn-line); border-radius: 8px; background: var(--ui-btn); font-size: 14.5px; font-weight: 600; }
+[data-ui=report] :is(.choice button, .step button) { border: 1px solid var(--ui-btn-line); border-radius: 8px; background: var(--ui-btn); font-size: 14.5px; font-weight: 600; } [data-ui=report] .step button { font-size: 20px; } [data-ui=report] .choice button.on { background: var(--ui-sel); border-color: var(--ui-sel-line); }
+[data-ui=report] .remain { border: 1px solid #7f1d1d; border-radius: 8px; font-size: 15px; font-weight: 700; } [data-ui=report] .remain.bad { background: #2a1218; } [data-ui=report] .remain.ok { border-color: #166534; background: #0b2a1c; }
+@media (max-width: 879.9px) {
+  [data-ui=report] #stamp { font-size: 13px; } [data-ui=report] .card { padding: 14px 14px 16px; } [data-ui=report] .card > .help-at { inset-inline-end: 14px; } [data-ui=report] .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-ui=report] .nar { display: block; margin-top: 2px; color: var(--ui-dim); font-size: 13px; font-weight: 400; line-height: 1.5; text-decoration: none; }
+  /* what is written in the short line has no column of its own */
+  [data-ui=report] #days :is(td, th):nth-child(n+4), [data-ui=report] #staff :is(td, th):is(:nth-child(3), :nth-child(n+5)) { display: none; }
+  [data-ui=report] :is(#days, #staff), [data-ui=report] :is(#days, #staff) tbody { display: block; } [data-ui=report] :is(#days, #staff) tr { display: grid; grid-template-columns: minmax(0, 1fr) 56px 84px; padding: 8px 0; border-bottom: 1px solid var(--ui-line); }
+  [data-ui=report] :is(#days, #staff) :is(td, th) { padding: 0; border: 0; } [data-ui=report] :is(#days, #staff) td:first-child { display: contents; } [data-ui=report] :is(#days, #staff) .nar { order: 9; grid-column: 1 / -1; } [data-ui=report] #days tr.on { margin: 0 -8px; padding: 8px; background: #14183a; }
+  [data-ui=report] #fix, [data-ui=report] #fix tbody { display: block; } [data-ui=report] #fix tr { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 0 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--ui-line); } [data-ui=report] #fix tr:first-child, [data-ui=report] #fix td { display: none; }
+  [data-ui=report] #fix td:is(:first-child, .name, :nth-last-child(2), .st:not(:empty)) { display: block; padding: 0; border: 0; } [data-ui=report] #fix .tk { margin: -6px 0; } [data-ui=report] #fix td:nth-last-child(2) { min-width: 32px; font-size: 18px; text-align: center; } [data-ui=report] #fix td.st { grid-column: 2 / -1; }
+  [data-ui=report] #fix tr.done td.name { text-decoration: none; } [data-ui=report] .btn[id^=fxGo] { padding-inline: 8px; }
+}
+@media (min-width: 880px) { [data-ui=report] .sheet [style="height:8px"] { display: none; } [data-ui=report] .row2 { grid-template-columns: minmax(0, 1fr); gap: 0; } [data-ui=report] .sheet .btn.wide:not([id^=fxGo]) { display: inline-flex; align-items: center; width: auto; margin: 12px 0 0; margin-inline-end: 8px; } }
+@media (min-width: 1200px) { [data-ui=report] .row2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; } }

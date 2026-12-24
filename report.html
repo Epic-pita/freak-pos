@@ -144,7 +144,9 @@
   .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--primary); color: #fff;
     padding: 12px 20px; border-radius: 999px; font-weight: 700; z-index: 60; max-width: 90vw; text-align: center; }
 
+  .nar { display: none; }   /* the short line under a name: a phone shows it instead of the columns that do not fit (ui.css) */
   @media print {
+    .toast { display: none !important; }
     :root { color-scheme: light; --ink: #0c0a09; --muted: #57534e; --line: #d6d3d1; --bg: #ffffff; --surface: #ffffff; --primary: #0c0a09; --ok: #15803d; --queued: #b45309; --danger: #b91c1c; }
     header, .noprint, .net, .sheet, #scopeCard, #tiles, #daysCard, #hoursCard, #topCard, #catsCard, #staffCard, #salesCard, #retCard { display: none !important; }
     body { background: #fff; } .card { border: none; padding: 0; }
@@ -152,22 +154,27 @@
   }
 </style>
 <link rel="stylesheet" href="./help.css">
+<link rel="stylesheet" href="./ui.css" media="screen">
 </head>
 
-<body>
+<body data-ui="report">
 <div id="app">
-  <header>
-    <h1>סיכום אירוע</h1>
-    <select id="ev" class="pick grow"><option value="">טוען אירועים…</option></select>
-    <button class="btn ghost small" id="reload">רענן</button>
-    <span class="muted" id="stamp"></span>
-    <a class="quiet" href="./index.html">לקופה</a>
+  <header class="ui-bar">
+    <span class="ui-brand">FREAK TLV</span>
+    <a class="ui-home" href="/freak-app/">ל-FREAK צוות</a>
     <button type="button" class="help-open" data-help="" aria-label="עזרה: איך עובד סיכום האירוע">?</button>
   </header>
 
-  <main>
-    <div class="net hide" id="net"><span id="netText"></span><button id="netRetry" class="hide">נסה שוב</button></div>
-    <p class="empty" id="status">טוען…</p>
+  <main class="ui-page">
+    <div class="ui-head noprint">
+      <h1>סיכום אירוע</h1>
+      <span class="muted" id="stamp"></span>
+      <a class="ui-ref" href="./index.html">לקופה</a>
+      <button class="ui-ref" id="reload">⟳ רענון</button>
+    </div>
+    <select id="ev" class="pick grow noprint" aria-label="אירוע"><option value="">האירועים נטענים…</option></select>
+    <div class="net hide" id="net"><span id="netText"></span><button id="netRetry" class="hide">לנסות שוב</button></div>
+    <p class="empty" id="status">הסיכום נטען…</p>
 
     <section id="rep" class="hide">
       <div class="card" id="scopeCard">
@@ -227,6 +234,7 @@
           <button class="btn ghost small" id="print">הדפס רשימה</button>
           <span class="muted" id="fixprog"></span>
         </div>
+        <p class="sub flag hide" id="codeless"></p>
         <table id="fix"></table>
         <p class="help-at"><button type="button" class="help-q" data-help="fix" aria-label="עזרה: תיקון הקופה בכספית">?</button></p>
       </div>
@@ -235,8 +243,8 @@
 </div>
 
 <!-- ============ CORRECTION SHEET ============ -->
-<div class="sheet hide" id="fx">
-  <div class="panel">
+<div class="sheet ui-pop hide" id="fx">
+  <div class="panel" data-close="#fxClose">
     <div class="row" style="justify-content:space-between">
       <h2 id="fxTitle">תיקון מכירה</h2>
       <button class="btn ghost small" id="fxClose">סגור</button>
@@ -249,9 +257,9 @@
     <!-- menu -->
     <div id="fxMenu">
       <div style="height:14px"></div>
-      <button class="btn wide" id="fxGoTender">הלקוח שילם בדרך אחרת · שינוי אמצעי תשלום</button>
+      <button class="btn ghost wide" id="fxGoTender">הלקוח שילם בדרך אחרת · שינוי אמצעי תשלום</button>
       <div style="height:10px"></div>
-      <button class="btn wide" id="fxGoReturn">החזרת מוצר</button>
+      <button class="btn ghost wide" id="fxGoReturn">החזרת מוצר</button>
       <div style="height:10px"></div>
       <button class="btn ghost wide" id="fxGoCancel">המכירה הוקלדה בטעות או פעמיים · ביטול</button>
       <p class="muted hide" id="fxVoidNote">כל המכירה הוחזרה. כדי לשנות אמצעי תשלום מבטלים קודם את ההחזרה.</p>
@@ -309,7 +317,7 @@
     <li>בוחרים אירוע ברשימה למעלה. כל אירוע שהיו בו מכירות מופיע שם.</li>
     <li>בכנס של כמה ימים בוחרים "כל האירוע" או יום אחד. כל הדוח מתעדכן לפי הבחירה.</li>
     <li>הריבועים מראים את ההכנסות, כמה מכירות היו, הממוצע למכירה ואיך שילמו.</li>
-    <li>"רענן" קורא שוב את המכירות.</li>
+    <li>"רענון" קורא שוב את המכירות.</li>
   </ol></section>
   <section id="help-sales" tabindex="-1"><h3>פירוט מכירות ותיקונים</h3><ol>
     <li>אפשר לסנן לעובד אחד ולחפש מכירה לפי שם פריט, סכום או שעה.</li>
@@ -337,7 +345,7 @@ const TOKEN   = 'freak-hRBEJJ1eYTVmbs_JJq0tRczl';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const money = n => (Number(n) < 0 ? '−' : '') + '₪' + (Math.round(Math.abs(Number(n) || 0) * 100) / 100).toLocaleString('he-IL', { maximumFractionDigits: 2 });
+const money = n => { const v = Math.round(Math.abs(Number(n) || 0) * 100) / 100; return (Number(n) < 0 ? '−' : '') + '₪' + v.toLocaleString('he-IL', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
 const num = n => (Number(n) || 0).toLocaleString('he-IL');
 const pct = n => (Math.round((Number(n) || 0) * 10) / 10).toLocaleString('he-IL') + '%';
 const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
@@ -353,7 +361,8 @@ const hhmm = ms => { const d = new Date(ms); return String(d.getHours()).padStar
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'rid-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
 
 function toast(msg, ms) {
-  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const t = document.createElement('div'); t.className = 'toast ui-toast'; t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), ms || 2200);
 }
 
@@ -455,7 +464,7 @@ function unsure(err) {
   toast(crash && err.crashes >= 3 ? 'גוגל נכשל בשמירה שלוש פעמים. הדף מתרענן כדי לבדוק אם זה נשמר בכל זאת.'
     : crash ? 'גוגל נכשל בשמירה ולא ברור אם זה נשמר. הדף מתרענן כדי לבדוק.'
     : err.message === 'BUSY' ? 'השרת עסוק ולא ברור אם זה נשמר. הדף מתרענן כדי לבדוק.'
-    : `לא התקבלה תשובה (${friendly(err)}). מרענן כדי לבדוק אם זה נשמר.`, 6000);
+    : `לא התקבלה תשובה (${friendly(err)}). הדף מתרענן כדי לבדוק אם זה נשמר.`, 6000);
   checkAfter = true;
   closeFix();
   load(report.event, view.day, { keep: true });
@@ -476,14 +485,14 @@ function friendly(err) {
   const r = (err && err.reply) || {};
   if (m === 'TIMEOUT') return 'השרת של גוגל לא ענה בזמן';
   if (m === 'NETWORK') return 'אין חיבור לרשת';
-  if (m === 'BAD_TOKEN') return 'הדף לא מעודכן. סגור ופתח אותו מחדש';
+  if (m === 'BAD_TOKEN') return 'הדף לא מעודכן. סוגרים ופותחים אותו מחדש';
   if (/^HTTP|BAD_REPLY/.test(m)) return 'השרת של גוגל החזיר תשובה לא תקינה';
-  if (m === 'BUSY') return 'השרת עסוק ברישום מכירות. נסה שוב בעוד רגע';
+  if (m === 'BUSY') return 'השרת עסוק ברישום מכירות. מנסים שוב בעוד רגע';
   if (r.code === 'REPLACED') return 'בינתיים נרשמה החזרה אחרת של המכירה ולכן ההחזרה הזאת לא נרשמה. בודקים מה רשום עכשיו.';
   if (m === 'CHANGED') return 'אמצעי התשלום או ההחזרות של המכירה השתנו בינתיים ולכן זה לא נשמר. בודקים מה רשום עכשיו.';
   if (r.code === 'SALE_RETURNED') return 'כל המכירה הוחזרה. כדי לשנות אמצעי תשלום מבטלים קודם את ההחזרה.';
   if (r.crash) return 'גוגל נכשל בשמירה';
-  if (m === 'RETURN_INCOMPLETE') return 'ההחזרה הזאת נשמרה חלקית. סגור את החלון, רענן את הדף ורשום אותה מחדש';
+  if (m === 'RETURN_INCOMPLETE') return 'ההחזרה הזאת נשמרה חלקית. סוגרים את החלון, לוחצים "רענון" ורושמים אותה מחדש';
   if (m === 'QTY_EXCEEDS') return `אי אפשר להחזיר יותר ממה שנמכר (נשאר להחזיר: ${r.left ?? 0})`;
   if (m === 'REFUND_MISMATCH') return `סכום ההחזר חייב להיות ${money(r.total)}`;
   if (m === 'TENDER_MISMATCH') return `הסכומים חייבים להסתכם ל-${money(r.total)}`;
@@ -491,7 +500,9 @@ function friendly(err) {
   if (m === 'SALE_NOT_FOUND') return 'המכירה לא נמצאה בגיליון';
   if (m === 'RETURN_NOT_FOUND') return 'ההחזרה לא נמצאה בגיליון';
   if (m === 'UNKNOWN_ACTION') return 'השרת עדיין לא מעודכן לתיקונים';
-  return m;
+  if (m === 'NEGATIVE') return 'סכום לא יכול להיות שלילי';
+  if (m === 'NO_LINES' || m === 'BAD_QTY') return 'בוחרים כמה חזר מכל פריט';
+  return 'השרת לא קיבל את הפעולה';
 }
 
 /* ==================================================================
@@ -503,7 +514,7 @@ let planned = {};                 // event name → {start, end} from the איר
 let staffNames = [];              // the עובדים tab, for "who is making the correction"
 let view = { day: '', staff: '', q: '' };
 let showAllSales = false, showAllItems = false;
-let toldCodeless = '';
+
 let lastAt = 0;                   // when the report on screen was fetched
 let loading = false, retryTimer = null, autoRetries = 0;
 let wantFixScroll = /[#&]fix=1/.test(location.hash);
@@ -546,11 +557,17 @@ function fillEvents(ev) {
   tab.forEach(e => { planned[e.name] = e; });
   const plannedOnly = tab.filter(e => !withSales.some(s => s.name === e.name));
   let html = withSales.map(e =>
-    `<option value="${esc(e.name)}">${esc(e.name)} · ${fmtDay(e.first)}${e.last && e.last !== e.first ? '–' + fmtDay(e.last) : ''} · ${num(e.sales)} מכירות</option>`).join('');
+    `<option value="${esc(e.name)}">${esc(e.name)} · ${evDays(e.first, e.last)} · ${e.sales === 1 ? 'מכירה אחת' : num(e.sales) + ' מכירות'}</option>`).join('');
   if (plannedOnly.length) html += '<optgroup label="מתוכננים, עדיין בלי מכירות">' +
     plannedOnly.map(e => `<option value="${esc(e.name)}">${esc(e.name)} · ${fmtDay(e.start)}</option>`).join('') + '</optgroup>';
-  sel.innerHTML = '<option value="">בחר אירוע…</option>' + html;
+  sel.innerHTML = '<option value="">לבחור אירוע…</option>' + html;
   if (report) sel.value = report.event;
+}
+
+/** the days of an event in the picker: the year only when it is not this year */
+function evDays(a, b) {
+  const d = (a || '').slice(0, 4) === todayStr().slice(0, 4) ? shortDay : fmtDay;
+  return d(a) + (b && b !== a ? ' עד ' + d(b) : '');
 }
 
 /** Put a report on screen. keep = a refresh of what is already shown: the day and the filters stay. */
@@ -590,8 +607,8 @@ async function load(eventName, day, opts) {
   const checking = checkAfter; checkAfter = false;
   const keep = !!(opts && opts.keep) && !!report;
   const onScreen = !!report && !$('rep').classList.contains('hide') && (!eventName || eventName === report.event);
-  if (!onScreen) { $('rep').classList.add('hide'); $('status').classList.remove('hide'); $('status').textContent = 'טוען סיכום…'; }
-  netMsg(onScreen ? 'מרענן…' : '');
+  if (!onScreen) { $('rep').classList.add('hide'); $('status').classList.remove('hide'); $('status').textContent = 'הסיכום נטען…'; }
+  netMsg(onScreen ? 'הסיכום מתרענן…' : '');
   $('reload').disabled = true;
   try {
     const r = await apiGetRetry('action=report&with_events=1' + (eventName ? '&event=' + encodeURIComponent(eventName) : ''), (i, n) => {
@@ -614,11 +631,12 @@ async function load(eventName, day, opts) {
     $('stamp').title = `התשובה הגיעה תוך ${(r._roundtrip / 1000).toFixed(1)} שנ׳, מתוכן ${((r.ms || 0) / 1000).toFixed(1)} שנ׳ עבודה בשרת`;
     netMsg(''); autoRetries = 0;
   } catch (err) {
-    if (checking) toast('לא הצלחתי לבדוק כרגע. לוחצים "רענן" ובודקים מה רשום.', 6000);
+    if (checking) toast('אי אפשר לבדוק כרגע. לוחצים "רענון" ובודקים מה רשום.', 6000);
+    if ($('ev').options.length === 1) $('ev').options[0].textContent = 'רשימת האירועים לא נטענה';
     const why = friendly(err);
     if (report && !$('rep').classList.contains('hide')) {
       const again = autoRetries < 4 && !document.hidden;
-      netMsg(`לא הצלחתי להתעדכן: ${why}. מוצג המצב מ-${hhmm(lastAt)}.${again ? ' מנסה שוב בעוד רגע.' : ''}`, 'bad', true);
+      netMsg(`הסיכום לא התעדכן: ${why}. מוצג המצב מ-${hhmm(lastAt)}.${again ? ' מנסה שוב בעוד רגע.' : ''}`, 'bad', true);
       if (again) { autoRetries++; retryTimer = setTimeout(() => load(report.event, view.day, { keep: true }), 40000); }
     } else {
       $('status').textContent = `הטעינה לא הצליחה: ${why}.`;
@@ -772,7 +790,7 @@ function render() {
     ['מזומן', money(a.tender.cash)], ['אשראי', money(a.tender.card)], ['אחר', money(a.tender.other)],
     ...(disc ? [['הנחות ממחירון', money(a.discount)],
                 ['הנחה ממוצעת', pct(a.discPct), `${num(a.discUnits)} מתוך ${num(a.listUnits)} יח׳ נמכרו בהנחה`]] : []),
-    ...(anyRet ? [['החזרות וביטולים', money(a.returnsTotal), `${num(a.returnsCount)} רשומות`]] : [])
+    ...(anyRet ? [['החזרות וביטולים', money(a.returnsTotal), a.returnsCount === 1 ? 'רשומה אחת' : `${num(a.returnsCount)} רשומות`]] : [])
   ].map(([k, v, sub]) => `<div class="tile"><span>${k}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ''}</div>`).join('');
 
   // ---- per day: always every day; the shown one is marked; a tap selects it ----
@@ -781,10 +799,11 @@ function render() {
     (disc ? `<td class="n">${pct(x.discPct)}</td><td class="n">${money(x.discount)}</td>` : '') +
     (anyRet ? `<td class="n${x.returnsTotal ? ' neg' : ''}">${x.returnsTotal ? money(x.returnsTotal) : ''}</td>` : '') +
     `<td class="n">${num(x.units)}</td><td class="n">${money(x.avg)}</td><td class="n">${money(x.tender.cash)}</td><td class="n">${money(x.tender.card)}</td><td class="n">${money(x.tender.other)}</td>`;
+  const under = x => `<small class="nar">${num(x.units)} יחידות · ממוצע ${money(x.avg)}<br>מזומן ${money(x.tender.cash)} · אשראי ${money(x.tender.card)} · אחר ${money(x.tender.other)}${disc && x.discount ? `<br>הנחות ${money(x.discount)} (${pct(x.discPct)})` : ''}${x.returnsTotal ? ` · החזרות ${money(x.returnsTotal)}` : ''}</small>`;
   const serverDay = d => { const s = (report.days || []).find(x => x.day === d); return s ? { sales: s.sales, units: s.units, revenue: s.revenue, avg: s.sales ? s.revenue / s.sales : 0, returnsTotal: s.returns || 0, tender: { cash: s.cash, card: s.card, other: s.other } } : { sales: 0, units: 0, revenue: 0, avg: 0, returnsTotal: 0, tender: { cash: 0, card: 0, other: 0 } }; };
   $('days').innerHTML = `<tr><th>יום</th><th class="n">מכירות</th><th class="n">הכנסות</th>${disc ? '<th class="n">הנחה ממוצעת</th><th class="n">הנחות</th>' : ''}${anyRet ? '<th class="n">החזרות</th>' : ''}<th class="n">יחידות</th><th class="n">ממוצע למכירה</th><th class="n">מזומן</th><th class="n">אשראי</th><th class="n">אחר</th></tr>` +
-    perDay.map(p => `<tr class="day${view.day === p.day ? ' on' : ''}" data-day="${p.day}"><td>${esc(dayName(p.day))} ${fmtDay(p.day)}${p.day === today ? ' <span class="flag">היום</span>' : ''}</td>${cells(p.a || serverDay(p.day))}</tr>`).join('') +
-    (multi ? `<tr class="total"><td>כל האירוע</td>${cells(whole)}</tr>` : '');
+    perDay.map(p => `<tr class="day${view.day === p.day ? ' on' : ''}" data-day="${p.day}"><td><span>${esc(dayName(p.day))} ${shortDay(p.day)}${p.day === today ? ' <span class="flag">היום</span>' : ''}</span>${under(p.a || serverDay(p.day))}</td>${cells(p.a || serverDay(p.day))}</tr>`).join('') +
+    (multi ? `<tr class="total"><td><span>כל האירוע</span>${under(whole)}</td>${cells(whole)}</tr>` : '');
   if (canFilter && multi) $('days').querySelectorAll('tr.day').forEach(tr => { tr.onclick = () => setDay(view.day === tr.dataset.day ? '' : tr.dataset.day); });
 
   renderHours(a);
@@ -792,7 +811,7 @@ function render() {
   // ---- staff ----
   $('staff').innerHTML = a.staffList.length
     ? `<tr><th>עובד</th><th class="n">מכירות</th><th class="n">יחידות</th><th class="n">הכנסות</th><th class="n">ממוצע</th><th class="n">%</th>${disc ? '<th class="n">הנחות</th><th class="n">הנחה ממוצעת</th>' : ''}</tr>` +
-      a.staffList.map(s => `<tr><td>${esc(s.name || '—')}</td><td class="n">${num(s.sales)}</td><td class="n">${num(s.units)}</td><td class="n">${money(s.revenue)}</td><td class="n">${money(s.sales ? s.revenue / s.sales : 0)}</td><td class="n">${a.revenue ? Math.round(s.revenue / a.revenue * 100) : 0}%</td>${disc ? `<td class="n muted">${money(s.discount)}</td><td class="n muted">${pct(s.discPct)}</td>` : ''}</tr>`).join('')
+      a.staffList.map(s => `<tr><td><span>${esc(s.name || '—')}</span><small class="nar">${num(s.units)} יחידות · ממוצע ${money(s.sales ? s.revenue / s.sales : 0)} · ${a.revenue ? Math.round(s.revenue / a.revenue * 100) : 0}% מההכנסות${disc && s.discount ? `<br>הנחות ${money(s.discount)} (${pct(s.discPct)})` : ''}</small></td><td class="n">${num(s.sales)}</td><td class="n">${num(s.units)}</td><td class="n">${money(s.revenue)}</td><td class="n">${money(s.sales ? s.revenue / s.sales : 0)}</td><td class="n">${a.revenue ? Math.round(s.revenue / a.revenue * 100) : 0}%</td>${disc ? `<td class="n muted">${money(s.discount)}</td><td class="n muted">${pct(s.discPct)}</td>` : ''}</tr>`).join('')
     : '<tr><td class="empty">אין מכירות</td></tr>';
 
   // ---- categories ----
@@ -940,7 +959,7 @@ function fillWho() {
   const remembered = localStorage.getItem('pos_fix_who') || '';
   const names = staffNames.slice();
   if (remembered && !names.includes(remembered)) names.push(remembered);
-  sel.innerHTML = '<option value="">בחר שם…</option>' + names.map(n => `<option value="${esc(n)}"${n === remembered ? ' selected' : ''}>${esc(n)}</option>`).join('');
+  sel.innerHTML = '<option value="">לבחור שם…</option>' + names.map(n => `<option value="${esc(n)}"${n === remembered ? ' selected' : ''}>${esc(n)}</option>`).join('');
   sel.onchange = () => { localStorage.setItem('pos_fix_who', sel.value); recalcTender(); recalcReturn(); };
 }
 
@@ -997,7 +1016,7 @@ function recalcTender() {
   else if (same) { el.className = 'remain bad'; el.textContent = 'זה אמצעי התשלום שכבר רשום'; }
   else { el.className = 'remain ok'; el.textContent = 'מאוזן'; }
   $('tSave').disabled = fxSaving || !(balanced && noteOk && !same && $('fxWho').value);
-  if (balanced && noteOk && !same && !$('fxWho').value) { el.className = 'remain bad'; el.textContent = 'בחר מי מבצע את התיקון'; }
+  if (balanced && noteOk && !same && !$('fxWho').value) { el.className = 'remain bad'; el.textContent = 'בוחרים מי מבצע את התיקון'; }
 }
 ['tCash', 'tCard', 'tOther', 'tNote'].forEach(id => $(id).addEventListener('input', recalcTender));
 $('fxTender').querySelectorAll('.fill').forEach(b => { b.onclick = () => {
@@ -1098,11 +1117,11 @@ function recalcReturn() {
   const dateOk = rWhen !== 'date' || !!$('rDate').value;
   const el = $('rRemain');
   let msg = '';
-  if (total <= 0) msg = 'בחר מה חזר';
+  if (total <= 0) msg = 'בוחרים מה חזר';
   else if (Math.abs(diff) >= 0.01) msg = diff > 0 ? `נשאר להחזיר ${money(diff)} מתוך ${money(total)}` : `יותר מדי: ${money(-diff)}`;
   else if (!noteOk) msg = 'חסר פירוט ל״אחר״';
-  else if (!dateOk) msg = 'בחר תאריך';
-  else if (!$('fxWho').value) msg = 'בחר מי מבצע את התיקון';
+  else if (!dateOk) msg = 'בוחרים תאריך';
+  else if (!$('fxWho').value) msg = 'בוחרים מי מבצע את התיקון';
   el.className = 'remain ' + (msg ? 'bad' : 'ok');
   el.textContent = msg || `${fxMode === 'cancel' ? 'ביטול' : 'החזרה'} של ${money(total)}`;
   $('rSave').disabled = fxSaving || !!msg;
@@ -1131,7 +1150,7 @@ $('rSave').onclick = async () => {
 };
 
 async function undoReturn(id, btn) {
-  if (!$('fxWho').value) return toast('בחר מי מבצע את התיקון');
+  if (!$('fxWho').value) return toast('בוחרים מי מבצע את התיקון');
   if (!confirm('לבטל את ההחזרה הזו? היא תישאר רשומה כמבוטלת והמכירה תחזור להיספר.')) return;
   btn.disabled = true;
   try {
@@ -1150,7 +1169,7 @@ $('who').value = localStorage.getItem('pos_fix_who') || '';
 $('who').oninput = () => localStorage.setItem('pos_fix_who', $('who').value.trim());
 
 const fixState = (it, f) => !f ? 'open' : (Number(f.qty) < Number(it.qty) ? 'partial' : 'done');
-const fixStamp = f => esc(f.by) + ' · ' + (f.at || '').slice(5, 16).replace('T', ' ');
+const fixStamp = f => esc(f.by) + ' · ' + shortDay(f.at || '') + ' ' + (f.at || '').slice(11, 16);
 
 function renderFix() {
   const r = report, fixes = r.fixes || {};
@@ -1165,9 +1184,9 @@ function renderFix() {
         : state === 'partial' ? `הוקלדו ${num(f.qty)} · נוספו ${num(it.qty - f.qty)} <span class="muted">(${fixStamp(f)})</span>` : '';
       const over = f && Number(f.qty) > Number(it.qty) ? ` <span class="flag">הוקלדו ${num(f.qty)}, אחרי החזרה נשארו ${num(it.qty)}</span>` : '';
       return `<tr class="${state === 'open' ? '' : state}" data-key="${esc(it.key)}">
-        <td><input type="checkbox" ${state === 'done' ? 'checked' : ''} aria-label="הוקלד בכספית"></td>
+        <td><label class="tk"><input type="checkbox" ${state === 'done' ? 'checked' : ''} aria-label="הוקלד בכספית"></label></td>
         <td>${esc(it.item_id) || '<span class="flag">ללא קוד</span>'}</td>
-        <td class="name">${esc(it.name)}${it.manual ? ' <span class="flag">· הוזן ידנית בדוכן</span>' : ''}</td>
+        <td class="name">${esc(it.name)}${it.manual ? ' <span class="flag">· הוזן ידנית בדוכן</span>' : ''}<small class="nar">${it.item_id ? 'קוד ' + esc(it.item_id) : '<span class="flag">ללא קוד</span>'}${it.barcode ? ' · ' + esc(it.barcode) : ''}${multiDay ? '<br>' + days.filter(d => it.days && it.days[d]).map(d => shortDay(d) + ': ' + num(it.days[d])).join(' · ') : ''}</small></td>
         <td class="muted">${esc(it.barcode)}</td>${dayCells}
         <td class="n"><b>${num(it.qty)}</b></td>
         <td class="st muted">${status}${over}</td>
@@ -1175,7 +1194,8 @@ function renderFix() {
     }).join('');
   $('fix').querySelectorAll('input[type=checkbox]').forEach(cb => { cb.onchange = () => tick(cb); });
   updateProgress();
-  if (r.codeless_units && toldCodeless !== r.event) { toldCodeless = r.event; toast(`שים לב: ${num(r.codeless_units)} יחידות נמכרו בלי קוד פריט`); }
+  $('codeless').classList.toggle('hide', !r.codeless_units);
+  $('codeless').textContent = !r.codeless_units ? '' : (r.codeless_units === 1 ? 'יחידה אחת נמכרה' : num(r.codeless_units) + ' יחידות נמכרו') + ' בלי קוד פריט. מוצאים אותן בכספית לפי הברקוד או השם.';
 }
 
 function updateProgress() {
@@ -1189,7 +1209,7 @@ async function tick(cb) {
   const tr = cb.closest('tr'), key = tr.dataset.key;
   const it = report.items.find(x => x.key === key);
   const who = $('who').value.trim();
-  if (cb.checked && !who) { cb.checked = false; $('who').focus(); return toast('כתוב מי מקליד'); }
+  if (cb.checked && !who) { cb.checked = false; $('who').focus(); return toast('כותבים קודם מי מקליד'); }
   cb.disabled = true;
   try {
     const res = await apiPostRetry({ action: 'fix_tick', event: report.event, item_key: key, item_id: it.item_id, barcode: it.barcode, name: it.name, qty: it.qty, done: cb.checked, by: who });
@@ -1238,5 +1258,6 @@ $('print').onclick = () => window.print();
 })();
 </script>
 <script src="./help.js"></script>
+<script src="./ui.js" defer></script>
 </body>
 </html>
