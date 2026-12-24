@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f1a20">
+<meta name="theme-color" content="#0f172a">
 <title>FREAK · מדריך הזמנה מספק וקבלת סחורה</title>
 <link rel="icon" href="./icon-192.png">
 <!--
@@ -13,35 +13,35 @@
   No web fonts, no CDN, nothing outside this folder.
 -->
 <style>
-  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#3d7a94; --teal-hi:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#8fa6b0; --mono:'Roboto Mono',Consolas,monospace }
+  :root{ --bg:#090d16; --surface:#151d30; --surface2:#1f2c48; --line:#23304c; --teal:#6366f1; --teal-hi:#a5b4fc; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8; --mono:inherit}
   *{box-sizing:border-box}
-  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.55}
-  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:18px; line-height:1.55}
+  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid var(--line); padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
   header h1{margin:0; font-size:20px; color:var(--teal-hi)}
   header p{margin:4px 0 0; color:var(--dim); font-size:15px}
   main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
-  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px 16px; margin-bottom:14px; font-size:16px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 16px; margin-bottom:14px; font-size:16px}
   nav a{color:var(--teal-hi); text-decoration:none; display:inline-flex; align-items:center; min-height:40px; margin:0 0 0 14px}
-  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px; scroll-margin-top:84px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; scroll-margin-top:84px}
   h2{font-size:19px; color:var(--teal-hi); margin:0 0 10px; display:flex; align-items:center; gap:10px}
   h2 .n{background:var(--teal); color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
   h3{font-size:17px; margin:12px 0 4px; color:var(--ink)}
   figure{margin:10px 0 14px; text-align:center}
-  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:14px; background:#000}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:10px; background:#000}
   figcaption{font-size:14px; color:var(--dim); margin-top:6px}
   ol,ul{padding-inline-start:22px; margin:8px 0}
   li{margin:6px 0}
   b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
-  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
-  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
-  a{color:var(--teal-hi)}
+  .tip{background:#1e1b4b; color:#c7d2fe; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  .warn{background:#231a0a; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  a{color:#38bdf8}
   @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
 </style>
 </head>
 <body>
 <header>
   <h1>מדריך לצוות · הזמנה מספק וקבלת סחורה</h1>
-  <p>הדף: <a href="./order.html">order.html</a> · דפים מהירים: <a href="./order-quickstart.html">הזמנה</a> · <a href="./receive-quickstart.html">קבלה</a></p>
+  <p><a href="./order.html">לדף ההזמנה</a> · דפים מהירים: <a href="./order-quickstart.html">הזמנה</a> · <a href="./receive-quickstart.html">קבלה</a></p>
   <p>בתמונות יש שלוש נקודות במקום סכום.</p>
 </header>
 <main>
@@ -56,12 +56,12 @@
   <ol>
     <li>נכנסים לאפליקציה FREAK צוות ולוחצים "הזמנה מספק". מי שקיבל קישור אישי פותח אותו.</li>
     <li><b class="mark">1</b>לוחצים על הספק. הספק האחרון שפתחתם עומד ראשון ומסומן "האחרון שפתחת".</li>
-    <li>אם הדף שואל "מי ממלא את ההזמנה?", לוחצים על השם שלכם. הטלפון זוכר אותו אצל כל ספק. "החלף" ליד השם פותח את הבחירה שוב.</li>
-    <li><b class="mark">2</b>"? איך עובדים עם דף ההזמנה" פותח את העזרה.</li>
+    <li>אם הדף שואל "מי ממלא את ההזמנה?", לוחצים על השם שלכם. המכשיר זוכר אותו אצל כל ספק. לחיצה על השם שבפס העליון פותחת את הבחירה שוב.</li>
+    <li><b class="mark">2</b>ה-? שבשורת הכותרת פותח את העזרה.</li>
   </ol>
   <figure><img src="./guide/o05-supmenu.jpg" alt="תפריט הספקים בראש הדף" width="390" height="844" loading="lazy"><figcaption>מעבר לספק אחר</figcaption></figure>
   <ul>
-    <li><b class="mark">1</b>"ספק ▾" למעלה מראה את הספק שפתוח עכשיו. <b class="mark">2</b>לחיצה עליו פותחת את רשימת הספקים. לחיצה על ספק עוברת אליו.</li>
+    <li><b class="mark">1</b>"ספק ▾" עומד ליד הכותרת, שמראה את הספק שפתוח עכשיו. <b class="mark">2</b>לחיצה עליו פותחת את רשימת הספקים. לחיצה על ספק עוברת אליו.</li>
     <li>כמות שעוד לא נשמרה נשלחת לפני המעבר. כשאין קליטה הדף שואל לפני שהוא עובר.</li>
   </ul>
   <div class="warn">כשכתוב "אין לך הרשאה לדפי ההזמנה", הדף סגור בפניכם. הדפים פתוחים רק למנהלים. כשכתוב "היכנס קודם ל-FREAK צוות", נכנסים לאפליקציה ופותחים שוב את הדף ממנה.</div>
@@ -200,7 +200,7 @@
   <figure><img src="./guide/o08-help.jpg" alt="חלון העזרה" width="390" height="844" loading="lazy"><figcaption>הכפתור ? למעלה</figcaption></figure>
   <ul>
     <li>הכפתור ? בפינה פותח את ההסבר של הלשונית שפתוחה.</li>
-    <li><b class="mark">1</b>קישורים לדפים המהירים ולמדריך הזה. <b class="mark">2</b>כפתור לכל חלק בדף. <b class="mark">3</b>"סגור" חוזר לדף.</li>
+    <li><b class="mark">1</b>קישורים לדפים המהירים ולמדריך הזה. <b class="mark">2</b>כפתור לכל חלק בדף. <b class="mark">3</b>"לסגור" חוזר לדף.</li>
   </ul>
 </section>
 
@@ -209,7 +209,7 @@
   <ul>
     <li>כשאין קליטה ממשיכים להקליד ולספור. הכול נשמר בטלפון ונשלח לבד כשהקליטה חוזרת.</li>
     <li>המספר הכתום למעלה הוא כמה כמויות עוד מחכות לשליחה. הנקודה למעלה ירוקה כשיש חיבור ואדומה כשאין.</li>
-    <li>"עודכן" למעלה אומר מתי הדף קיבל נתונים בפעם האחרונה. כשהשעה צהובה, הנתונים ישנים. ⟳ מרענן.</li>
+    <li>"עודכן" למעלה אומר מתי הדף קיבל נתונים בפעם האחרונה. כשהשעה צהובה, הנתונים ישנים. "רענון" קורא שוב עכשיו.</li>
     <li>"קטלוג מ-" הוא היום שממנו מחירי הספק.</li>
     <li>כשכתוב "המפתח לא מתאים", פותחים שוב את הדף מהאפליקציה או מהקישור שקיבלתם.</li>
   </ul>

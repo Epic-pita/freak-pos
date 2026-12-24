@@ -3,42 +3,42 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f1a20">
+<meta name="theme-color" content="#0f172a">
 <meta name="robots" content="noindex">
 <title>FREAK · מדריך משימות ספקים</title>
 <link rel="icon" href="./icon-192.png">
 <!-- Staff guide for the supplier tasks screen (tasks.html), SCR-26. The pictures are the real page at phone size with every request answered on the PC (invented items, sums and orders) and numbered red marks: guide/t*.jpg, made by supplier-tasks/test/tasks_guide_shots.py in catalog-v4. -->
 <style>
-  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#a9bcc5 }
+  :root{ --bg:#090d16; --surface:#151d30; --surface2:#1f2c48; --line:#23304c; --teal:#a5b4fc; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8}
   *{box-sizing:border-box}
-  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
-  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
+  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid var(--line); padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
   header h1{margin:0; font-size:20px; color:var(--teal)}
   header p{margin:4px 0 0; color:var(--dim); font-size:15px}
   main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
-  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:16px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:14px; font-size:16px}
   nav a{color:var(--teal); text-decoration:none; display:inline-block; margin:3px 0 3px 14px; min-height:32px}
-  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px}
   h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
-  h2 .n{background:#33687e; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h2 .n{background:#4f46e5; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
   h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
   figure{margin:10px 0 14px; text-align:center}
-  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:14px; background:#000}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:10px; background:#000}
   figure.wide img{width:100%}
   figcaption{font-size:14px; color:var(--dim); margin-top:6px}
   ol,ul{padding-inline-start:22px; margin:8px 0}
   li{margin:6px 0}
   b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
-  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
-  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
-  a{color:var(--teal)}
+  .tip{background:#1e1b4b; color:#c7d2fe; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  .warn{background:#231a0a; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  a{color:#38bdf8}
   @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
 </style>
 </head>
 <body>
 <header>
   <h1>מדריך למנהלים · משימות ספקים</h1>
-  <p>המסך: <a href="./tasks.html">tasks.html</a> · דף מהיר: <a href="./tasks-quickstart.html">tasks-quickstart.html</a></p>
+  <p><a href="./tasks.html">למשימות ספקים</a> · <a href="./tasks-quickstart.html">הדף המהיר</a></p>
   <p>בתמונות יש שלוש נקודות במקום סכום.</p>
 </header>
 <main>
@@ -52,12 +52,12 @@
   <ol>
     <li>פותחים את <a href="https://epic-pita.github.io/freak-app/">FREAK צוות</a> ונכנסים עם חשבון הגוגל. עושים את זה פעם אחת בכל טלפון.</li>
     <li>לוחצים שם "משימות הספקים".</li>
-    <li>כשהכניסה הצליחה כתוב מעל הרשימה "נכנסת דרך FREAK צוות".</li>
+    <li>כשהכניסה הצליחה רואים את הרשימה.</li>
   </ol>
   <figure><img src="./guide/t01-signin.jpg" alt="המסך בלי כניסה"><figcaption>בלי כניסה ל-FREAK צוות</figcaption></figure>
   <h3>כשזה לא עובד</h3>
   <ul>
-    <li><b class="mark">1</b>המסך מבקש להיכנס. לוחצים "ל-FREAK צוות", נכנסים וחוזרים. את התיבה "מפתח" משאירים ריקה.</li>
+    <li><b class="mark">1</b>המסך מבקש להיכנס. לוחצים "ל-FREAK צוות", נכנסים וחוזרים. "יש לי מפתח אישי" הוא רק למי שקיבל מפתח.</li>
     <li>כתוב "שאלות הספקים פתוחות למנהלים בלבד": החשבון שלכם לא מסומן כמנהל. פונים למי שמנהל את המערכות.</li>
     <li>כתוב "אין תשובה מ-FREAK צוות": מנסים שוב בעוד דקה.</li>
   </ul>
@@ -70,7 +70,7 @@
   <ul>
     <li><b class="mark">1</b>מספר המשימות לפי הסינון שבחרתם.</li>
     <li><b class="mark">2</b>"עודכן" היא השעה שבה המסך קרא את הרשימה. "הרשימה נבנתה" היא השעה שבה המחשב הכין אותה.</li>
-    <li><b class="mark">3</b>⟳ קורא את הרשימה שוב. המסך עושה את זה לבד כל 20 שניות.</li>
+    <li><b class="mark">3</b>"רענון" קורא את הרשימה שוב. המסך עושה את זה לבד כל 20 שניות.</li>
     <li><b class="mark">4</b>? פותח את העזרה בתוך המסך.</li>
     <li><b class="mark">5</b>סוגי המשימות. המספר ליד כל סוג אומר כמה כאלה יש.</li>
     <li><b class="mark">6</b>"סינון". <b class="mark">7</b>כרטיס של משימה אחת. ה-? שבו פותח את ההסבר של הסוג שלו.</li>
@@ -78,8 +78,8 @@
   <p>המסך מראה עשרה כרטיסים. הכפתור "עוד" בסוף הרשימה מביא את הבאים.</p>
   <h3>כשזה לא עובד</h3>
   <ul>
-    <li>כתוב "לא הצלחתי לקרוא את הרשימה": לוחצים ⟳ אחרי דקה.</li>
-    <li>"עודכן" בצבע צהוב: המסך לא קרא את הרשימה כבר עשר דקות. בודקים שיש קליטה ולוחצים ⟳.</li>
+    <li>כתוב "הרשימה לא נקראה": לוחצים "רענון" אחרי דקה.</li>
+    <li>"עודכן" בצבע צהוב: המסך לא קרא את הרשימה כבר עשר דקות. בודקים שיש קליטה ולוחצים "רענון".</li>
   </ul>
 </section>
 
@@ -92,11 +92,11 @@
     <li><b class="mark">1</b>בוחרים ספק אחד או "כל הספקים".</li>
     <li><b class="mark">2</b>"רק משימות על שורת הזמנה פתוחה" דולק בהתחלה. כשהוא דולק רואים מתוך "בלי ספק", "בלי מחיר" ו"אזל אצל הספק" רק פריטים שמחכים בהזמנה פתוחה. לוחצים עליו כדי לראות גם את השאר.</li>
     <li><b class="mark">3</b>מחפשים לפי שם, קוד או ספק.</li>
-    <li>"נקה סינון" מחזיר את הרשימה הרגילה.</li>
+    <li>"לנקות את הסינון" מחזיר את הרשימה הרגילה.</li>
   </ol>
   <h3>כשזה לא עובד</h3>
   <ul>
-    <li>כתוב "אין משימות לפי הסינון הזה": לוחצים "נקה סינון" או "להראות גם משימות בלי שורת הזמנה".</li>
+    <li>כתוב "אין משימות לפי הסינון הזה": לוחצים "לנקות את הסינון" או "להראות גם משימות בלי שורת הזמנה".</li>
   </ul>
 </section>
 
@@ -105,7 +105,7 @@
   <figure><img src="./guide/t04-undo.jpg" alt="הודעה עם הכפתור בטל"><figcaption>5 שניות לחזור בכם</figcaption></figure>
   <ul>
     <li><b class="mark">1</b>ברוב התשובות הכרטיס יורד מהרשימה ולמטה כתוב מה נרשם.</li>
-    <li><b class="mark">2</b>"בטל" בתוך 5 שניות מחזיר את הכרטיס. שום דבר לא נשלח.</li>
+    <li><b class="mark">2</b>"ביטול" בתוך 5 שניות מחזיר את הכרטיס. שום דבר לא נשלח.</li>
     <li>אחרי 5 שניות התשובה נשלחת ומופיעה ההודעה "נשמר".</li>
   </ul>
   <h3>כשזה לא עובד</h3>
@@ -123,12 +123,12 @@
     <li>לוחצים על שם הספק אם הוא מופיע <b class="mark">1</b>. זה הכול.</li>
     <li><b class="mark">2</b>אם הוא לא מופיע לוחצים "אחר…".</li>
     <li><b class="mark">3</b>בוחרים ספק מהרשימה. אפשר להוסיף הערה.</li>
-    <li><b class="mark">4</b>"שמור". כתוב למטה "ספק:" והשם שבחרתם.</li>
+    <li><b class="mark">4</b>"לשמור". כתוב למטה "ספק:" והשם שבחרתם.</li>
     <li><b class="mark">5</b>"לא יודע" מוריד את השאלה לחודש.</li>
   </ol>
   <h3>כשזה לא עובד</h3>
   <ul>
-    <li>"לבחור ספק": לחצתם "שמור" בלי לבחור.</li>
+    <li>"לבחור ספק": לחצתם "לשמור" בלי לבחור.</li>
     <li>כתוב "כבר כתוב" עם שם של ספק: מישהו כבר רשם אותו. אם הוא לא נכון פונים למי שמנהל את המערכות.</li>
   </ul>
 </section>
@@ -171,12 +171,12 @@
   <figure><img src="./guide/t10-arrived.jpg" alt="רשימת השורות של ההזמנה"><figcaption>"הגיע" פתוח</figcaption></figure>
   <ul>
     <li><b class="mark">1</b>מורידים את הסימון ממה שלא הגיע.</li>
-    <li><b class="mark">2</b>"סמן שהגיעו". השורות שהגיעו מקבלות "✓ הגיע" והשאר ממשיכות לחכות.</li>
+    <li><b class="mark">2</b>"לסמן שהגיעו". השורות שהגיעו מקבלות "✓ הגיע" והשאר ממשיכות לחכות.</li>
   </ul>
   <div class="warn">הסימון לא מכניס את הסחורה לכספית. את הקבלה מקלידים בכספית כמו תמיד.</div>
   <h3>כשזה לא עובד</h3>
   <ul>
-    <li>"לא סומנה אף שורה": הורדתם את הסימון מכולן. מסמנים לפחות אחת או לוחצים "סגור".</li>
+    <li>"לא סומנה אף שורה": הורדתם את הסימון מכולן. מסמנים לפחות אחת או לוחצים "לסגור".</li>
     <li>כתוב "עברה יותר משעה מהסימון": אי אפשר לבטל מכאן. פונים למי שמנהל את המערכות.</li>
   </ul>
 </section>
@@ -187,8 +187,8 @@
   <figure><img src="./guide/t12-request.jpg" alt="כרטיס של בקשת קטלוג"><figcaption>בקשת קטלוג</figcaption></figure>
   <ol>
     <li><b class="mark">1</b>קוראים למה צריך לבקש ולאיזו כתובת.</li>
-    <li><b class="mark">2</b>"פתח מייל" פותח את המייל עם הטקסט. שולחים מהמייל של החנות, כדי שהקובץ שיחזור ייקלט אצלנו לבד.</li>
-    <li><b class="mark">3</b>"פתח וואטסאפ" או "העתק את הטקסט" למי שעונה מהר יותר שם.</li>
+    <li><b class="mark">2</b>"לפתוח מייל" פותח את המייל עם הטקסט. שולחים מהמייל של החנות, כדי שהקובץ שיחזור ייקלט אצלנו לבד.</li>
+    <li><b class="mark">3</b>"לפתוח וואטסאפ" או "להעתיק את הטקסט" למי שעונה מהר יותר שם.</li>
     <li><b class="mark">4</b>אחרי ששלחתם חוזרים למסך ולוחצים "שלחתי". הבקשה תחזור בעוד שבועיים אם עדיין צריך.</li>
     <li><b class="mark">5</b>"לא עכשיו" מחזיר אותה בעוד 3 ימים.</li>
   </ol>
@@ -203,7 +203,7 @@
   <h2><span class="n">10</span>ההודעות שמעל הרשימה</h2>
   <figure><img src="./guide/t13-notices.jpg" alt="ההודעות מעל הרשימה"><figcaption>הודעות</figcaption></figure>
   <ul>
-    <li><b class="mark">1</b>"קפיצת מחיר אצל" ספק: מחירי הקנייה שלו עלו. "הרשימה" פותחת את הפריטים, עם המחיר הישן והחדש. בודקים את מחיר המדף לפני ההזמנה הבאה.</li>
+    <li><b class="mark">1</b>"קפיצת מחיר אצל" ספק: מחירי הקנייה שלו עלו. לחיצה על ההודעה פותחת את הפריטים, עם המחיר הישן והחדש. בודקים את מחיר המדף לפני ההזמנה הבאה.</li>
     <li><b class="mark">2</b>"הכניסה לאתר של" ספק פגה: המחירים והמלאי שלו לא מתעדכנים. צריך להתחבר לאתר שלו פעם אחת במחשב בחנות.</li>
     <li>"הקטלוג מתעדכן עכשיו": ממשיכים לענות. התשובות נשלחות לבד כשהעדכון נגמר.</li>
   </ul>
@@ -221,13 +221,13 @@
   <ul>
     <li><b class="mark">1</b>הקופסה האדומה אומרת איזו תשובה לא נשמרה ולמה.</li>
     <li><b class="mark">2</b>"לשלוח שוב" מנסה שוב. התשובה לא תירשם פעמיים.</li>
-    <li><b class="mark">3</b>"למחוק" מוותר על התשובה. כשאין טעם לשלוח שוב מופיע רק "סגור".</li>
+    <li><b class="mark">3</b>"למחוק" מוותר על התשובה. כשאין טעם לשלוח שוב מופיע רק "לסגור".</li>
   </ul>
 </section>
 
 <section id="s12">
   <h2><span class="n">12</span>במחשב</h2>
-  <figure class="wide"><img src="./guide/t17-computer.jpg" alt="המסך במחשב"><figcaption>במחשב: הסינון בצד והכרטיסים בשני טורים</figcaption></figure>
+  <figure class="wide"><img src="./guide/t17-computer.jpg" alt="המסך במחשב"><figcaption>במחשב: הסינון בצד, תמיד פתוח, והכרטיסים בשניים או בשלושה טורים</figcaption></figure>
   <p>הכול עובד אותו דבר. הסינון פתוח תמיד.</p>
 </section>
 
@@ -237,7 +237,7 @@
   <ul>
     <li>ה-? שלמעלה פותח את העזרה מההתחלה. ה-? שבכרטיס פותח אותה בחלק של אותו כרטיס.</li>
     <li><b class="mark">1</b>"הדף המהיר" ו"המדריך המלא עם תמונות".</li>
-    <li><b class="mark">2</b>"סגור" חוזר למסך.</li>
+    <li><b class="mark">2</b>"לסגור" חוזר למסך.</li>
   </ul>
 </section>
 

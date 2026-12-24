@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f1a20">
+<meta name="theme-color" content="#0f172a">
 <meta name="robots" content="noindex">
 <title>FREAK · מדריך מסך הניהול</title>
 <link rel="icon" href="./icon-192.png">
@@ -12,36 +12,36 @@
   (invented people, EMP codes, invented figures), with numbered red marks: guide/m*.jpg. No web fonts, nothing outside this folder.
 -->
 <style>
-  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#5aa3c2; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#a9bcc5 }
+  :root{ --bg:#090d16; --surface:#151d30; --surface2:#1f2c48; --line:#23304c; --teal:#a5b4fc; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8}
   *{box-sizing:border-box}
-  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
-  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
+  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid var(--line); padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
   header h1{margin:0; font-size:20px; color:var(--teal)}
   header p{margin:4px 0 0; color:var(--dim); font-size:15px}
   main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
-  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:16px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:14px; font-size:16px}
   nav a{color:var(--teal); text-decoration:none; display:inline-flex; margin:3px 0 3px 14px; min-height:44px; align-items:center}
-  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px}
   h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
-  h2 .n{background:#33687e; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h2 .n{background:#4f46e5; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
   h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
   figure{margin:10px 0 14px; text-align:center}
-  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:14px; background:#000}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:10px; background:#000}
   figure.wide img{width:100%}
   figcaption{font-size:14px; color:var(--dim); margin-top:6px}
   ol,ul{padding-inline-start:22px; margin:8px 0}
   li{margin:6px 0}
   b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
-  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
-  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
-  a{color:var(--teal)}
+  .tip{background:#1e1b4b; color:#c7d2fe; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  .warn{background:#231a0a; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  a{color:#38bdf8}
   @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
 </style>
 </head>
 <body>
 <header>
   <h1>מדריך למנהלים · מסך הניהול</h1>
-  <p>המסך: <a href="./manage.html">manage.html</a> · דף מהיר: <a href="./manage-quickstart.html">manage-quickstart.html</a></p>
+  <p><a href="./manage.html">למסך הניהול</a> · <a href="./manage-quickstart.html">הדף המהיר</a></p>
   <p>בתמונות מופיע קוד במקום שם של עובד ושלוש נקודות במקום סכום.</p>
 </header>
 <main>
@@ -54,7 +54,7 @@
   <p>המסך פתוח רק למנהלים ולבעלים. אין לו סיסמה משלו: הוא סומך על הכניסה ל-FREAK צוות.</p>
   <ol>
     <li>פותחים את <a href="https://epic-pita.github.io/freak-app/">FREAK צוות</a> ונכנסים עם חשבון הגוגל. עושים את זה פעם אחת בכל טלפון.</li>
-    <li>פותחים את מסך הניהול מהכפתור שלו ב-FREAK צוות, או מהכתובת <a href="./manage.html">manage.html</a>.</li>
+    <li>פותחים את מסך הניהול מהכפתור שלו ב-FREAK צוות, או <a href="./manage.html">מהקישור הזה</a>.</li>
     <li>נכנסים פעם אחת לסידור באותו טלפון. בלי זה המסך מראה רק מספרים: החודש, ההכנסה של אתמול, כמה עובדים ומה מתקרב. משימות, שמות ויומני החנות לא מופיעים.</li>
   </ol>
   <figure><img src="./guide/m12-signin.jpg" alt="המסך בלי כניסה: משפט וקישור ל-FREAK צוות"><figcaption>בלי כניסה ל-FREAK צוות</figcaption></figure>
@@ -71,13 +71,13 @@
   <figure><img src="./guide/m01-first.jpg" alt="המסך הראשון בטלפון"><figcaption>מה שרואים כשפותחים את המסך</figcaption></figure>
   <ul>
     <li><b class="mark">1</b>היום והשעה שבה המסך התעדכן. המסך מתעדכן לבד כל חמש דקות.</li>
-    <li><b class="mark">2</b>"לרענן" מביא הכול עכשיו.</li>
+    <li><b class="mark">2</b>"רענון" מביא הכול עכשיו.</li>
     <li><b class="mark">3</b>? פותח את העזרה בתוך המסך.</li>
     <li><b class="mark">4</b><b class="mark">5</b>החודש ו"פירוט". <b class="mark">6</b>השורות. <b class="mark">7</b>"לתת משימה". כל אחד מהם מוסבר בהמשך.</li>
   </ul>
   <h3>כשזה לא עובד</h3>
   <ul>
-    <li>השורה העליונה אדומה וכתוב בה "השרת לא ענה", "אין קליטה" או "הכניסה דרך FREAK צוות לא ענתה". אחרי זה כתוב "מוצג המצב מ-" ושעה. המסך מראה את המצב האחרון ששמר. לוחצים "לרענן" אחרי דקה.</li>
+    <li>השורה העליונה אדומה וכתוב בה "השרת לא ענה", "אין קליטה" או "הכניסה דרך FREAK צוות לא ענתה". אחרי זה כתוב "מוצג המצב מ-" ושעה. המסך מראה את המצב האחרון ששמר. לוחצים "רענון" אחרי דקה.</li>
     <li>כתוב "המסך לא הצליח להצטייר": מרעננים את הדף בדפדפן.</li>
   </ul>
   <h3>"יש מה לטפל"</h3>
@@ -109,7 +109,7 @@
   <ul>
     <li>"חלקי, בלי האתר" או מקור אחר: מקור אחד לא נקרא. הסכום בלעדיו ולכן אין השוואה ליעד. בדרך כלל זה מסתדר בריענון הבא.</li>
     <li>"הקופה הגיעה לגיליון רק עד" ושעה: הקופה לא שלחה את היום עד הסוף. נספרו רק ימים שלמים.</li>
-    <li>"לא התעדכן מאז" ושעה: רואים את המספר האחרון שנקרא. לוחצים "לרענן".</li>
+    <li>"לא התעדכן מאז" ושעה: רואים את המספר האחרון שנקרא. לוחצים "רענון".</li>
   </ul>
 </section>
 
@@ -142,8 +142,8 @@
   </ol>
   <h3>כשזה לא עובד</h3>
   <ul>
-    <li>"כדי לראות גם את יומני החנות צריך להיכנס לסידור": נכנסים לסידור פעם אחת בטלפון הזה.</li>
-    <li>"היומנים של החנות לא נקראו" או "חלק מהרשימות לא נקראו": לוחצים "לרענן" אחרי דקה.</li>
+    <li>"כדי לראות גם את יומני החנות צריך להיכנס לסידור": נכנסים לסידור פעם אחת במכשיר הזה.</li>
+    <li>"היומנים של החנות לא נקראו" או "חלק מהרשימות לא נקראו": לוחצים "רענון" אחרי דקה.</li>
     <li>אירועים של שבת לא מופיעים ביומנים.</li>
   </ul>
 </section>
@@ -195,10 +195,10 @@
   <ul>
     <li>"לא נפתחה בפעם האחרונה" עם סיבה: קוראים את הסיבה. אפשר להפסיק את המשימה ולתת אותה מחדש למישהו אחר.</li>
     <li>"עוד לא נפתחה. צריך להגיד למי שאחראי על המערכות": כותבים לו.</li>
-    <li>"עוד לא נשמר, יישלח שוב כשתהיה קליטה": הלחיצה שמורה בטלפון. לא צריך ללחוץ שוב.</li>
+    <li>"עוד לא נשמר, יישלח שוב כשתהיה קליטה": הלחיצה שמורה במכשיר. לא צריך ללחוץ שוב.</li>
     <li>"לא נשמר" עם סיבה: הסידור סירב. קוראים את הסיבה ולוחצים "הבנתי".</li>
     <li>"נסגרה בינתיים": מישהו אחר סגר את המשימה בזמן שהשורה הייתה פתוחה.</li>
-    <li>"המשימות לא נקראו": הסידור לא ענה. לוחצים "לרענן" אחרי דקה.</li>
+    <li>"המשימות לא נקראו": הסידור לא ענה. לוחצים "רענון" אחרי דקה.</li>
   </ul>
 </section>
 
@@ -207,13 +207,13 @@
   <p>משימה לעובד או למשמרת, בלי הודעה בוואטסאפ. היא מופיעה לעובד בסידור.</p>
   <figure><img src="./guide/m09-give.jpg" alt="החלון לתת משימה"><figcaption>החלון "לתת משימה"</figcaption></figure>
   <ol>
-    <li>לוחצים "לתת משימה" בתחתית המסך. הכפתור מופיע רק בטלפון שנכנס לסידור.</li>
+    <li>לוחצים "לתת משימה": בטלפון בתחתית המסך, במחשב למעלה. הכפתור מופיע רק בטלפון שנכנס לסידור.</li>
     <li><b class="mark">1</b>כותבים מה לעשות, עד 120 תווים.</li>
     <li><b class="mark">2</b>בוחרים למי: המשמרת הבאה, מי שפותח או עובד מסוים.</li>
     <li><b class="mark">3</b>"כמה פעמים": פעם אחת, כל יום, כל שבוע או כל חודש. במשימה שחוזרת בוחרים גם באיזה יום והכפתור הוא "לשמור". אפשר לתת אותה גם למי שפותח, למי שסוגר או למי שעובד בחנות באותו יום.</li>
     <li><b class="mark">4</b>במשימה של פעם אחת בוחרים עד מתי: היום, מחר, תאריך אחר או בלי תאריך.</li>
     <li>"צריך תמונה?": בלי תמונה, תמונה אחת או כמה תמונות. בכמה תמונות כותבים מה יש בכל אחת, למשל צד קדמי וצד אחורי. במשימה שחוזרת אין תמונות.</li>
-    <li><b class="mark">5</b>"לשלוח". המשימה נרשמת על שמכם, לפי הכניסה לסידור בטלפון הזה.</li>
+    <li><b class="mark">5</b>"לשלוח". המשימה נרשמת על שמכם, לפי הכניסה לסידור במכשיר הזה.</li>
   </ol>
   <figure><img src="./guide/m10-waits.jpg" alt="משימה שמחכה לקליטה"><figcaption>משימה שנשלחה בלי קליטה</figcaption></figure>
   <ul>
@@ -240,8 +240,8 @@
   </ul>
   <h3>כשזה לא עובד</h3>
   <ul>
-    <li>"כדי לראות שמות צריך להיכנס לסידור": נכנסים לסידור פעם אחת בטלפון הזה. בינתיים רואים רק מספרים.</li>
-    <li>"השעון לא נקרא": לוחצים "לרענן" ואז שוב "מי נכנס בשעון".</li>
+    <li>"כדי לראות שמות צריך להיכנס לסידור": נכנסים לסידור פעם אחת במכשיר הזה. בינתיים רואים רק מספרים.</li>
+    <li>"השעון לא נקרא": לוחצים "רענון" ואז שוב "מי נכנס בשעון".</li>
   </ul>
 </section>
 
@@ -255,7 +255,7 @@
   <h3>כשזה לא עובד</h3>
   <ul>
     <li>"רשימת החזרות של הבוקר עוד לא הגיעה": הרשימה נבנית בבוקר. בודקים שוב אחר כך.</li>
-    <li>"נכון ל" עם שעה ו"בלבד" אחריה: הרשימות לא התעדכנו שלוש שעות. לוחצים "לרענן".</li>
+    <li>"נכון ל" עם שעה ו"בלבד" אחריה: הרשימות לא התעדכנו שלוש שעות. לוחצים "רענון".</li>
   </ul>
 </section>
 
@@ -263,7 +263,7 @@
   <h2><span class="n">11</span>לבעלים ולמסכים האחרים</h2>
   <ul>
     <li>השורה "לבעלים" מופיעה רק לבעלים. היא מראה כמה משלוחים בדרך וכמה מהם באיחור. היא מראה גם כמה קבוצות פעילות ובכמה מהן סומנה נוכחות בשבוע האחרון.</li>
-    <li>בתחתית המסך יש קישורים: "הסידור והאישורים", "מספרים", "הזמנות לספקים", "משימות ספקים", "לוח הבקרה המלא" ו"דוח הספירה". המספר האפור ליד קישור אומר כמה דברים מחכים שם.</li>
+    <li>יש קישורים למסכים האחרים, בטלפון בתחתית המסך ובמחשב למעלה: "הסידור והאישורים", "מספרים", "הזמנה מספק", "משימות ספקים", "לוח הבקרה המלא" ו"דוח הספירה". המספר האפור ליד קישור אומר כמה דברים מחכים שם.</li>
     <li>"מספרים" מראה שעות עבודה לפי מטרה. יש לו <a href="./numbers-guide.html">מדריך משלו</a>.</li>
   </ul>
 </section>
@@ -272,16 +272,16 @@
   <h2><span class="n">12</span>בלי קליטה</h2>
   <figure><img src="./guide/m13-nosignal.jpg" alt="המסך בלי קליטה"><figcaption>בלי קליטה רואים את המצב האחרון</figcaption></figure>
   <ul>
-    <li><b class="mark">1</b>כתוב "אין קליטה. מוצג המצב מ-" ושעה. כשיש קליטה והשרת לא עונה כתוב "השרת לא ענה" במקום "אין קליטה". המספרים הם מהפעם האחרונה שהמסך נפתח בטלפון הזה.</li>
-    <li>לחיצות על "בוצע" ומשימות חדשות נשמרות בטלפון ונשלחות כשהקליטה חוזרת.</li>
+    <li><b class="mark">1</b>כתוב "אין קליטה. מוצג המצב מ-" ושעה. כשיש קליטה והשרת לא עונה כתוב "השרת לא ענה" במקום "אין קליטה". המספרים הם מהפעם האחרונה שהמסך נפתח במכשיר הזה.</li>
+    <li>לחיצות על "בוצע" ומשימות חדשות נשמרות במכשיר ונשלחות כשהקליטה חוזרת.</li>
     <li>מי שנכנס עם חשבון אחר באותו טלפון לא רואה את מה ששמרתם.</li>
   </ul>
 </section>
 
 <section id="s13">
   <h2><span class="n">13</span>במחשב</h2>
-  <figure class="wide"><img src="./guide/m15-computer.jpg" alt="המסך במחשב"><figcaption>במחשב: החודש מימין, השורות משמאל</figcaption></figure>
-  <p>אותו מסך בשני טורים. הכול עובד אותו דבר.</p>
+  <figure class="wide"><img src="./guide/m15-computer.jpg" alt="המסך במחשב"><figcaption>במחשב: כל שורה היא כרטיס</figcaption></figure>
+  <p>במחשב השורות הן כרטיסים זה ליד זה. לוחצים על כרטיס והתוכן שלו נפתח מתחת לכולם. כרטיס אחד פתוח בכל פעם. "לתת משימה" והקישורים למסכים האחרים נמצאים למעלה.</p>
 </section>
 
 <section id="s14">
