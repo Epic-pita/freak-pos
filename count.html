@@ -178,6 +178,21 @@
   .task .confirm .acts{margin-top:8px}
   .task .counted{display:inline-block; background:#064e3b; color:#a7f3d0; border-radius:20px; padding:3px 10px; font-size:12px; margin-top:6px}
   #taskMore{text-align:center; margin:8px 0 30px}
+  /* v3.8.0 (STK-13): the year-end count. body.year = this phone counts into it */
+  #yearBar{display:none; background:#1e1b4b; border:1px solid #6366f1; border-radius:14px; padding:12px; margin-bottom:12px}
+  #yearBar b{font-size:16px} #yearBar .sub{font-size:14px; color:#c7d2fe; margin-top:4px; line-height:1.5}
+  #yearBar .row{margin-top:10px} #yearBar button{padding:12px 8px; font-size:15px; background:var(--surface2)} #yearBar button.on{background:var(--primary)}
+  body.year #topbar{background:#312e81; border-bottom-color:#6366f1}
+  body.year #screen-item .noyear, body.year #eqBtn, body.year #gapBox, body.year #countedInfo{display:none !important}
+  .yearonly{display:none} body.year .yearonly{display:block}
+  .piece{display:flex; align-items:center; gap:8px; border-top:1px solid var(--line); padding:8px 0; font-size:15px}
+  .piece:first-child{border-top:none} .piece .q{font-family:var(--mono); font-size:20px; font-weight:700; color:var(--green-hi); min-width:44px}
+  .piece .t{flex:1; line-height:1.35} .piece .t small{color:var(--dim); font-size:13px} .piece button{background:var(--surface2); padding:10px 12px; font-size:14px; flex:none}
+  .yclash{background:#78350f; color:#fde68a; border-radius:10px; padding:10px 12px; margin-top:8px; font-size:15px; line-height:1.5}
+  .yclash button{background:#451a03; border:1px solid #d97706; color:#fde68a; padding:11px 12px; margin:8px 0 0 8px}
+  .yrow{display:flex; gap:8px; align-items:center; border-bottom:1px solid var(--line); padding:11px 0} .yrow .t{flex:1; cursor:pointer; min-width:0} .yrow .nm{font-size:16px; line-height:1.3}
+  .yrow .sub{font-size:13px; color:var(--dim); margin-top:2px} .yrow button{background:var(--surface2); font-size:14px; padding:10px; flex:none}
+  #yearAskBox{max-width:460px; margin:12vh auto 0} #yearAskBox p{font-size:18px; line-height:1.5} #yearAskBox button{display:block; width:100%; padding:15px 12px; margin-top:10px; background:var(--surface2); line-height:1.4} #yearAskBox button.main{background:var(--primary)}
   #toast button{background:#fff; color:#000; font-size:14px; font-weight:700; padding:6px 12px; margin-inline-start:12px; border-radius:8px}
 </style>
 </head>
@@ -201,6 +216,7 @@
 
 <!-- ============ SCAN ============ -->
 <div id="screen-scan" class="screen active">
+  <div id="yearBar"></div>
   <div id="reader"></div>
   <div id="camCtl">
     <button id="cam-switch" class="iconbtn">🔄 החלף מצלמה</button>
@@ -233,16 +249,17 @@
     <div id="itemBadges"></div>
     <div id="teamTask" class="banner"></div>
     <div id="countedInfo"></div>
-    <div class="sysgrid">
+    <div class="sysgrid noyear">
       <div class="sysbox"><div class="t">בכספית (אמש)</div><div class="n" id="caspitQty">—</div><div class="s" id="caspitAt"></div></div>
       <div class="sysbox" id="compBox"><div class="t">המערכת מחשבת</div><div class="n" id="compQty">—</div><div class="s">לפני מכירות היום</div></div>
     </div>
 
-    <label>ספירה לפי מיקום</label>
+    <div id="yearPieces" class="yearonly"></div>
+    <label id="locLabel">ספירה לפי מיקום</label>
     <div id="locRows"></div>
     <button class="btn-secondary" style="width:100%; margin-top:8px" onclick="locTouched=true;addLocRow('',null,true)">+ מיקום נוסף</button>
     <div id="totalBox">
-      <span style="font-size:14px;color:var(--dim)">סה"כ בפועל</span>
+      <span id="totalLabel" style="font-size:14px;color:var(--dim)">סה"כ בפועל</span>
       <button id="eqBtn" onclick="setEq()">= כספית</button>
       <span id="countedTotal">—</span>
     </div>
@@ -253,9 +270,15 @@
       <select id="selGap"></select>
     </div>
 
-    <label style="margin-top:16px">תמונה</label>
+    <div class="yearonly">
+      <label for="yCond">מצב (רק אם לא תקין)</label>
+      <select id="yCond"></select>
+      <label for="yNote">הערה (לא חובה)</label>
+      <input id="yNote" maxlength="200">
+    </div>
+    <label class="noyear" style="margin-top:16px">תמונה</label>
     <!-- v3.6.0 (STK-10): the front and the back are two photos; a back never replaces the photo of the product -->
-    <div id="photoSides">
+    <div id="photoSides" class="noyear">
       <div id="frontSide">
         <div id="photoState"></div>
         <img id="photoThumb" alt="">
@@ -274,7 +297,7 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card noyear">
     <h2 class="sect">תיקונים לקופה</h2>
     <div class="flagline">
       <input type="checkbox" id="fRename"><span>לשנות שם בקופה</span>
@@ -288,7 +311,7 @@
     </div>
   </div>
 
-  <div class="card">
+  <div class="card noyear">
     <details>
       <summary>עוד פרטים (סוג, מותג, ספקים…)</summary>
       <label>סוג מוצר</label>
@@ -328,6 +351,21 @@
   <div id="taskList"></div>
   <div id="taskMore"></div>
 </div>
+
+<!-- ============ YEAR-END LIST (v3.8.0) ============ -->
+<div id="screen-year" class="screen">
+  <button class="backbtn" onclick="returnScreen='screen-scan';backToScan()">→ חזרה לסריקה</button>
+  <div class="card" style="padding:12px">
+    <div class="chips" id="yearTabs" style="margin-top:0"></div>
+    <select id="yearDept" onchange="yearShown=60;renderYearList()" style="margin-top:10px" aria-label="מחלקה"></select>
+    <input id="yearSearch" placeholder="חיפוש: שם / ברקוד / קוד" oninput="yearShown=60;renderYearList()" style="margin-top:8px">
+  </div>
+  <div id="yearList" class="card"></div>
+  <p style="text-align:center"><a href="./count-year.html" style="color:var(--teal); display:inline-block; padding:12px">הרשימה הסופית להדפסה ולחתימה</a></p>
+</div>
+
+<!-- ============ YEAR-END QUESTION ============ -->
+<div id="yearAsk" class="overlay" style="z-index:160"><div id="yearAskBox"></div></div>
 
 <!-- ============ PENDING ============ -->
 <div id="screen-pending" class="screen">
@@ -392,6 +430,7 @@
     <li><b>נספר כבר היום</b> על ידי מישהו אחר? רואים את זה בירוק. מצאתם עוד במקום אחר? מוסיפים שורת מיקום ושומרים.</li>
     <li><b>אין רשת?</b> ממשיכים לספור. הכל נשמר בטלפון ונשלח כשיש רשת (המספר הכתום למעלה = ממתין לשליחה).</li>
     <li>המספר למעלה (למשל 120 / 888) = כמה פריטים נספרו היום מתוך הפריטים שיש להם כמות בכספית. הפס מתחת הופך מאדום לירוק.</li>
+    <li><b>ספירת סוף שנה</b>: כשמנהל פותח אותה מופיע למעלה פס סגול. כל אחד סופר את המקומות שלו והמערכת מחברת: 5 בתצוגה ועוד 12 במחסן הם 17. "מה עוד לא נספר" מראה מה נשאר. טעות? פותחים את המוצר ולוחצים "לתקן" ליד השורה. מה שנספר שם לא משנה את המלאי ולא את האתר. <a href="./count-year.html" style="color:var(--teal)">מצב הספירה והרשימה להדפסה</a>.</li>
     <li><b>דוח הספירה</b> — <a href="./count-report.html" style="color:var(--teal)">התקדמות, פערים, מה נשאר לתקן בכספית, רפאים</a>.</li>
     <li><b>מדריך</b> — <a href="./count-guide.html" style="color:var(--teal)">המדריך המלא עם צילומי מסך</a> · <a href="./count-quickstart.html" style="color:var(--teal)">דף מהיר</a>.</li>
     <li><b>משימה מ"לצוות"</b> — אם לפריט יש שורה ברשימת הצוות, ההוראה מופיעה במסך הפריט (כתום). עושים מה שכתוב וסופרים כרגיל.</li>
@@ -433,9 +472,10 @@
 <div id="toast"></div>
 
 <script src="./app-pass.js"></script>
+<script src="./count-year.js"></script>
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.7.0';
+const BUILD = 'v3.8.0';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -450,7 +490,8 @@ const getPass = () => appPass ? appPass.get() : Promise.resolve('');
 const TZ = 'Asia/Jerusalem';
 const LS = { user:'fc2_user', userApp:'fc2_user_app', catalog:'fc2_catalog', catTime:'fc2_catTime', catAt:'fc2_catAt', latest:'fc2_latest',
              lookups:'fc2_lookups', failed:'fc2_failed', hist:'fc2_hist', cam:'fc2_cam', zoom:'fc2_zoom', tasks:'fc2_tasks',
-             taskRows:'fc2_taskRows', taskMeta:'fc2_taskMeta', taskAns:'fc2_taskAns' };
+             taskRows:'fc2_taskRows', taskMeta:'fc2_taskMeta', taskAns:'fc2_taskAns',
+             year:'fc2_year', yearRows:'fc2_yearRows', yearMine:'fc2_yearMine', yearOn:'fc2_yearOn' };
 const DEFAULT_LOC = 'תצוגה';
 const CATALOG_MAX_AGE_MIN = 10;   // on open, a catalog older than this is fetched again
 const NEW_CARD_DAYS = 7;
@@ -588,6 +629,7 @@ function failedNote(job){
   if(job.action==='uploadPhoto') return job.side==='back' ? 'צד אחורי — לצלם שוב' : 'תמונה — לצלם שוב';
   if(job.action==='addPending') return ['פריט חדש: '+(job.name||''), job.qty!=null && job.qty!=='' ? 'כמות '+job.qty : '', job.location||'',
     job.priceOnSticker ? 'מחיר '+job.priceOnSticker : '', job.notes||'', 'לצלם שוב'].filter(Boolean).join(' · ');
+  if(job.action==='yearSave') return (job.pieces||[]).map(x=>(x.name||x.code)+', '+x.loc+': '+(x.qty==null?'מחיקה':x.qty)).join(' · ');
   if(job.action==='addLookup') return job.value||'';
   return '';
 }
@@ -633,6 +675,7 @@ async function sync(){
           if(js.changed){ delete taskAnswers[key]; saveTaskAnswers(); toast('המשימה של '+(job.code||'')+' השתנתה בינתיים — לבדוק שוב ברשימה', 'warn', 4500); }   // nothing was written
           setTimeout(()=>loadTasks(false), 800);   // the backend dropped its cache — the list now shows the row answered
         }
+        if(job.action==='yearSave') setTimeout(()=>yearPull(), 300);
         await qDel(job.uuid); heldCounts.delete(job.uuid);
       }
       else if(js && js.error==='BAD_TOKEN'){
@@ -656,6 +699,7 @@ async function sync(){
         }
         if(listed){
           if(job.action==='answerTask'){ delete taskAnswers[job.kind+'|'+job.code]; saveTaskAnswers(); renderTasks(); }   // the row is open again on this phone, with the failure shown
+          if(job.action==='yearSave') yearForget(job.uuid);   // it never reached the sheet: it leaves the sums of this phone too, and stands in the failed list with what was typed
           if(job.action==='saveItem') showTasksOfFailedCount(job.uuid);   // v3.5.2: the count never reached the sheet — its task cards are back on the list
           await qDel(job.uuid); heldCounts.delete(job.uuid); renderFailed();
         } else if(!cancelledJobs.has(job.uuid)) await qAdd(job);
@@ -741,6 +785,7 @@ async function loadCatalog(showToast){
       if(!OFF_LIVE) try{ localStorage.setItem(LS.catalog, JSON.stringify(js.rows)); localStorage.setItem(LS.catTime, String(Date.now())); localStorage.setItem(LS.catAt, js.catalogAt||''); }catch(e){}
       buildCatalog(js.rows);
       mergeLatest(js.latest||{});
+      if(js.year!==undefined) yearSetInfo(js.year);
       if(js.lookups){ lookups = js.lookups; if(!OFF_LIVE) try{ localStorage.setItem(LS.lookups, JSON.stringify(lookups)); }catch(e){} fillLookupUIs(); nameFromApp(); }
       if(js.tasks && !taskRows.length){ teamTasks = js.tasks; if(!OFF_LIVE) try{ localStorage.setItem(LS.tasks, JSON.stringify(teamTasks)); }catch(e){} }   // v3.0: the task list is the source once loaded
       if(showToast) toast('קטלוג עודכן — '+items.size+' פריטים');
@@ -753,6 +798,7 @@ async function loadCatalog(showToast){
 }
 function refreshCatalog(){ toast('מרענן קטלוג…','warn',3000); fetchCatalog(true); }
 function updateProgress(){
+  if(yearOn()){ yearProgress(); return; }
   const today = todayStr();
   let target=0, done=0;
   // the target is what a person can count: items the inventory sheet tracks (not גנרי) whose card shows a quantity.
@@ -1143,6 +1189,7 @@ function show(id){
   window.scrollTo(0,0);
 }
 function backToScan(){
+  if(returnScreen==='screen-year'){ returnScreen='screen-scan'; show('screen-year'); renderYearList(); return; }
   if(returnScreen==='screen-tasks'){ returnScreen='screen-scan'; show('screen-tasks'); renderTasks(); return; }   // v3.0: back to the task list
   show('screen-scan'); ensureScanning();
 }
@@ -1193,7 +1240,7 @@ async function openItem(it, scannedCode){
   currentItem = it; scannedBc = scannedCode||''; currentPhotoB64=null; currentBackB64=null; noPhotoReason=''; supSelected=new Set();
   $('photoSides').classList.toggle('backFirst', asksBack(it.code));   // only as the item opens: the two buttons never change places under a finger
   fieldVals = { ptype:'', brand:'', subbrand:'', correctDept:'' };
-  $('itemBack').textContent = returnScreen==='screen-tasks' ? '→ חזרה למשימות' : '→ חזרה לסריקה';
+  $('itemBack').textContent = returnScreen==='screen-year' ? '→ חזרה לרשימה' : returnScreen==='screen-tasks' ? '→ חזרה למשימות' : '→ חזרה לסריקה';
   $('itemName').textContent = it.name || '(ללא שם)';
   $('itemBc').textContent = (scannedCode && it.barcodes.includes(scannedCode)) ? scannedCode : (it.barcodes[0] || '—');
   $('itemCode').textContent = it.code;
@@ -1227,11 +1274,14 @@ async function openItem(it, scannedCode){
     const known = (lookups['מיקומים']||[]);
     rows = [{ l: (it.location && known.includes(it.location)) ? it.location : DEFAULT_LOC, q:'' }];
   }
+  if(yearOn()) rows = [{ l: rows[0].l || DEFAULT_LOC, q:'' }];   // v3.8.0: here a row is one more shelf, never the total of the day
+  renderYearItem();
   setLocRows(rows);
   show('screen-item');
   const firstQty = $('locRows').querySelector('input');
   if(firstQty){ firstQty.focus(); firstQty.select(); }     // after show(): a hidden field cannot take focus; a prefilled count is selected so typing replaces it
 
+  if(yearOn()){ yearPull(); return; }
   /* live check — somebody else may have counted it minutes ago */
   try{
     const js = await apiRead({action:'item', code: it.code}, 4500);
@@ -1393,6 +1443,7 @@ $('pPhotoFile').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; 
 
 /* ================= SAVE ================= */
 async function saveItem(){
+  if(yearOn()) return saveYear();
   const act = activeLocs();
   // v3.5.7: a quantity typed in a row with no place was dropped in silence, and the save said "נשמר"
   if(locRowsData.some(x=>!x._del && !x.l && String(x.q==null?'':x.q).trim()!=='')){ toast('יש כמות בלי מיקום. בוחרים מיקום לכל שורה','err'); return; }
@@ -1730,13 +1781,184 @@ $('pLoc').addEventListener('change', function(){
 async function savePending(){
   if(!$('pName').value.trim()){ toast('חסר שם מהאריזה','err'); return; }
   if(!pendingPhotoB64){ toast('לפריט שלא קיים בכספית חובה תמונה','err'); return; }
+  if(yearOn() && (!/^\d{1,4}$/.test($('pQty').value.trim()) || !$('pLoc').value)){ toast('בספירת סוף שנה צריך כמות ומיקום','err'); return; }
   await enqueue({action:'addPending',
     barcode: $('pBc').value.trim(), name: $('pName').value.trim(),
     qty: $('pQty').value, priceOnSticker: $('pPrice').value,
     location: $('pLoc').value, notes: $('pNotes').value.trim(),
     imageBase64: pendingPhotoB64, mime:'image/jpeg'});
+  if(yearOn()){   // v3.8.0: a product the till does not know is on the shelf all the same: it is in the year-end count too
+    const q = $('pQty').value.trim(), bc = $('pBc').value.trim();
+    if(q!=='') await yearSend([{ code:'חדש:'+(bc || uuid().slice(0,8)), barcode:bc, name:$('pName').value.trim(), loc:$('pLoc').value, qty:Number(q), cond:'', note:$('pNotes').value.trim(), rep:[] }]);
+  }
   toast('נשמר לרשימת טיפול ✓');
   backToScan();
+}
+
+/* ================= YEAR-END COUNT (v3.8.0, STK-13) =================
+   Several people count different shelves of the same product, so a save here is a PIECE (this many, in this place, by this person) and the total is the sum
+   (count-year.js). It goes to a tab of its own: the stock and the site do not move while the count is on. The mode is offered only while a manager has a
+   year-end count open (count-year.html), and each phone says once which of the two counts it is doing. */
+let yearInfo = null, yearRows = [], yearMine = [], yearBusy = false, yearTab = 'left', yearShown = 60, yearSum = {}, yearPoll = 0;
+const yearOn = () => !!(yearInfo && yearInfo.open && localStorage.getItem(LS.yearOn)===yearInfo.id);
+const yearChose = () => !!(yearInfo && (localStorage.getItem(LS.yearOn)||'').replace(/^-/,'')===yearInfo.id);
+const yearName = () => /^\d/.test(yearInfo.id) ? 'ספירת סוף שנה '+yearInfo.id : 'ספירת ניסיון';
+const yearKeep = (k, v) => { if(!OFF_LIVE) try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+function yearFold(){ yearSum = yearInfo ? FreakYear.fold(yearRows.concat(yearMine), yearInfo.id) : {}; }
+function yearBoot(){
+  try{ if(!OFF_LIVE){ yearInfo = JSON.parse(localStorage.getItem(LS.year)); yearRows = JSON.parse(localStorage.getItem(LS.yearRows))||[]; yearMine = JSON.parse(localStorage.getItem(LS.yearMine))||[]; } }catch(e){}
+  yearFold(); yearPaint(); yearPull();
+  setInterval(()=>{ if(!document.hidden && navigator.onLine && (yearOn() || Date.now()-yearPoll>300000)) yearPull(); }, 20000);
+}
+function yearSetInfo(v){
+  const was = JSON.stringify(yearInfo); yearInfo = v || null;
+  if(was===JSON.stringify(yearInfo)) return;
+  yearKeep(LS.year, yearInfo); yearFold(); yearPaint();
+}
+/** the rows this phone does not have yet */
+async function yearPull(){
+  if(yearBusy) return; yearBusy = true; yearPoll = Date.now();
+  try{
+    const js = await apiRead({action:'year', from: yearRows.length, last: yearRows.length ? yearRows[yearRows.length-1][0] : ''}, 30000);
+    if(js && js.ok && js.year!==undefined){
+      yearSetInfo(js.year);
+      if(js.rows.length || js.from!==yearRows.length){
+        yearRows = (js.from ? yearRows.slice(0, js.from) : []).concat(js.rows); yearKeep(LS.yearRows, yearRows);
+        const got = new Set(yearRows.map(r=>r[0])), n = yearMine.length;
+        yearMine = yearMine.filter(x=>!got.has(x.id)); if(n!==yearMine.length) yearKeep(LS.yearMine, yearMine);
+        yearFold(); yearPaint();
+      } else if(!yearChose()) yearPaint();
+    }
+  }catch(e){} finally{ yearBusy = false; }
+}
+/** a save the backend refused for good is no longer in the sums; it stands in the failed list */
+function yearForget(u){ yearMine = yearMine.filter(x=>x.id.split('.')[0]!==u); yearKeep(LS.yearMine, yearMine); yearFold(); yearPaint(); }
+function yearPick(on){
+  localStorage.setItem(LS.yearOn, (on ? '' : '-')+yearInfo.id); $('yearAsk').style.display='none';
+  yearPaint(); if(on) yearPull(); if(onScanScreen()) ensureScanning();
+}
+function yearPaint(){
+  const open = !!(yearInfo && yearInfo.open);
+  if(open && !yearChose() && new URLSearchParams(location.search).get('year')==='1') localStorage.setItem(LS.yearOn, yearInfo.id);   // the link that is sent for this count
+  const on = yearOn(), bar = $('yearBar');
+  document.body.classList.toggle('year', on);
+  $('locLabel').textContent = on ? 'כמה יש כאן? כל מקום בשורה שלו' : 'ספירה לפי מיקום';
+  $('totalLabel').textContent = on ? 'הקלדת עכשיו' : 'סה"כ בפועל';
+  bar.style.display = open ? 'block' : 'none';
+  if(open){
+    const st = yearStats();
+    bar.innerHTML = '<b>'+esc(yearName())+'</b><div class="sub">'+(on ? 'נספרו '+st.done+' מתוך '+st.all+' מוצרים'+(st.clash ? ' · '+st.clash+' לבדוק' : '') : 'הטלפון הזה בספירה הרגילה.')+'</div>'+
+      (on ? '<div class="row"><button class="on" onclick="openYearList()">מה עוד לא נספר</button><button onclick="yearPick(false)">לספירה הרגילה</button></div>'
+          : '<div class="row"><button class="on" onclick="yearPick(true)">להצטרף לספירת סוף השנה</button></div>');
+    if(!yearChose() && $('nameGate').style.display!=='flex' && onScanScreen()) yearAsk('פתוחה עכשיו '+yearName()+'. מה סופרים בטלפון הזה?', [[yearName(), ()=>yearPick(true), 1], ['ספירה רגילה', ()=>yearPick(false)]], true);
+  }
+  if(!open && $('screen-year').classList.contains('active')) show('screen-scan');
+  if($('screen-year').classList.contains('active')) renderYearList();
+  if(currentItem && $('screen-item').classList.contains('active')) renderYearItem();
+  updateProgress();
+}
+/** the products that should be here, and how many of them were counted */
+function yearStats(){
+  let all=0, done=0, clash=0;
+  for(const it of items.values()) if(FreakYear.expected(it)){ all++; if(yearSum[it.code]) done++; }
+  for(const c in yearSum) if(yearSum[c].clash.length) clash++;
+  return { all, done, clash, any: Object.keys(yearSum).length };
+}
+function yearProgress(){
+  const st = yearStats(), p = st.all ? st.done/st.all : 0;
+  $('progress').textContent = st.done+' / '+st.all; $('bar').style.width = (p*100).toFixed(1)+'%'; $('bar').style.background = 'hsl('+Math.round(p*120)+',70%,45%)';
+}
+function yearAsk(text, acts, noCancel){
+  const box = $('yearAskBox'); box.innerHTML = ''; pauseScan();
+  const p = document.createElement('p'); p.textContent = text; box.appendChild(p);
+  acts.concat(noCancel ? [] : [['ביטול', ()=>{}]]).forEach(a=>{ const b=document.createElement('button'); b.textContent=a[0]; if(a[2]) b.className='main'; b.onclick=()=>{ $('yearAsk').style.display='none'; a[1](); }; box.appendChild(b); });
+  $('yearAsk').style.display='block';
+}
+const yearAt = (code, loc) => ((yearSum[code]||{}).pieces||[]).filter(p=>p.loc===loc);
+const yearWho = p => (p.by||'?')+' ב-'+(dayOf(p.at)===todayStr() ? '' : ddmm(p.at)+' ')+hhmm(p.at);
+/** pieces go out as one save. What this phone knows of the same place goes with each, so that nobody's shelf is taken twice in silence */
+async function yearSend(list){
+  const id = uuid(), at = new Date().toISOString();
+  const pieces = list.map(x=>({...x, seen: yearAt(x.code, x.loc).map(p=>p.id)}));
+  await enqueue({action:'yearSave', year: yearInfo.id, scanTime: at, build: BUILD, pieces}, id);
+  pieces.forEach((x,i)=>yearMine.push({ id:id+'.'+i, at, year:yearInfo.id, by:user, code:x.code, bc:x.barcode, name:x.name, loc:x.loc, qty:x.qty, cond:x.cond, note:x.note, rep:x.rep, seen:x.seen }));
+  yearKeep(LS.yearMine, yearMine); yearFold(); yearPaint();
+}
+function yearPiece(it, loc, qty, rep, extra){ return { code:it.code, barcode:it.barcodes[0]||'', name:it.name, loc, qty, cond:'', note:'', rep: rep||[], ...(extra||{}) }; }
+async function saveYear(){
+  const it = currentItem, act = activeLocs();
+  if(locRowsData.some(x=>!x._del && !x.l && String(x.q==null?'':x.q).trim()!=='')){ toast('יש כמות בלי מיקום. בוחרים מיקום לכל שורה','err'); return; }
+  if(!act.length){ toast('חסרה כמות. מזינים בשורת המיקום','err'); return; }
+  if(!act.every(x=>/^\d{1,4}$/.test(String(x.q).trim())) || countedSum()>MAX_COUNT){ toast('כמות: מספר שלם עד '+MAX_COUNT,'err'); return; }
+  const by = new Map(); act.forEach(x=>by.set(x.l, (by.get(x.l)||0)+Number(x.q)));   // two rows of one place are one shelf
+  const list = [...by], out = [], extra = { cond:$('yCond').value, note:$('yNote').value.trim() };
+  const step = async i=>{
+    if(i===list.length){
+      await yearSend(out); const f = yearSum[it.code]; histPush(it, f ? f.total : 0);
+      toast('נשמר ✓  סה"כ עד עכשיו: '+(f ? f.total : 0), '', 3000);
+      if(currentItem===it && $('screen-item').classList.contains('active')) backToScan();
+      return;
+    }
+    const [loc, q] = list[i], was = yearAt(it.code, loc);
+    if(!was.length){ out.push(yearPiece(it, loc, q, [], {...extra, barcode: scannedBc && it.barcodes.includes(scannedBc) ? scannedBc : it.barcodes[0]||''})); return step(i+1); }
+    const sum = was.reduce((a,p)=>a+p.qty,0);
+    yearAsk('ב"'+loc+'" כבר נספרו '+sum+' ('+was.map(yearWho).join(', ')+'). עכשיו הקלדת '+q+'.', [
+      ['אלה יחידות אחרות. להוסיף: ביחד '+(sum+q), ()=>{ out.push(yearPiece(it, loc, q, [], extra)); step(i+1); }],
+      ['ספרתי שוב את אותו מקום. הנכון הוא '+q, ()=>{ out.push(yearPiece(it, loc, q, was.map(p=>p.id), extra)); step(i+1); }] ]);
+  };
+  step(0);
+}
+function renderYearItem(){
+  const box = $('yearPieces'); box.innerHTML = '';
+  if(!yearOn() || !currentItem) return;
+  const it = currentItem, f = yearSum[it.code];
+  if(!$('yCond').options.length || $('yCond').dataset.code!==it.code){ $('yCond').innerHTML = '<option value="">תקין</option>'+sorted('מצב פריט').filter(x=>x!=='תקין').map(x=>'<option>'+esc(x)+'</option>').join(''); $('yCond').dataset.code = it.code; $('yNote').value=''; }
+  $('saveBtn').textContent = 'שמור ✓';
+  if(!f) return;
+  const card = document.createElement('div'); card.className='sysbox'; card.style.marginTop='12px';
+  const h = document.createElement('div'); h.className='t'; h.textContent = 'נספר עד עכשיו: '+f.total; h.style.cssText='font-size:16px;color:var(--ink);font-weight:700;margin-bottom:4px'; card.appendChild(h);
+  f.pieces.forEach(p=>{
+    const d = document.createElement('div'); d.className='piece';
+    d.innerHTML = '<span class="q">'+p.qty+'</span><span class="t">'+esc(p.loc)+(p.cond ? ' · '+esc(p.cond) : '')+'<br><small>'+esc(yearWho(p))+(p.note ? ' · '+esc(p.note) : '')+'</small></span>';
+    const e = document.createElement('button'); e.textContent='לתקן'; e.onclick=()=>yearFix(it, p); d.appendChild(e); card.appendChild(d);
+  });
+  box.appendChild(card);
+  f.clash.forEach(loc=>{
+    const ps = yearAt(it.code, loc), sum = ps.reduce((a,p)=>a+p.qty,0), d = document.createElement('div'); d.className='yclash';
+    d.appendChild(document.createTextNode('"'+loc+'" נספר פעמיים בלי לדעת זה על זה: '+ps.map(p=>p.qty+' ('+yearWho(p)+')').join(' וגם ')+'. מה נכון?')); d.appendChild(document.createElement('br'));
+    const add = (t, q) => { const b=document.createElement('button'); b.textContent=t; b.onclick=()=>yearSend([yearPiece(it, loc, q, ps.map(p=>p.id), { cond: ps.every(p=>p.cond===ps[0].cond) ? ps[0].cond : '' })]); d.appendChild(b); };
+    [...new Set(ps.map(p=>p.qty))].forEach(q=>add('אותו מדף, יש '+q, q));
+    add('מדפים שונים, ביחד '+sum, sum); box.appendChild(d);
+  });
+}
+function yearFix(it, p){
+  yearAsk(it.name+', '+p.loc+': רשום '+p.qty+' ('+yearWho(p)+')', [
+    ['לשנות את המספר', ()=>{ const v = prompt('כמה יש? (היה '+p.qty+')', p.qty); if(v===null) return; if(!/^\d{1,4}$/.test(v.trim()) || Number(v)>MAX_COUNT){ toast('מספר שלם עד '+MAX_COUNT,'err'); return; } if(Number(v)!==p.qty) yearSend([yearPiece(it, p.loc, Number(v), [p.id], { cond:p.cond, note:p.note })]); }, 1],
+    ['למחוק את השורה הזאת', ()=>yearSend([yearPiece(it, p.loc, null, [p.id])])] ]);
+}
+function openYearList(tab){ if(tab) yearTab = tab; pauseScan(); show('screen-year'); yearShown = 60; renderYearList(); yearPull(); }
+function renderYearList(){
+  const st = yearStats(), box = $('yearList'), q = $('yearSearch').value.trim().toLowerCase(), depts = new Map(), rows = [];
+  const tabs = [['left','לא נספרו', st.all-st.done], ['clash','לבדוק', st.clash], ['done','נספרו', st.any]];
+  $('yearTabs').innerHTML = ''; tabs.forEach(t=>{ const c=document.createElement('button'); c.className='chip'+(t[0]===yearTab?' onc':''); c.textContent=t[1]+' '+t[2]; c.onclick=()=>{ yearTab=t[0]; yearShown=60; renderYearList(); }; $('yearTabs').appendChild(c); });
+  const take = (it, f) => { const d = it.dept||'בלי מחלקה'; depts.set(d, (depts.get(d)||0)+1); rows.push([it, f, d]); };
+  if(yearTab==='left'){ for(const it of items.values()) if(FreakYear.expected(it) && !yearSum[it.code]) take(it, null); }
+  else for(const c in yearSum){ const f = yearSum[c]; if(yearTab==='clash' && !f.clash.length) continue; take(items.get(c) || { code:c, name:f.name, dept:'לא קיים בכספית', barcodes:f.bc?[f.bc]:[], unknown:true }, f); }
+  const sel = $('yearDept'), keep = sel.value;
+  sel.innerHTML = '<option value="">כל המחלקות</option>'+[...depts].sort((a,b)=>a[0].localeCompare(b[0],'he')).map(d=>'<option value="'+esc(d[0])+'">'+esc(d[0])+' ('+d[1]+')</option>').join('');
+  sel.value = depts.has(keep) ? keep : '';
+  const hit = rows.filter(r=>(!sel.value || r[2]===sel.value) && (!q || (r[0].name||'').toLowerCase().includes(q) || r[0].code.toLowerCase()===q || r[0].barcodes.some(b=>b.startsWith(q)))).sort((a,b)=>(a[0].name||'').localeCompare(b[0].name||'','he'));
+  box.innerHTML = '';
+  if(!hit.length){ box.textContent = yearTab==='left' && !q && !sel.value ? 'הכול נספר.' : yearTab==='clash' ? 'אין מה לבדוק.' : 'אין כאן מוצרים.'; return; }
+  hit.slice(0, yearShown).forEach(([it, f])=>{
+    const d = document.createElement('div'); d.className='yrow'; const t = document.createElement('div'); t.className='t';
+    t.innerHTML = '<div class="nm">'+esc(it.name||it.code)+'</div><div class="sub">'+esc([it.barcodes[0]||'בלי ברקוד', it.location||'', f ? 'נספרו '+f.total+': '+f.pieces.map(p=>p.loc+' '+p.qty).join(', ') : 'בכספית '+(it.caspitQty==null?'—':it.caspitQty)].filter(Boolean).join(' · '))+'</div>';
+    t.onclick = ()=>{ returnScreen='screen-year'; openItem(it.unknown ? { price:'', caspitQty:null, computed:null, status:'', location:'', supplier:'', photo:'', createdAt:'', ...it } : it); };
+    d.appendChild(t);
+    if(!f){ const b=document.createElement('button'); b.textContent='אין בחנות'; b.onclick=()=>yearAsk(it.name+': חיפשנו ואין אף יחידה?', [['כן, אין אף יחידה', ()=>yearSend([yearPiece(it, (lookups['מיקומים']||[]).includes(it.location) ? it.location : DEFAULT_LOC, 0)]), 1]]); d.appendChild(b); }
+    box.appendChild(d);
+  });
+  if(hit.length>yearShown){ const m=document.createElement('button'); m.className='btn-secondary'; m.style.cssText='width:100%;margin-top:10px'; m.textContent='להציג עוד ('+(hit.length-yearShown)+')'; m.onclick=()=>{ yearShown+=200; renderYearList(); }; box.appendChild(m); }
 }
 
 /* ================= SEARCH + HISTORY ================= */
@@ -1808,7 +2030,7 @@ function setName(name){
   if(!known.some(n=>n.toLowerCase()===v.toLowerCase())) addLookupValue('צוות', v);   // a new name joins the list for everyone
   user=v; localStorage.setItem(LS.user, v);
   const tag = window.FreakPass ? FreakPass.tag() : ''; if(tag) localStorage.setItem(LS.userApp, tag);   // chosen under this sign-in: not asked again
-  $('nameGate').style.display='none'; $('userTag').textContent=v;
+  $('nameGate').style.display='none'; $('userTag').textContent=v; yearPaint();
   startCamSafe();
 }
 /** v3.7.0: the person who is signed in to the staff app counts in their own name. Taken once per sign-in, so a name that was changed by hand
@@ -1878,6 +2100,7 @@ async function boot(){
 
   fetchT(API+'?action=ping', {}, 20000).then(r=>r.json()).then(js=>{ if(js.ok) $('dot').classList.add('on'); }).catch(()=>{});
 
+  yearBoot();
   if(user) startCamSafe();
   updateQueueBadge(); renderFailed();
 }

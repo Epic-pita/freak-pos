@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f172a">
+<title>FREAK: ספירת סוף שנה</title>
+<style>
+  :root{color-scheme:dark; --bg:#090d16; --surface:#151d30; --surface2:#23304c; --line:#23304c; --edge:#475569; --primary:#4f46e5; --teal:#a5b4fc; --ink:#f8fafc; --dim:#94a3b8}
+  *{box-sizing:border-box} body{margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,'Segoe UI',Roboto,Heebo,Arial,sans-serif}
+  main{max-width:1100px; margin:0 auto; padding:16px} h1{font-size:24px; margin:0 0 4px} h2{font-size:18px; color:var(--teal); margin:0 0 8px} a{color:var(--teal)}
+  .dim{color:var(--dim)} .card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; margin-top:14px}
+  button,.btn{font:inherit; color:var(--ink); background:var(--surface2); border:none; border-radius:10px; padding:12px 16px; cursor:pointer; text-decoration:none; display:inline-block; margin:8px 0 0 8px} .main{background:var(--primary)}
+  .nums{display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-top:12px} .nums div{background:#0d1322; border-radius:12px; padding:12px} .nums b{display:block; font-size:26px; color:#6ee7b7} .nums .bad b{color:#fcd34d}
+  .hide{display:none !important} .warn{background:#78350f; color:#fde68a; border-radius:10px; padding:10px 12px; margin-top:12px}
+  #doc{background:#fff; color:#000; border-radius:14px; padding:24px; margin-top:14px; overflow-x:auto; color-scheme:light} #doc h1{font-size:22px} #doc p{margin:4px 0}
+  table{border-collapse:collapse; width:100%; margin-top:14px; font-size:14px} th,td{border:1px solid #999; padding:5px 7px; text-align:start; vertical-align:top} th{background:#eee} td.n{font-weight:700; text-align:center} td.c{direction:ltr; text-align:right; white-space:nowrap} tr.dept td{background:#f4f4f4; font-weight:700}
+  .signs{display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:34px; break-inside:avoid} .signs div{border-top:1px solid #000; padding-top:6px; font-size:14px; margin-top:34px}
+  @media(max-width:560px){ #doc{padding:12px} .signs{grid-template-columns:1fr; gap:0} th,td{padding:4px; font-size:13px} .opt{display:none} }
+  @media print{ @page{size:A4; margin:12mm} body{background:#fff} main{max-width:none; padding:0} .screen{display:none !important} #doc{border-radius:0; padding:0; margin:0; overflow:visible} thead{display:table-header-group} tr{break-inside:avoid} .opt{display:table-cell !important} }
+</style>
+</head>
+<body>
+<main>
+  <div class="screen">
+    <h1 id="title">ספירת סוף שנה</h1>
+    <div id="state" class="dim">טוען…</div>
+    <div id="nums" class="nums"></div>
+    <div id="notes"></div>
+    <div id="acts"><a class="btn main" id="goCount" href="./count.html?year=1">לספור</a><button id="print">להדפיס או לשמור PDF</button><button id="csv">להוריד לאקסל</button><button id="again">לרענן</button></div>
+    <div id="boss" class="card hide"><h2>למנהלים</h2><div id="bossText" class="dim"></div><div id="bossActs"></div><div id="bossMsg" role="status"></div></div>
+  </div>
+  <section id="doc" class="hide"></section>
+</main>
+<script src="./app-pass.js"></script>
+<script src="./count-year.js"></script>
+<script src="./count-year-page.js"></script>
+</body>
+</html>

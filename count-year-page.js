@@ -1,0 +1,82 @@
+/* FREAK: the year-end count's own page (STK-13): where it stands, opening and closing by a manager, and the list for the accountant.
+ * It reads the same rows as the phones and sums them with the same file (count-year.js). Everything that comes from the sheet is written as text. This file is public: no name, no number. */
+(function () {
+  'use strict';
+  var G = 'https://script.google.com/macros/s/', test = new URLSearchParams(location.search).get('api') === 'test';
+  var API = G + (test ? 'AKfycbwem7TUlt0TW2QJHqJ8c4G7ZMkDm9zaYe97mqsI3bzTeyOq0eonV3J2W6bD9_udZft2' : 'AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1') + '/exec', TOKEN = 'freak-count-T9tfjr2xKzlZ6ylhQM96Fg';
+  var pass = window.FreakPass ? FreakPass.make('freak-count', test) : null, $ = function (id) { return document.getElementById(id); }, year = null, items = new Map(), sum = {}, lines = [], busy = false;
+  function el(tag, text, cls) { var n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
+  function ask(q, body) {
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 75000);
+    var o = body ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: c.signal } : { signal: c.signal };
+    return fetch(body ? API : API + '?' + new URLSearchParams(Object.assign({ token: TOKEN }, q)), o).then(function (r) { return r.json(); }).finally(function () { clearTimeout(t); });
+  }
+  function when(iso, time) { var d = new Date(iso), o = { timeZone: 'Asia/Jerusalem', day: '2-digit', month: '2-digit', year: 'numeric' }; if (time) { o.hour = '2-digit'; o.minute = '2-digit'; } return isNaN(d) ? '' : d.toLocaleString('he-IL', o); }
+  function name() { return !year ? 'ספירת סוף שנה' : /^\d/.test(year.id) ? 'ספירת סוף שנה ' + year.id : 'ספירת ניסיון'; }
+
+  /** quiet = only what was counted since; the products are read once, and again by the button */
+  function load(quiet) {
+    if (busy) return; busy = true; if (quiet !== true) $('state').textContent = 'טוען…';
+    Promise.all([quiet === true && items.size ? null : ask({ action: 'catalog' }), ask({ action: 'year' })]).then(function (a) {
+      if ((a[0] && !a[0].ok) || !a[1].ok) throw new Error('no');
+      if (a[0]) items = new Map();
+      if (a[0]) a[0].rows.forEach(function (r) { var c = String(r[0]), it = items.get(c); if (!it) items.set(c, it = { code: c, name: r[2] || '', dept: r[3] || '', caspitQty: r[5], computed: r[7], barcodes: [] }); if (r[1]) it.barcodes.push(String(r[1])); });
+      year = a[1].year; sum = year ? FreakYear.fold(a[1].rows, year.id) : {}; draw();
+    }).catch(function () { if (quiet !== true) $('state').textContent = 'הנתונים לא נטענו. לבדוק חיבור וללחוץ "לרענן".'; }).finally(function () { busy = false; });
+  }
+  function box(n, text, bad) { var d = el('div', null, bad ? 'bad' : ''); d.appendChild(el('b', String(n))); d.appendChild(document.createTextNode(text)); return d; }
+  function draw() {
+    var exp = 0, left = [], clash = [], units = 0, who = {}, first = '', last = '', codes = Object.keys(sum);
+    items.forEach(function (it) { if (FreakYear.expected(it)) { exp++; if (!sum[it.code]) left.push(it); } });
+    codes.forEach(function (c) { var f = sum[c]; units += f.total; if (f.clash.length) clash.push(f); f.pieces.forEach(function (p) { who[p.by || '?'] = (who[p.by || '?'] || 0) + 1; if (!first || p.at < first) first = p.at; if (p.at > last) last = p.at; }); });
+    lines = FreakYear.document(sum, items);
+    $('title').textContent = name(); document.title = 'FREAK: ' + name();
+    $('state').textContent = !year ? 'עוד לא נפתחה ספירה. מנהל פותח אותה כאן למטה.' : year.open ? 'הספירה פתוחה מ-' + when(year.at, true) + '.' : 'הספירה נסגרה ב-' + when(year.closed, true) + '.';
+    var n = $('nums'); n.textContent = ''; $('notes').textContent = '';
+    if (year) {
+      n.appendChild(box(exp - left.length + ' / ' + exp, 'מוצרים שאמורים להיות בחנות ונספרו')); n.appendChild(box(left.length, 'עוד לא נספרו', left.length)); n.appendChild(box(clash.length, 'לבדוק: נספרו פעמיים?', clash.length)); n.appendChild(box(units, 'יחידות'));
+      if (codes.length) $('notes').appendChild(el('p', 'מי ספר: ' + Object.keys(who).map(function (w) { return w + ' ' + who[w]; }).join(', '), 'dim'));
+      if (left.length || clash.length) $('notes').appendChild(el('div', 'הרשימה עוד לא סופית' + (left.length ? '. ' + left.length + ' מוצרים לא נספרו' : '') + (clash.length ? '. ' + clash.length + ' מוצרים מחכים להחלטה' : '') + '. פותחים "לספור" ואז "מה עוד לא נספר".', 'warn'));
+    }
+    ['goCount', 'print', 'csv'].forEach(function (id) { $(id).classList.toggle('hide', id === 'goCount' ? !(year && year.open) : !lines.length); });
+    boss(); doc(left.length, clash.length, Object.keys(who), first, last);
+  }
+  function doc(left, clash, who, first, last) {
+    var d = $('doc'); d.textContent = ''; d.classList.toggle('hide', !lines.length); if (!lines.length) return;
+    var draft = !!(left || clash || year.open), from = when(first), to = when(last);
+    d.appendChild(el('h1', (/^\d/.test(year.id) ? 'רשימת מצאי לסוף שנת ' + year.id : 'רשימת ניסיון, לא למסירה') + (draft && /^\d/.test(year.id) ? ' (טיוטה)' : '')));
+    d.appendChild(el('p', 'FREAK TLV, תל אביב. הספירה נעשתה בחנות ' + (from === to ? 'ב-' + from : 'מ-' + from + ' עד ' + to) + ', בין ' + when(first, true).split(' ').pop() + ' ל-' + when(last, true).split(' ').pop() + '.'));
+    d.appendChild(el('p', 'ספרו: ' + who.join(', ') + '.'));
+    d.appendChild(el('p', lines.length + ' שורות, ' + lines.reduce(function (a, x) { return a + x.qty; }, 0) + ' יחידות. הכמויות ביחידות בודדות, כפי שנספרו בפועל.' + (left ? ' ' + left + ' מוצרים שרשומים במלאי לא נספרו.' : '')));
+    var t = el('table'), h = el('thead'), r = el('tr'), b = el('tbody'), dept = null;
+    [['מס\''], ['מוצר'], ['ברקוד'], ['קוד', 1], ['כמות'], ['מצב'], ['מקום', 1]].forEach(function (x) { r.appendChild(el('th', x[0], x[1] ? 'opt' : '')); }); h.appendChild(r); t.appendChild(h);
+    lines.forEach(function (x, i) {
+      if (x.dept !== dept) { dept = x.dept; var g = el('tr', null, 'dept'), c = el('td', dept || 'בלי מחלקה'); c.colSpan = 7; g.appendChild(c); b.appendChild(g); }
+      var q = el('tr'); q.appendChild(el('td', String(i + 1))); q.appendChild(el('td', x.name)); q.appendChild(el('td', x.bc, 'c')); q.appendChild(el('td', x.code, 'c opt')); q.appendChild(el('td', String(x.qty), 'n')); q.appendChild(el('td', x.cond)); q.appendChild(el('td', x.locs.join(', '), 'opt')); b.appendChild(q);
+    });
+    t.appendChild(b); d.appendChild(t);
+    var s = el('div', null, 'signs'); ['סופר ראשון: שם וחתימה', 'סופר שני: שם וחתימה', 'אחראי הספירה: שם, חתימה ותאריך'].forEach(function (x) { s.appendChild(el('div', x)); }); d.appendChild(s);
+  }
+  function csv() {
+    var q = function (v) { v = String(v == null ? '' : v); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }, y = lines.map(function (x, i) { return [i + 1, x.dept, x.name, x.bc ? '="' + x.bc.replace(/[^0-9A-Za-z-]/g, '') + '"' : '', x.code, x.qty, x.cond, x.locs.join(' '), x.who.join(' ')]; });
+    var text = '\ufeff' + [['מס', 'מחלקה', 'מוצר', 'ברקוד', 'קוד', 'כמות', 'מצב', 'מקום', 'מי ספר']].concat(y).map(function (l) { return l.map(function (v, i) { return i === 3 && /^="/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : q(v); }).join(','); }).join('\r\n');
+    var a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name() + '.csv'; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  }
+  /* opening and closing: shown on a phone or a computer that is signed in to the staff app; the server lets only a manager do it */
+  function boss() {
+    if (!window.FreakPass || !FreakPass.tag()) { $('boss').classList.toggle('hide', !!year); $('bossText').textContent = 'כדי לפתוח ספירה נכנסים קודם ל-FREAK צוות בדפדפן הזה.'; return; }
+    $('boss').classList.remove('hide'); var a = $('bossActs'), now = new Date(Date.now()), y = String(now.getMonth() < 6 ? now.getFullYear() - 1 : now.getFullYear()); a.textContent = '';
+    var pad = function (v) { return ('0' + v).slice(-2); }, trial = 'ניסיון-' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes());
+    var put = function (text, id, open, sure, main) { var b = el('button', text, main ? 'main' : ''); b.onclick = function () { if (sure && !confirm(sure)) return; set(id, open, b); }; a.appendChild(b); };
+    if (year && year.open) { $('bossText').textContent = 'מה שנספר כאן לא משנה את המלאי ולא את האתר.'; put('לסגור את ' + name(), year.id, false, 'לסגור? אחרי הסגירה אי אפשר להוסיף ספירות. אפשר לפתוח שוב.', false); }
+    else { $('bossText').textContent = 'כשפותחים, כל טלפון בדף הספירה נשאל אם להצטרף. מה שנספר כאן לא משנה את המלאי ולא את האתר.'; put((year && year.id === y ? 'לפתוח שוב את ספירת ' : 'לפתוח את ספירת סוף שנה ') + y, y, true, '', true); put('ספירת ניסיון, נפרדת', trial, true); }
+  }
+  function set(id, open, b) {
+    b.disabled = true; $('bossMsg').textContent = 'שומר…';
+    pass.get().then(function (p) { return p ? ask(null, { action: 'yearSet', p: p, id: id, open: open }) : { ok: false, error: 'NO' }; }).then(function (r) {
+      $('bossMsg').textContent = r.ok ? '' : r.error === 'NOT_ALLOWED' ? 'רק מנהל יכול לפתוח ולסגור ספירה.' : 'לא הצליח. לנסות שוב בעוד רגע.'; b.disabled = false; if (r.ok) load();
+    }).catch(function () { $('bossMsg').textContent = 'אין תשובה. לרענן ולבדוק אם זה נשמר.'; b.disabled = false; });
+  }
+  $('print').onclick = function () { window.print(); }; $('csv').onclick = csv; $('again').onclick = function () { load(); };
+  load(); setInterval(function () { if (!document.hidden && year && year.open) load(true); }, 30000);
+})();
