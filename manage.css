@@ -1,97 +1,160 @@
-/* the management screen: the colours and the font of the staff app (freak-app web/app.css), lines instead of cards. The primary button is a shade darker
-   than the app's teal and the dim text a shade lighter, so both pass the AA contrast. */
-:root{--bg:#0f1a20;--surface:#16262e;--surface2:#1d323c;--line:#2a4450;--thin:#213741;--teal:#33687e;--hi:#5aa3c2;--late:#ff9384;--ink:#e8eef1;--dim:#9fb4bd;color-scheme:dark}
+/* The management screen and the owner's screen (APP-67, APP-68): the look of the staff app, by LOOK.md. The colours, the top bar, the title line, the fields and
+   the "?" come from ui.css and help.css, which load after this file; here is only what these two screens have of their own.
+   A phone: one card under the other, every line a fold (arrow at the right, "?" at the left end). A computer: the month and the lines are cards of one grid,
+   and the line that is chosen opens in one panel under them, over the whole width. */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{overflow-anchor:none}
-#when.bad{color:var(--late)}
-#aText{margin:10px 0 4px;font-weight:600}
-html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif;font-size:16px;line-height:1.4;padding-bottom:calc(80px + env(safe-area-inset-bottom));overflow-wrap:anywhere}
+body{overflow-wrap:anywhere;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 [hidden]{display:none !important}
 h1,h2,h3,p{margin:0}
-a{color:var(--hi)}
-.dim,.asof{color:var(--dim);font-size:14px}
-.late{color:var(--late)}
-.wait{color:var(--dim)}
-:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+a{color:var(--ui-link)}
+.dim,.asof{color:var(--ui-dim);font-size:13.5px}
+.late{color:var(--ui-bad)}
+.wait{color:var(--ui-dim)}
+#when{color:var(--ui-dim);font-size:13.5px}
+#when.bad{color:var(--ui-bad)}
+.strip{display:flex;align-items:center;gap:12px;margin:-8px 0 12px}
+#aText{margin:10px 0 4px;font-weight:600}
 
-#top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
-#top>div{display:flex;align-items:center;gap:10px;padding:4px 14px;max-width:1120px;margin:0 auto}
-h1{font-size:18px}
-#when{flex:1;color:var(--dim);font-size:13.5px}
-main{max-width:1120px;margin:0 auto;padding:0 14px}
-/* a message floats over the page: it never moves a row under a finger */
-#msg{position:fixed;inset-inline:14px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:5;max-width:430px;margin:0 auto;padding:10px 12px;border-radius:10px;box-shadow:0 2px 12px #0008;background:#3a2c0e;color:#ffe7b0;font-size:14.5px}
-#msg.flow{position:static;max-width:none;margin:14px 0 0;box-shadow:none}
-#msg.ok{background:#17382a;color:#c9f0d6}
-#msg a{color:#ffe7b0;font-weight:700}
-
-button{font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;min-height:44px;padding:9px 14px;border-radius:10px;border:1px solid var(--teal);background:var(--teal);color:#fff;cursor:pointer}
-button.quiet,#refresh{background:transparent;border-color:var(--line);color:var(--ink);font-weight:400}
-button:disabled{opacity:.6;cursor:default}
-#bar{position:fixed;inset-inline:0;bottom:0;z-index:4;background:var(--surface);border-top:1px solid var(--line);padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+/* buttons: one main one in a view (to give a task, or the one of an open form); "done" is the yes button */
+main button:not(.help-q,.ui-ref),dialog button:not(.help-q,.ui-x,[data-help-close]){min-height:44px;padding:8px 18px;border:1px solid var(--ui-btn-line);border-radius:8px;background:var(--ui-btn);color:var(--ui-text);font-size:14.5px;font-weight:600;line-height:1.25;cursor:pointer}
+main button:not(.help-q,.ui-ref):hover:not(:disabled),dialog button:hover:not(:disabled){filter:brightness(1.15)}
+main button#give,dialog button[type=submit]{background:var(--ui-main);border-color:var(--ui-main);color:#fff;font-weight:700}
+main button[data-act=done],main button[data-act=kingYes]{background:var(--ui-yes);border-color:var(--ui-yes);color:#fff}
+dialog button#aYes{background:var(--ui-red);border-color:var(--ui-red)}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+#bar{position:fixed;inset-inline:0;bottom:0;z-index:4;background:var(--ui-bar);border-top:1px solid var(--ui-line);padding:8px var(--ui-edge) calc(8px + env(safe-area-inset-bottom))}
 #bar:has(>[hidden]){display:none}
-#give{display:block;width:100%;min-height:46px}
+main button#give{display:block;width:100%}
 
-.month{padding:14px 0 0}
-.month h2,.more h3{font-size:14px;font-weight:700;color:var(--dim)}
-.big{font-size:36px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
-.bar{height:10px;border-radius:5px;background:#22363f;position:relative;margin:8px 0}
-.bar i{position:absolute;inset-block:0;right:0;border-radius:5px;background:var(--hi)}
-.bar u{position:absolute;top:-4px;width:2px;height:18px;background:var(--ink)}
+/* a message with a way in (signed out, no right) stands in the page; a passing one is .ui-toast */
+#msg.flow{padding:16px 18px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-card);max-width:760px}
+#msg.flow a{display:flex;align-items:center;justify-content:center;width:fit-content;min-height:44px;margin-top:12px;padding:8px 18px;border-radius:8px;background:var(--ui-main);color:#fff;font-size:14.5px;font-weight:700;text-decoration:none}
+#msg.ok{background:var(--ui-yes) !important}
+
+/* the month */
+#screen,.rows{display:grid;gap:12px}
+.month,.row>summary,.fails{border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-card)}
+.month{padding:14px 16px 6px}
+.month h2{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;font-size:14px;font-weight:600;color:var(--ui-dim)}
+.big{margin:2px 0;font-size:36px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:5px;background:var(--ui-field);position:relative;margin:10px 0}
+.bar i{position:absolute;inset-block:0;right:0;border-radius:5px;background:var(--ui-sel-line)}
+.bar u{position:absolute;top:-4px;width:2px;height:18px;background:var(--ui-text)}
 summary{cursor:pointer;list-style:none}
 summary::-webkit-details-marker{display:none}
-.link{display:inline-flex;align-items:center;min-height:44px;color:var(--hi)}
-.link::after,.row>summary::after{content:"";flex:none;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-start:10px}
-details[open]>.link::after,.row[open]>summary::after{transform:rotate(-135deg)}
-.row{border-top:1px solid var(--line)}
-.row>summary{display:flex;align-items:baseline;min-height:48px;padding:10px 0}
-.row>summary::after{color:var(--dim);align-self:center}
-.k{width:64px;flex:none;color:var(--dim);font-size:14px;font-weight:600}
-.v{flex:1;min-width:0}
-.more{padding:0 0 14px}
-.row>.more{padding-inline-start:64px}
-.more h3{margin:14px 0 2px}
+.link{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ui-link)}
+.link::before,.row>summary::before{content:"";flex:none;width:8px;height:8px;margin-inline:3px 1px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(45deg)}
+details[open]>.link::before,.row[open]>summary::before{transform:rotate(-45deg)}
+
+/* a line: its name, the "?" at the left end, and under them what it says now */
+.row>summary{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:9px 16px 12px}
+.row>summary::before{color:var(--ui-dim)}
+.k{font-size:16px;font-weight:700}
+.row>summary>.help-q{grid-column:3;grid-row:1}
+.v{grid-column:2/-1;font-size:15px;line-height:1.5}
+.v b{font-weight:700}
+.row[open]>summary{border-radius:10px 10px 0 0}
+details.row>.more{padding:14px 16px 16px;border:1px solid var(--ui-line);border-top:0;border-radius:0 0 10px 10px;background:var(--ui-card)}
+.ph{display:none}
+.more h3{margin:16px 0 6px;font-size:15px;font-weight:700;color:var(--ui-title)}
+.more>h3:first-of-type{margin-top:0}
 .more ul{list-style:none;margin:0;padding:0}
-.more li,.t{border-top:1px solid var(--thin);padding:9px 0}
-.more li:first-child,h3+.t{border-top:none}
+.more li{border-top:1px solid var(--ui-line);padding:9px 0}
+.more li:first-child{border-top:none}
 .more>p{margin:8px 0}
-.t .acts{min-height:44px;align-items:center}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+/* a task, and goods that arrived: a box inside the card, its words and then its buttons */
+.t{margin:0 0 8px;padding:12px 14px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-in)}
+.t .acts{min-height:44px}
+.sub{margin:8px 0}
 table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
-th,td{text-align:right;padding:8px 0;border-top:1px solid var(--thin);font-weight:400}
-thead th{color:var(--dim);font-size:13.5px;border-top:none}
-/* what failed: always open, not drawn at all when all is well */
-.fails>.more{padding:12px 0 14px}
-.fails h2{font-size:16px}
-.fails .item{margin-top:10px}
-.fails .acts{margin-top:2px}
-.doors{border-top:1px solid var(--line)}
-.doors a{display:flex;flex-wrap:wrap;column-gap:10px;align-items:center;min-height:48px;padding:6px 0;text-decoration:none;border-bottom:1px solid var(--thin);font-weight:600}
-.doors .dim{font-weight:400}
+th,td{text-align:right;padding:9px 0;border-top:1px solid var(--ui-line);font-weight:400}
+thead th{color:var(--ui-dim);font-size:13.5px;border-top:none}
 .asof{margin-top:8px}
 
-dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:16px;width:min(430px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
-dialog::backdrop{background:#000a}
-dialog h2{font-size:18px}
-label{display:block;font-size:14px;color:var(--dim);margin:12px 0 4px}
-input,select,textarea{font-family:inherit;font-size:16px;line-height:1.4;color:var(--ink);background:var(--surface2);border:1px solid #6b8793;border-radius:10px;padding:10px;width:100%;min-height:44px}
-#gDate,#gWeek,#gMonth{margin-top:8px}
-.err{color:var(--late);min-height:22px;margin-top:8px;font-size:14.5px}
+/* what failed: always open, not drawn at all when all is well */
+.fails>.more{padding:14px 16px 8px}
+.fails h2{display:flex;align-items:center;justify-content:space-between;min-height:34px;margin-bottom:6px;font-size:16px}
+.fails .item{margin-top:10px}
 
-@media (min-width:900px){
-  #screen{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto 1fr;column-gap:56px;align-items:start}
-  #screen>.month{grid-area:1/1}
-  #screen>.rows{grid-area:1/2/span 2}
-  #screen>.rows>.row:first-child{border-top:none}
-  #screen>.doors{grid-area:2/1;margin-top:18px}
-  .big{font-size:46px}
-  #bar{inset-inline:auto max(14px,calc(50vw - 546px));bottom:14px;background:none;border:0;padding:0}
-}
+/* the ways to the other screens */
+.doors{display:grid;gap:8px}
+.doors a{display:flex;flex-direction:column;justify-content:center;min-height:52px;padding:8px 16px;border:1px solid var(--ui-btn-line);border-radius:8px;background:var(--ui-btn);color:var(--ui-text);font-size:14.5px;font-weight:600;line-height:1.35;text-decoration:none}
+.doors a:hover{filter:brightness(1.15)}
+.doors .dim{font-weight:400}
+.doors-h{display:flex;align-items:center;gap:12px;min-height:34px;margin-top:4px}
+.doors-h h2{margin-inline-end:auto;font-size:16px}
+
+/* the pop-ups: at the foot on a phone, in the middle on a computer */
+dialog:not(#help){position:fixed;inset:auto 0 0;width:100%;max-width:560px;max-height:92dvh;margin:0 auto;padding:12px 18px calc(18px + env(safe-area-inset-bottom));overflow:auto;border:1px solid var(--ui-line);border-radius:16px 16px 0 0;background:var(--ui-card);color:var(--ui-text)}
+dialog:not(#help)::backdrop{background:rgba(0,0,0,.7)}
+.dh{display:flex;align-items:center;gap:8px;min-height:44px}
+.dh h2{margin-inline-end:auto;font-size:18px}
+body[data-ui] .dh>.ui-x{position:static;flex:none;margin-inline-end:-10px}
+label{display:block;font-size:13.5px;color:var(--ui-dim);margin:12px 0 6px}
+input,select,textarea{width:100%}
+#gDate,#gWeek,#gMonth{margin-top:8px}
+.err{color:var(--ui-bad);min-height:22px;margin-top:8px;font-size:14.5px}
 /* the pictures of a task (APP-53) */
-#gNames input{margin-top:6px}
-#gMore{margin-top:6px}
+#gNames input,#gMore{margin-top:8px}
 .pics{display:flex;flex-wrap:wrap;gap:8px}
 .pics figure{margin:8px 0 0;flex:1 1 260px;max-width:480px}
 .pics img{width:100%;border-radius:8px;display:block}
-.pics figcaption{color:var(--dim);font-size:13.5px;margin-top:4px}
+.pics figcaption{color:var(--ui-dim);font-size:13.5px;margin-top:4px}
+
+@media (min-width:1000px){
+  body{padding-bottom:24px}
+  .strip{min-height:44px;margin:-4px 0 16px}
+  #when{font-size:14.5px}
+  #bar{position:static;margin-inline-start:auto;padding:0;border:0;background:none}
+  main button#give{width:auto;padding:8px 24px;font-size:15px}
+  dialog:not(#help){inset:0;margin:auto;height:fit-content;max-height:calc(100dvh - 48px);padding-bottom:18px;border-radius:16px}
+  .month{padding:14px 18px 8px}
+  .big{font-size:42px}
+  .link{width:fit-content}
+}
+/* a computer whose browser can open a line outside its card (else the lines stay folds, in two columns) */
+@media (min-width:1000px){
+  #screen{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch}
+  .rows{display:contents}
+  .month{grid-column:1;grid-row:2/span 2}
+  .rows>details{grid-column:span 1;order:1}
+  .fails{order:3;grid-column:1/-1}
+  .fails>.more{padding:14px 18px 16px}
+  .fails>.more>:is(ul,.t){margin-bottom:12px}
+  .fails>.more ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
+  .fails>.more li:nth-child(2){border-top:0}
+  .fails .item{display:flex;align-items:center;gap:16px;margin-top:4px}
+  .fails .item>.acts{margin:0}
+  #screen>.doors{grid-column:1/-1;grid-row:1;display:flex}
+  .doors a{flex:1 1 0;min-width:0;padding:6px 12px}
+  .doors-h{order:1;gap:10px;margin:0}
+  .doors-h h2{display:none}
+  .doors-h .dim{width:min-content;min-width:104px}
+}
+@supports selector(::details-content){@media (min-width:1000px){
+  .rows>details{display:contents}
+  .rows>details>summary{order:1;align-content:start;grid-template-columns:minmax(0,1fr) auto;padding:14px 18px 16px}
+  .rows>details>summary::before{display:none}
+  .rows>details>summary>.help-q{grid-column:2}
+  .rows>details>summary>.v{grid-column:1/-1}
+  .rows>details>summary:hover{border-color:var(--ui-sel-line)}
+  .rows>details[open]>summary{border-radius:10px;border-color:var(--ui-sel-line);background:var(--ui-sel)}
+  .rows>details[open]>summary :is(.dim,.wait){color:#c7d2fe}
+  /* the last row of the cards is always full: one card over it all, or two halves */
+  .rows>details:last-child:nth-of-type(3n+1)>summary{grid-column:1/-1}
+  .rows>details:nth-last-of-type(2):nth-of-type(3n+1)>summary,.rows>details:last-child:nth-of-type(3n+2)>summary{grid-column:span 2}
+  .rows>details:not([open])::details-content{display:none}
+  .rows>details[open]::details-content{order:4;grid-column:1/-1}
+  .rows>details>.more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;padding:16px 18px;border-top:1px solid var(--ui-line);border-radius:10px}
+  .rows>details>.more>*{grid-column:1/-1}
+  .rows>details>.more>.t,.rows>details>.more>.sub>.t{grid-column:auto}
+  .rows>details>.more>.sub[open]::details-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+  .sub>:not(.t){grid-column:1/-1}
+  .rows>details>.more>ul{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
+  .rows>details>.more>ul>li:nth-child(2){border-top:0}
+  .rows>details>.more>p{max-width:760px}
+  .rows>details>.more>button{justify-self:start;margin:4px 0}
+  .ph{display:block;min-height:34px;font-size:16px}
+  .more:has(>.ph:only-child){display:none !important}
+}}

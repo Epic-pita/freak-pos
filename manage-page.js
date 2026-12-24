@@ -15,9 +15,9 @@
   var APP_PAGE = 'https://epic-pita.github.io/freak-app/' + (TEST ? 't1/' : ''), IN = [APP_PAGE, 'ל-FREAK צוות'];
   var KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', SCHED_KEY = 'freak_schedule_key', VIEW = TEST ? 'freak_manage_view_t' : 'freak_manage_view', OUT = 'freak_manage_out', UNDONE = 'freak_manage_undone';
   var MIN = 60000, REFRESH = 5 * MIN, BOARD_MS = 15 * MIN, WEEK_MS = 30 * MIN, HOLD = 5000;
-  var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg');
-  var S = { now: Date.now(), today: '', srv: null, srvErr: '', tasks: null, board: null, weeks: {}, weekErr: '', me: null, who: null, clock: null, schedKey: false, outbox: [], pending: {}, kept: {}, pics: {}, rows: null, ui: { open: {} } };
-  var busy = {}, again = {}, fixing = '', repTap = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false, whose = '';
+  var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg'), WIDE = window.matchMedia('(min-width: 1000px)');
+  var S = { now: Date.now(), today: '', srv: null, srvErr: '', tasks: null, board: null, weeks: {}, weekErr: '', me: null, who: null, clock: null, schedKey: false, outbox: [], pending: {}, kept: {}, pics: {}, rows: null, ui: { open: WIDE.matches ? { tasks: true } : {} } };   // a computer opens with the tasks under the cards
+  var busy = {}, again = {}, fixing = '', repTap = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false, whose = '', touched = false;
 
   // ---------- this browser's storage ----------
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -47,6 +47,7 @@
     drawLater = false;
     S.now = Date.now(); S.today = L.wall(S.now).iso; S.schedKey = !!schedKey(); S.pending = {};
     S.outbox.forEach(function (o) { if (o.action === 'taskSet') S.pending[o.params.taskId] = { tapId: o.tapId, word: o.params.state, wait: o.wait, refused: o.refused, undo: !!o.hold && !o.sent && o.hold > S.now }; });
+    if (S.rowsFor !== (S.who && S.who.id)) { S.rows = null; S.rowsFor = S.who && S.who.id; }   // it is known now which tasks are mine: the list is set once more
     S.rows = S.tasks && S.tasks.data ? L.arrange(S.ui.open.tasks ? S.rows : null, S.tasks.data, S.who && S.who.id) : null;
     var y = window.scrollY, was = anchor(), f = document.activeElement, act = f && host.contains(f) ? f.closest('[data-act],summary') : null, sel = '';
     if (act) sel = act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + act.dataset.id + '"]' : '') : '[data-row="' + act.parentNode.dataset.row + '"]>summary';
@@ -57,23 +58,25 @@
     $('when').className = S.srvErr ? 'bad' : '';
     $('when').textContent = S.srvErr ? S.srvErr + (S.srv ? '. מוצג המצב מ-' + L.whenAt(S.srv.at, S.now) : '') : 'יום ' + L.LET[L.dow(S.today)] + ' ' + L.dm(S.today) + (S.srv ? ', עודכן ' + L.whenAt(S.srv.at, S.now) : '');
     $('give').hidden = !S.schedKey;
+    $('who').textContent = (S.who && S.who.names[S.who.id]) || '';
     $('refresh').disabled = !!busy.srv;
   }
-  /** what the eye (and the finger) is on: the first task row in view, else the first line in view. It keeps its place on the screen through a redraw. */
+  /** what the eye (and the finger) is on: the first task row in view (never one inside a closed line: the browser gives it a place all the same), else the first line in view. It keeps its place on the screen through a redraw. */
   function anchor() {
     var l = host.querySelectorAll('[data-task],.row'), pick = null;
-    for (var i = 0; i < l.length; i++) { var r = l[i].getBoundingClientRect(); if (r.bottom > 60 && r.top < innerHeight && (!pick || (l[i].dataset.task && !pick.task))) pick = { task: l[i].dataset.task, top: r.top, sel: l[i].dataset.task ? '[data-task="' + l[i].dataset.task + '"]' : '#' + l[i].id }; }
+    if (!(window.scrollY > 0) && !touched) return null;      // nobody has touched the page yet: it stays at its top while it loads
+    for (var i = 0; i < l.length; i++) { if (l[i].dataset.task && l[i].closest('details:not([open])')) continue; var r = l[i].getBoundingClientRect(); if (r.bottom > 60 && r.top < innerHeight && (!pick || (l[i].dataset.task && !pick.task))) pick = { task: l[i].dataset.task, top: r.top, sel: l[i].dataset.task ? '[data-task="' + l[i].dataset.task + '"]' : '#' + l[i].id }; }
     return window.scrollY > 0 || (pick && pick.task) ? pick : null;
   }
   function say(text, link) {
     msg.textContent = text || '';
     if (text && link) { msg.appendChild(document.createTextNode(' ')); var a = document.createElement('a'); a.href = link[0]; a.textContent = link[1]; msg.appendChild(a); }
-    msg.hidden = !text; msg.className = link ? 'flow' : /^✓/.test(text || '') ? 'ok' : '';
+    msg.hidden = !text; msg.className = link ? 'flow' : /^✓/.test(text || '') ? 'ui-toast ok' : 'ui-toast';
     clearTimeout(say.t); if (text && !link) say.t = setTimeout(function () { msg.hidden = true; }, 7000);
   }
   function shut(text) {                             // no right, or not signed in: nothing of the shop stays on the screen or on the phone
     closed = true; put(VIEW, null); S.srv = S.tasks = S.board = S.me = S.who = null; S.weeks = {};
-    host.textContent = ''; $('give').hidden = $('refresh').hidden = true; $('when').textContent = ''; say(text, IN);
+    host.textContent = ''; $('give').hidden = $('refresh').hidden = true; $('when').textContent = $('who').textContent = ''; say(text, IN);
   }
 
   // ---------- asking ----------
@@ -295,6 +298,7 @@
   }
   /** the form by how often: once has a due day, a repeating one has its day of the week or of the month */
   function repShow() {
+    $('gErr').textContent = '';                       // what was wrong belongs to the form as it was
     var r = $('gRep').value; $('gDueBox').hidden = r !== 'once'; $('gWeek').hidden = r !== 'week'; $('gMonth').hidden = r !== 'month'; $('gBy').hidden = r !== 'once'; $('gPicBox').hidden = r !== 'once';
     $('gH').textContent = r === 'once' ? 'לתת משימה' : 'משימה קבועה'; $('gSend').textContent = r === 'once' ? 'לשלוח' : 'לשמור';
   }
@@ -319,7 +323,7 @@
     repTap = tapId().slice(0, 18); $('gSend').disabled = false; $('gRepBox').hidden = !can; $('gRep').value = can && idea ? idea[1] || 'week' : 'once'; $('gWeek').value = '0'; $('gMonth').value = '1'; repShow();
     fixing = from ? from.tapId : ''; $('gErr').textContent = ''; $('gText').value = from ? from.params.text : (idea && idea[0]) || ''; $('gDue').value = 'today'; $('gDate').hidden = true;
     var need = (from && from.params.need) || []; $('gPic').value = !need.length ? 'none' : need.length === 1 ? 'one' : 'many'; picShow(need.length > 1 ? need : ['', '']);
-    var by = function () { $('gBy').textContent = S.me && S.me.name ? 'תירשם על שם ' + S.me.name.split(' ')[0] + ', לפי הכניסה לסידור בטלפון הזה.' : ''; };
+    var by = function () { $('gBy').textContent = S.me && S.me.name ? 'תירשם על שם ' + S.me.name.split(' ')[0] + ', לפי הכניסה לסידור במכשיר הזה.' : ''; };
     people(to); by(); $('giveBox').showModal(); $('gText').focus();
     if (!S.me) loadMe().then(function () { people(to); by(); if (!S.me) $('gErr').textContent = 'רשימת העובדים לא נטענה. לסגור ולנסות שוב.'; });
   }
@@ -370,9 +374,12 @@
   // ---------- taps ----------
   /** from the press to the release the screen is not redrawn; what waited is drawn right after the click (3 s at most, if a release never arrives) */
   function lift() { clearTimeout(downT); downT = 0; setTimeout(function () { if (drawLater && !downT) draw(); }, 0); }
-  host.addEventListener('pointerdown', function (e) { if (e.button) return; clearTimeout(downT); downT = setTimeout(lift, 3000); });
+  host.addEventListener('pointerdown', function (e) { touched = true; if (e.button) return; clearTimeout(downT); downT = setTimeout(lift, 3000); });
   ['pointerup', 'pointercancel'].forEach(function (k) { window.addEventListener(k, function () { if (downT) lift(); }); });
-  host.addEventListener('toggle', function (e) { var r = e.target.dataset && e.target.dataset.row; if (!r || !host.contains(e.target)) return; var had = S.ui.open[r]; S.ui.open[r] = e.target.open; if (r === 'tasks' && had && !e.target.open) draw(); }, true);
+  host.addEventListener('toggle', function (e) { var r = e.target.dataset && e.target.dataset.row; if (!r || !host.contains(e.target)) return; var had = S.ui.open[r]; S.ui.open[r] = e.target.open;
+    // on a computer the lines are cards and one of them is open under the others
+    if (WIDE.matches && e.target.open && e.target.classList.contains('row')) Array.prototype.forEach.call(host.querySelectorAll('.row[open]'), function (d) { if (d !== e.target) d.open = false; });
+    if (r === 'tasks' && had && !e.target.open) draw(); }, true);
   host.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, id = b.dataset.id, word = { done: 'בוצע', skip: 'לא צריך', cancel: 'בוטל' }[a];
@@ -385,6 +392,7 @@
     else if (a === 'king' || a === 'kingNo') { S.ui.king = a === 'king' ? id : ''; draw(); }
     else if (a === 'kingYes') { if (!S.kingBusy) kingdom(id); }
     else if (a === 'target') targetOpen();
+    else if (a === 'again') { loadAll(true); draw(); }
     else if (a === 'mine') loadMe();
     else if (a === 'pics') picsLoad(id);
     else if (a === 'clock') loadClock();
@@ -404,12 +412,13 @@
   L.LET.slice(0, 6).forEach(function (x, i) { opt($('gWeek'), i, 'ביום ' + x); });
   for (var md = 1; md <= 31; md++) opt($('gMonth'), md, md === 31 ? 'ביום האחרון של החודש' : 'ב-' + md + ' לחודש');
   $('gRep').addEventListener('change', function () { var to = $('gTo').value; repShow(); people(to); });
-  $('gPic').addEventListener('change', function () { picShow(); });
+  $('gPic').addEventListener('change', function () { $('gErr').textContent = ''; picShow(); });
   $('gMore').addEventListener('click', function () { picLine('').focus(); });
   $('gDue').addEventListener('change', function () { $('gDate').hidden = this.value !== 'date'; $('gDate').min = S.today; });
-  $('refresh').addEventListener('click', function () { S.clock = null; Object.keys(S.weeks).forEach(function (k) { S.weeks[k].at = 0; }); loadAll(true); flush(); draw(); });
+  $('refresh').addEventListener('click', function () { S.clock = S.rows = null; Object.keys(S.weeks).forEach(function (k) { S.weeks[k].at = 0; }); loadAll(true); flush(); draw(); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
 
+  document.querySelector('.ui-home').href = APP_PAGE;
   whose = meTag(); loadView(); outLoad(); arm(); draw();
   loadAll(false); flush();
   setInterval(function () { if (!document.hidden) loadAll(false); }, REFRESH);

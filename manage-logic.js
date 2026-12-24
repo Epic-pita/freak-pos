@@ -119,11 +119,11 @@
   }
   function row(id, k, head, body, s) {
     return '<details class="row" id="r-' + id + '" data-row="' + id + '"' + (s.ui.open[id] ? ' open' : '') + '><summary><span class="k">' + k + '</span><span class="v">' + head +
-      '</span></summary><div class="more">' + body + '</div></details>';
+      '</span></summary><div class="more"><h2 class="ph">' + k + '</h2>' + body + '</div></details>';
   }
   function staleMark(b, s) { return b && b.stale ? '<br>' + late('לא התעדכן מאז ' + ltr(whenAt(b.at, s.now))) : ''; }
-  var WAIT = '<span class="wait">נטען…</span>';
-  function schedLink() { return '<a href="' + SCHEDULE + '">להיכנס לסידור פעם אחת בטלפון הזה</a>'; }
+  var WAIT = '<span class="wait">נטען…</span>', NOT = '<span class="dim">לא נקרא</span>';
+  function schedLink() { return '<a href="' + SCHEDULE + '">להיכנס לסידור פעם אחת במכשיר הזה</a>'; }
 
   // ---------- 0. what failed: nothing at all when all is well ----------
   /** one automatic job that is down → what, since when, and what to do. Restarting is the systems person's; in the shop only the PC can be checked. */
@@ -167,7 +167,7 @@
   // ---------- 1. the month ----------
   function monthHtml(s) {
     var m = s.srv && s.srv.month;
-    if (!m) return '<section class="month"><h2>החודש</h2>' + para(s.srvErr ? late(esc(s.srvErr)) : WAIT) + '</section>';
+    if (!m) return '<section class="month"><h2>החודש</h2>' + (s.srvErr ? para(late(esc(s.srvErr) + '.')) + '<div class="acts">' + btn('again', 'לנסות שוב') + '</div>' : para(WAIT)) + '</section>';
     if (m.error) return '<section class="month"><h2>החודש</h2>' + para(late(esc(m.error))) + '</section>';
     var t = m.target && !m.target.error ? m.target : null, out = '', today = wall(m.at).iso, next = add(today, 0).slice(0, 7) !== m.ym;
     var until = !m.through ? '' : !next && gap(m.through, today) === 1 && today === s.today ? 'עד אתמול' : 'עד ' + ltr(dm(m.through));
@@ -232,7 +232,7 @@
   function comingHtml(s) {
     var today = s.today, c = s.srv && s.srv.coming, all = dates(s, add(today, 1), add(today, AHEAD)), weeks = Object.keys(s.weeks || {}).filter(function (k) { return s.weeks[k].data; }).sort();
     var any = c || weeks.length, notes = '', a = all[0], b = all[1], head;
-    if (!any) head = s.srvErr ? late(esc(s.srvErr)) : WAIT;
+    if (!any) head = s.srvErr ? NOT : WAIT;
     else if (!a) head = 'אין תאריכים ברשימות שנקראו';
     else head = '<b>' + esc(a.title) + '</b> ' + (gap(today, a.day) < 3 ? far(today, a.day) : 'ביום ' + LET[dow(a.day)] + ' ' + ltr(dm(a.day)) + ', ' + far(today, a.day)) + (a.flag ? ', ' + late(esc(a.flag)) : '') +
       (b ? '<br>' + dim(esc(b.title) + ' ' + ltr(dm(b.day)) + (b.flag ? ', ' + late(esc(b.flag)) : '') + (all.length > 2 ? ' ועוד ' + (all.length - 2) : '')) : '');
@@ -253,7 +253,7 @@
     // with no calendar line, the day's own note in the week board says what is on
     if (!ev.length && d) d.rows.forEach(function (r) { if (r.place === 'info') r.value.split('\n').forEach(function (l) { var x = l.split('←')[0].trim(); if (x) bits.push(esc(x)); }); });
     if (clubs.length) bits.push(count(clubs.length, 'חוג אחד', 'חוגים') + (from ? ' מ-' + ltr(from) : ''));
-    var known = (s.srv && s.srv.coming) || d, head = bits.length ? bits.slice(0, 3).join(', ') + (bits.length > 3 ? ' ועוד ' + (bits.length - 3) : '') : known ? 'אין היום אירוע ברשימות' : s.srvErr ? late(esc(s.srvErr)) : WAIT;
+    var known = (s.srv && s.srv.coming) || d, head = bits.length ? bits.slice(0, 3).join(', ') + (bits.length > 3 ? ' ועוד ' + (bits.length - 3) : '') : known ? 'אין היום אירוע ברשימות' : s.srvErr ? NOT : WAIT;
     if (bits.length > 1) body += list(bits);
     if (clubs.length) body += para('שעות החוגים: ' + clubs.map(function (c) { return c.from ? ltr(c.from + (c.to ? '-' + c.to : '')) : 'בלי שעה'; }).join(', '), 'dim');
     var camp = s.srv && s.srv.coming && (s.srv.coming.items || []).filter(function (i) { return i.kind === 'camp' && typeof i.todayReg === 'number'; })[0];
@@ -328,7 +328,7 @@
   function picsHtml(t, s) {
     var need = t.need || [], n = need.length, out, P = s.pics || {};
     if (!n) return '';
-    if (!t.stateAt) return para('מחכה ל' + count(n, 'תמונה אחת', 'תמונות') + (n > 1 || need[0] !== 'תמונה' ? ': ' + esc(need.join(', ')) : '') + '. נסגרת כשמגישים אותן בסידור.', 'dim');
+    if (!t.stateAt) return para('מחכה ל' + (n > 1 ? '-' : '') + count(n, 'תמונה אחת', 'תמונות') + (n > 1 || need[0] !== 'תמונה' ? ': ' + esc(need.join(', ')) : '') + '. נסגרת כשמגישים אותן בסידור.', 'dim');
     if (!t.pics || !t.pics.length) return '';
     out = t.answer ? para('תשובה: ' + esc(t.answer)) : '';
     if (!t.pics.every(function (r) { return P[r] && P[r].state !== 'wait'; })) out += '<div class="acts">' + btn('pics', 'לראות ' + count(n, 'תמונה אחת', 'תמונות'), { id: t.id, quiet: true }) + '</div>';
@@ -437,7 +437,7 @@
       tally(t.rows.filter(function (r) { return !r.missing; }), function (r) { return [r.p]; });
       head = placesLine(n, t.rows.filter(function (r) { return r.missing; }).length) + staleMark(t, s);
       body += para(!s.schedKey ? 'כדי לראות שמות צריך ' + schedLink() + '.' : s.board && s.board.err ? late('השמות לא נקראו: ' + esc(s.board.err)) : 'השמות נטענים…') + asOf(t.at, t.stale, s.now);
-    } else head = s.srvErr ? late(esc(s.srvErr)) : WAIT;
+    } else head = s.srvErr ? NOT : WAIT;
     if (s.schedKey && d && d.rows.length) {
       if (!s.clock) body += btn('clock', s.clockLoading ? 'נטען…' : 'מי נכנס בשעון', { quiet: true, off: s.clockLoading });
       else if (s.clock.err) body += para(late(esc(s.clock.err)));
@@ -450,7 +450,7 @@
   // ---------- 5. what waits for an answer, the owner's part, the doors ----------
   function waitHtml(s) {
     var w = s.srv && s.srv.wait, head, body = '';
-    if (!w) head = s.srvErr ? late(esc(s.srvErr)) : WAIT;
+    if (!w) head = s.srvErr ? NOT : WAIT;
     else if (w.error) head = dim(esc(w.error));
     else {
       var call = (w.callCamp || 0) + (w.callOs || 0), none = w.callCamp === null && w.callOs === null, b = [];
@@ -484,13 +484,12 @@
     var d = (s.srv && s.srv.doors) || {}, st = d.stock, D = [
       [SCHEDULE, 'הסידור והאישורים', ''],
       ['./numbers.html', 'מספרים', 'שעות לפי מטרה'],
-      ['./order.html', 'הזמנות לספקים', st && st.urgent ? count(st.urgent, 'פריט אחד אזל או עומד להיגמר', 'פריטים אזלו או עומדים להיגמר') : ''],
+      ['./order.html', 'הזמנה מספק', st && st.urgent ? count(st.urgent, 'פריט אחד אזל או עומד להיגמר', 'פריטים אזלו או עומדים להיגמר') : ''],
       ['./tasks.html', 'משימות ספקים', d.late ? count(d.late, 'משלוח אחד באיחור', 'משלוחים באיחור') : ''],
       ['./board.html', 'לוח הבקרה המלא', d.owe ? count(d.owe, 'משפחה אחת חייבת', 'משפחות חייבות') : ''],
       ['./count-report.html', 'דוח הספירה', ''],
     ];
-    return '<nav class="doors" aria-label="למסכים האחרים">' + D.map(function (x) { return '<a href="' + x[0] + '"><span>' + x[1] + '</span>' + (x[2] ? dim(x[2]) : '') + '</a>'; }).join('') +
-      (d.at ? para('המספרים כאן נכונים ל-' + ltr(whenAt(d.at, s.now)), 'asof') : '') + '</nav>';
+    return '<nav class="doors" aria-label="למסכים האחרים"><div class="doors-h"><h2>למסכים האחרים</h2>' + (d.at ? dim('המספרים כאן נכונים ל-' + ltr(whenAt(d.at, s.now))) : '') + '</div>' + D.map(function (x) { return '<a href="' + x[0] + '"><span>' + x[1] + '</span>' + (x[2] ? dim(x[2]) : '') + '</a>'; }).join('') + '</nav>';
   }
 
   /** the whole screen. s: { now, today, srv, srvErr, tasks, board, weeks, weekErr, me, clock, schedKey, outbox, pending, kept, rows, who, ui: { open } } */
