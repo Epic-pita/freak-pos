@@ -28,5 +28,5 @@
 #help p{margin:6px 0}
 #help .help-dim{color:#94a3b8;font-size:13.5px}
 #help b{color:#fff}
-@media (min-width:1000px){.help-q{width:32px;height:32px;min-width:32px;min-height:32px;font-size:14px}}
+@media (min-width:880px){.help-q{width:32px;height:32px;min-width:32px;min-height:32px;font-size:14px}}
 @media print{.help-open,.help-q,.help-at,#help{display:none !important}}

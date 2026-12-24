@@ -18,7 +18,7 @@
   var APP_PAGE = 'https://epic-pita.github.io/freak-app/' + (TEST ? 't1/' : ''), IN = [APP_PAGE, 'ל-FREAK צוות'];
   var KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', SCHED_KEY = 'freak_schedule_key', TILL_CAT = 'pos_catalog_v1';
   var VIEW = TEST ? 'freak_event_view_t' : 'freak_event_view', OUT = TEST ? 'freak_event_out_t' : 'freak_event_out', ME = TEST ? 'freak_event_me_t' : 'freak_event_me', REFUSED = TEST ? 'freak_event_refused_t' : 'freak_event_refused';
-  var MIN = 60000, REFRESH = 2 * MIN, TILL_MS = 15 * MIN, CARDS_KEPT = 6;   // the sales are a heavy read of the till's whole sheet: asked again only after TILL_MS or on "לרענן"
+  var MIN = 60000, REFRESH = 2 * MIN, TILL_MS = 15 * MIN, CARDS_KEPT = 6;   // the sales are a heavy read of the till's whole sheet: asked again only after TILL_MS or on "רענון"
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg');
   function freshUi() { return { q: '', all: false, open: {}, pick: {}, to: {}, feat: null, prev: undefined, taskErr: '', closeErr: '' }; }
   var S = { now: Date.now(), today: '', id: '', list: { data: null, at: 0, err: '' }, card: { data: null, at: 0, err: '' }, rep: null, repAt: 0, repErr: '', prevRep: null, prevErr: '',

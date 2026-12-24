@@ -99,7 +99,7 @@
   [].forEach.call(document.querySelectorAll('.panel[data-close]'), cross);
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('dialog[open]')) return;     // a <dialog> closes by itself
-    var list = [].filter.call(document.querySelectorAll('[data-close]'), seen), top = list.pop(), b = top && document.querySelector(top.getAttribute('data-close'));
+    var list = [].filter.call(document.querySelectorAll('[data-close]:not([data-close=""])'), seen), top = list.pop(), b = top && document.querySelector(top.getAttribute('data-close'));
     if (b) { e.preventDefault(); b.click(); }
   });
 

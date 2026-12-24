@@ -136,11 +136,11 @@
     var f = fix(S.rep), h = '';
     if (!f) return '<p class="' + (S.repErr ? 'late' : 'wait') + '">' + (S.repErr ? esc(S.repErr) + '. הרשימה לא מוצגת.' : 'המכירות נטענות…') + '</p>' + (S.repErr ? '<div class="acts"><button type="button" class="quiet" data-act="reload">לנסות שוב</button></div>' : '');
     if (S.repErr) h += '<p class="late">' + esc(S.repErr) + '. מוצגת הרשימה האחרונה שנקראה.</p>';
-    if (f.none && ended(S)) return h + '<p class="late">עוד לא נמצאו מכירות של האירוע הזה בקופת הדוכן.</p><p>' + PHONES + ' אחר כך לוחצים כאן "לרענן".</p><p class="dim">אם באמת לא נמכר דבר, מנהל מסמן את בדיקת המלאי בשורה "סגירה".</p>';
+    if (f.none && ended(S)) return h + '<p class="late">עוד לא נמצאו מכירות של האירוע הזה בקופת הדוכן.</p><p>' + PHONES + ' אחר כך לוחצים כאן "רענון".</p><p class="dim">אם באמת לא נמכר דבר, מנהל מסמן את בדיקת המלאי בשורה "סגירה".</p>';
     if (!f.rows.length) return h + '<p class="dim">' + (f.none ? 'עוד לא נמכר דבר בדוכן, אז' : 'כל מה שנמכר חזר למדף, אז') + ' אין מה להוריד בכספית.</p>';
     var open = f.rows.filter(function (r) { return r.left || r.over; }), done = f.rows.filter(function (r) { return !r.left && !r.over; });
     h += '<p>' + (f.left ? 'נמכרו בדוכן ועוד לא סומנו כהורדו בכספית: <b>' + goodsLeft(f) + '</b>.' : f.over ? 'אין מה להוריד בכספית.' : '<span class="ok">כל מה שנמכר בדוכן כבר סומן כהורד בכספית.</span>') + '</p>';
-    if (f.left) h += '<ol class="how"><li>מורידים כל מוצר בכספית ביד. המסך הזה לא משנה שם כלום.</li><li>מסמנים אותו ברשימה שבסיכום האירוע בקופת הדוכן.</li><li>חוזרים לכאן ולוחצים "לרענן".</li></ol>';
+    if (f.left) h += '<ol class="how"><li>מורידים כל מוצר בכספית ביד. המסך הזה לא משנה שם כלום.</li><li>מסמנים אותו ברשימה שבסיכום האירוע בקופת הדוכן.</li><li>חוזרים לכאן ולוחצים "רענון".</li></ol>';
     if (open.length) h += goodsTable(open);
     if (f.over) h += '<p class="late">"להחזיר": המוצר כבר הורד בכספית ואז הקונה החזיר אותו. מחזירים את הכמות בכספית ביד. אחר כך מבטלים את הסימון בקופת הדוכן ומסמנים שוב.</p>';
     if (done.length) h += open.length ? '<details class="sub" data-row="gdone"' + (S.ui.open.gdone ? ' open' : '') + '><summary>' + (done.length === 1 ? 'מוצר אחד שכבר סומן' : done.length + ' מוצרים שכבר סומנו') + '</summary>' + goodsTable(done) + '</details>' : goodsTable(done);
@@ -319,7 +319,7 @@
     var pend = S.pendingBox || [], b = boxSums(c.boxes, pend, known(S)), h = '', off = {};
     pend.forEach(function (p) { if (p.dir === 'cancel') off[p.cancels] = p; });
     if (!c.can.box) h += '<p class="dim">את הרשימה ממלא צוות החנות. כאן רק רואים אותה.</p>';
-    if (!b.items.length) return h + '<p class="dim">עוד לא נרשם פריט.' + (c.can.box ? ' לוחצים "להוסיף לרשימת הארגזים" בתחתית המסך.' : '') + '</p>';
+    if (!b.items.length) return h + '<p class="dim">עוד לא נרשם פריט.' + (c.can.box ? ' לוחצים "להוסיף לרשימת הארגזים".' : '') + '</p>';
     if (!b.sold) h += '<p class="dim">' + (c.ev.tillName ? esc(S.repErr || (S.rep ? 'עוד לא נמצאו מכירות בקופת הדוכן' : 'המכירות מקופת הדוכן עוד לא נקראו')) + ', לכן אין עמודה של מה שנמכר.' : 'האירוע עוד לא נפתח בקופת הדוכן, לכן אין עמודה של מה שנמכר.') + '</p>';
     h += boxTable(b);
     if (b.sold && b.began && b.total.missing > 0) {
@@ -398,7 +398,7 @@
     else {
       if (S.repErr) h += '<p class="late">' + esc(S.repErr) + '. מוצג הסיכום האחרון שנקרא.</p>';
       h += '<p>' + salesLine(r, m) + '</p>';
-      h += '<p class="dim">נקרא מקופת הדוכן ב-' + esc(whenAt(S.repAt, S.now)) + '. "לרענן" קורא שוב.</p>' + (m ? '<p><a class="link" href="./report.html">לסיכום המלא בקופת הדוכן</a></p>' : '');
+      h += '<p class="dim">נקרא מקופת הדוכן ב-' + esc(whenAt(S.repAt, S.now)) + '. "רענון" קורא שוב.</p>' + (m ? '<p><a class="link" href="./report.html">לסיכום המלא בקופת הדוכן</a></p>' : '');
       if (m && r.pay && known(S)) h += payHtml(r);
       if (m) {
         h += '<h3>אשראי לסגירת החודש</h3>';
@@ -485,7 +485,7 @@
     if (!s) return c.closed ? '' : '<div class="next"><p class="dim">כרגע אין מה לעשות באירוע הזה.</p></div>';
     if (s.wait) return '<div class="next"><p class="wait">' + esc(s.text) + '</p></div>';
     var btn = (s.act ? '<button type="button" data-act="' + s.act + '"' + (s.id ? ' data-id="' + s.id + '"' : '') + (s.act === 'close' && S.busy.close ? ' disabled' : '') + '>' + s.label + '</button>' : '') + (s.check ? '<button type="button"' + (s.act ? ' class="quiet"' : '') + ' data-act="check" data-id="' + s.check + '" data-on="1">בוצע</button>' : '');
-    return '<div class="next"><h3>עכשיו</h3><p class="now">' + esc(s.text) + '</p>' + (btn ? '<div class="acts">' + btn + '</div>' : '') +
+    return '<div class="next"><h3>' + (c.closed ? 'עוד לא נסגר באירוע הזה' : 'עכשיו') + '</h3><p class="now">' + esc(s.text) + '</p>' + (btn ? '<div class="acts">' + btn + '</div>' : '') +
       (l.length > 1 ? '<h3>אחר כך</h3><ul>' + l.slice(1).map(function (x) { return '<li>' + esc(x.text) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
   }
 
