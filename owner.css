@@ -16,7 +16,7 @@ details.sub{margin-top:10px;border-top:1px solid var(--ui-line)}
 .sub td,.sub th{padding-inline-end:4px}
 .wide{overflow-x:auto}
 .more li{line-height:1.45}
-@media (min-width:1000px){
+@media (min-width:880px){
   body{padding-bottom:24px}
   #screen>.doors{justify-content:flex-start}
   #screen>.doors a{flex:0 1 240px}

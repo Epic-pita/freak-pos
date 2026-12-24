@@ -10,7 +10,7 @@
   var APP_API = G + (TEST ? 'AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw' : 'AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA') + '/exec';
   var APP_PAGE = 'https://epic-pita.github.io/freak-app/' + (TEST ? 't1/' : ''), IN = [APP_PAGE, 'ל-FREAK צוות'], MANAGE = ['./manage.html', 'למסך הניהול'];
   var KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', MIN = 60000, REFRESH = 5 * MIN;
-  var WIDE = window.matchMedia('(min-width: 1000px)');
+  var WIDE = window.matchMedia('(min-width: 880px)');
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg'), help = $('help');
   var S = { now: Date.now(), today: '', srv: null, srvErr: '', ui: { open: WIDE.matches ? { closed: true } : {} } };   // a computer opens with the closed month under the cards
   var busy = false, keyRefused = false, closed = false, back = null, whose = '';

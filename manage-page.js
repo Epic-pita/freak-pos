@@ -15,7 +15,7 @@
   var APP_PAGE = 'https://epic-pita.github.io/freak-app/' + (TEST ? 't1/' : ''), IN = [APP_PAGE, 'ל-FREAK צוות'];
   var KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', SCHED_KEY = 'freak_schedule_key', VIEW = TEST ? 'freak_manage_view_t' : 'freak_manage_view', OUT = 'freak_manage_out', UNDONE = 'freak_manage_undone';
   var MIN = 60000, REFRESH = 5 * MIN, BOARD_MS = 15 * MIN, WEEK_MS = 30 * MIN, HOLD = 5000;
-  var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg'), WIDE = window.matchMedia('(min-width: 1000px)');
+  var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg'), WIDE = window.matchMedia('(min-width: 880px)');
   var S = { now: Date.now(), today: '', srv: null, srvErr: '', tasks: null, board: null, weeks: {}, weekErr: '', me: null, who: null, clock: null, schedKey: false, outbox: [], pending: {}, kept: {}, pics: {}, rows: null, ui: { open: WIDE.matches ? { tasks: true } : {} } };   // a computer opens with the tasks under the cards
   var busy = {}, again = {}, fixing = '', repTap = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false, whose = '', touched = false;
 

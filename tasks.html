@@ -52,6 +52,7 @@
   #fpanel{border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-card); padding:4px 16px 16px; margin:0 0 12px}
   #fpanel .flbl{margin:12px 0 6px; color:var(--ui-title); font-size:14px; font-weight:600}
   #fpanel .chips{display:flex; flex-wrap:wrap; gap:8px}
+  #fpanel .chip{white-space:normal; text-align:start}
   #q{width:100%}
   #cnt{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; min-height:24px; margin:12px 0 10px; color:var(--ui-dim); font-size:14px}
   #cnt b{color:var(--ui-text)}
@@ -102,7 +103,7 @@
   #gateMsg{min-height:22px; color:var(--ui-warn)}
 
   /* a computer: the filters always open at the right, the cards in two or three columns; cards of one row have one height */
-  @media (min-width:1000px){
+  @media (min-width:880px){
     #layout{display:grid; grid-template-columns:300px minmax(0,1fr); gap:0 16px; align-items:start}
     #side{position:sticky; top:calc(var(--ui-top) + 16px); max-height:calc(100dvh - var(--ui-top) - 32px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--ui-line) transparent}
     #fbtn{display:none}
@@ -116,6 +117,7 @@
     .more{width:auto; justify-self:center}
     #cnt{margin-top:4px}
   }
+  @media (min-width:880px) and (max-width:1099.9px){ #layout{grid-template-columns:230px minmax(0,1fr)} }
   @media (min-width:1400px){ #list{grid-template-columns:repeat(3,minmax(0,1fr))} }
 </style>
 <link rel="stylesheet" href="./help.css">

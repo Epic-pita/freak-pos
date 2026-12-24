@@ -102,7 +102,7 @@ input,select,textarea{width:100%}
 .pics img{width:100%;border-radius:8px;display:block}
 .pics figcaption{color:var(--ui-dim);font-size:13.5px;margin-top:4px}
 
-@media (min-width:1000px){
+@media (min-width:880px){
   body{padding-bottom:24px}
   .strip{min-height:44px;margin:-4px 0 16px}
   #when{font-size:14.5px}
@@ -114,7 +114,7 @@ input,select,textarea{width:100%}
   .link{width:fit-content}
 }
 /* a computer whose browser can open a line outside its card (else the lines stay folds, in two columns) */
-@media (min-width:1000px){
+@media (min-width:880px){
   #screen{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch}
   .rows{display:contents}
   .month{grid-column:1;grid-row:2/span 2}
@@ -132,7 +132,7 @@ input,select,textarea{width:100%}
   .doors-h h2{display:none}
   .doors-h .dim{width:min-content;min-width:104px}
 }
-@supports selector(::details-content){@media (min-width:1000px){
+@supports selector(::details-content){@media (min-width:880px){
   .rows>details{display:contents}
   .rows>details>summary{order:1;align-content:start;grid-template-columns:minmax(0,1fr) auto;padding:14px 18px 16px}
   .rows>details>summary::before{display:none}
@@ -142,9 +142,6 @@ input,select,textarea{width:100%}
   .rows>details[open]>summary{border-radius:10px;border-color:var(--ui-sel-line);background:var(--ui-sel)}
   .rows>details[open]>summary :is(.dim,.wait){color:#c7d2fe}
   /* two rows of three stand beside the month, what is over stands under it over the whole width: no hole in any row */
-  .rows>details:last-child:nth-of-type(4)>summary{grid-column:span 3}
-  .rows>details:last-child:nth-of-type(5)>summary,.rows>details:nth-last-of-type(2):nth-of-type(7)>summary,.rows>details:last-child:nth-of-type(8)>summary{grid-column:span 2}
-  .rows>details:last-child:nth-of-type(7)>summary{grid-column:1/-1}
   .rows>details:not([open])::details-content{display:none}
   .rows>details[open]::details-content{order:4;grid-column:1/-1}
   .rows>details>.more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;padding:16px 18px;border-top:1px solid var(--ui-line);border-radius:10px}
@@ -158,4 +155,19 @@ input,select,textarea{width:100%}
   .rows>details>.more>button{justify-self:start;margin:4px 0}
   .ph{display:block;min-height:34px;font-size:16px}
   .more:has(>.ph:only-child){display:none !important}
+}
+@media (min-width:1200px){
+  .rows>details:last-child:nth-of-type(4)>summary{grid-column:span 3}
+  .rows>details:last-child:nth-of-type(5)>summary,.rows>details:nth-last-of-type(2):nth-of-type(7)>summary,.rows>details:last-child:nth-of-type(8)>summary{grid-column:span 2}
+  .rows>details:last-child:nth-of-type(7)>summary{grid-column:1/-1}
+}
+/* a narrow window: the month and two cards beside it, then three in a row */
+@media (min-width:880px) and (max-width:1199.9px){
+  .rows>details:last-child:nth-of-type(3n+5)>summary{grid-column:1/-1}
+  .rows>details:last-child:nth-of-type(3n+6)>summary{grid-column:span 2}
 }}
+@media (min-width:880px) and (max-width:1199.9px){
+  #screen{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #screen>.doors{flex-wrap:wrap}
+  .doors a{flex:1 1 22%}
+}
