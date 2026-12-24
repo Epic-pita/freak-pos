@@ -462,7 +462,7 @@
 <div id="helpOv" class="hide" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
   <div class="hbox">
     <div class="hhead"><h2 id="helpTitle">עזרה: דף ההזמנה</h2><button type="button" id="helpX">לסגור</button></div>
-    <div class="hlinks"><a href="./order-quickstart.html">דף מהיר להזמנה</a><a href="./receive-quickstart.html">דף מהיר לקבלה</a><a href="./order-guide.html">המדריך המלא עם תמונות</a></div>
+    <div class="hlinks"><a href="./order-quickstart.html">דף מהיר להזמנה</a><a href="./receive-quickstart.html">דף מהיר לקבלה</a><a href="./order-guide.html">המדריך המלא</a></div>
     <div class="hjump"><button type="button" data-hlp="sup">ספק</button><button type="button" data-hlp="catalog">קטלוג</button><button type="button" data-hlp="mine">ההזמנה שלי</button><button type="button" data-hlp="summary">סיכום</button><button type="button" data-hlp="recv">קבלה</button><button type="button" data-hlp="net">בלי קליטה</button></div>
     <section id="hlp-sup"><h3>בחירת ספק</h3><ol>
       <li>נכנסים מהאפליקציה FREAK צוות ולוחצים על הספק ברשימה. הספק האחרון שפתחתם עומד ראשון.</li>
@@ -1255,7 +1255,7 @@ function renderRecv(){
     (short ? '<div class="mrow short"><span>שורות שהגיעו חסרות</span><b>' + short + '</b></div>' : '') +
     (extra ? '<div class="mrow short"><span>בקופסה ולא בהזמנה</span><b>' + extra + '</b></div>' : '') +
     (rq.length ? '<div class="mnote">' + rq.length + ' ספירות עוד לא נשלחו — הן נשמרות בטלפון ונשלחות כשהחיבור חוזר.</div>' : '') +
-    '<div class="mnote">מקלידים כמה באמת הגיע. אפשר לתקן — כל תיקון נשמר כשורה חדשה ושום דבר לא נמחק.</div></div>';
+    '<div class="mnote">מקלידים כמה באמת הגיע. אפשר לתקן. כל תיקון נשמר כשורה חדשה ושום דבר לא נמחק.</div></div>';
   h += '<div class="acts"><button class="ok" id="recvAdd">+ פריט שלא ברשימה</button></div>';
   h += rows.map(r => {
     const g = r.got, v = g && g.qty !== undefined ? g.qty : '';
@@ -1264,7 +1264,7 @@ function renderRecv(){
       '<div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div>' +
       '<div class="q">' + (r.id ? 'הוזמן ' + (CAPS.receipts ? qU(r.id, r.ordered) : num(r.ordered)) : 'לא בהזמנה') + '</div></div>' +
       '<div class="s"><bdi dir="ltr">' + esc(r.sku || '') + '</bdi>' + (g && g.pending ? ' · נשמר…' : g && g.person ? ' · נספר ' + esc(g.person) : '') + '</div>' +
-      '<div class="rin">' + (r.image ? '<img class="rimg" src="' + esc(safeUrl(r.image)) + '" alt="" loading="lazy">' : '<span class="rimg ph"></span>') +
+      '<div class="rin">' + (r.image ? '<img class="rimg" src="' + esc(safeUrl(r.image)) + '" alt="" loading="lazy">' : '<img class="rimg" src="' + PLACEHOLDER + '" alt="" data-ph="1">') +
       '<label>הגיע</label><input class="got" inputmode="numeric" data-rin="' + esc(r.id || ('x:' + normT(r.title))) + '" value="' + esc(String(v)) + '">' +
       (CAPS.receipts ? '<span class="un">' + esc(unitHe(r.id)) + ' <b data-eq="' + unitsOf(r.id) + '">' + esc(eqHe(unitsOf(r.id), v)) + '</b></span>' : '') + '</div></div>';
   }).join('');
@@ -2333,7 +2333,7 @@ function brainHtml(r){
     h += '<span class="balt">גם אצל ' + esc(a.s) + ' — ' + esc(shekel(a.p)) + esc(altGapHe(r, a)) + (a.b ? ' <span class="bfl" style="display:inline">(' + esc(a.b) + ')</span>' : '') + (a.m ? '<span class="bfl">' + nowrapDoc(esc(a.m)) + '</span>' : '') + '</span>';
   }
   // the one new button: it says the brain is wrong about THIS item at THIS supplier, and asks why
-  if (markOk() && r.our_code) h += '<div class="acts"><button data-mmark="' + esc(String(r.our_code)) + '">המוח טועה — אין צורך להזמין</button></div>';
+  if (markOk() && r.our_code) h += '<div class="acts"><button data-mmark="' + esc(String(r.our_code)) + '">המוח טועה, אין צורך להזמין</button></div>';
   return h + '</div>';
 }
 /**
