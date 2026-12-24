@@ -1881,11 +1881,16 @@ function yearPaint(){
   bar.style.display = open ? 'block' : 'none';
   if(yearStuck()){
     if(!yearKnown){ toast('בודק איזו ספירה פתוחה. לנסות שוב בעוד רגע.', 'warn', 3000); yearPull(); return; }
+    if($('yearAsk').dataset.stuck===(open ? yearInfo.id : 'closed') && $('yearAsk').style.display==='block') return;   // already asked: the 20-second look does not take the person back to the first question
     const typed = $('screen-item').classList.contains('active') && activeLocs().length;
     const leave = on => { localStorage.setItem(LS.yearOn, on ? yearInfo.id : '-'+(yearInfo ? yearInfo.id : 'none')+(open ? '' : ' closed'));   /* closed: when it opens again this phone is asked again */ currentItem = null; returnScreen = 'screen-scan'; show('screen-scan'); yearPaint(); ensureScanning(); };
-    yearAsk('ספירת סוף השנה שהטלפון הזה היה בה נסגרה.'+(typed ? ' המספר שהקלדת עכשיו לא נשמר.' : '')+' מה סופרים עכשיו?',
-      (open ? [['להצטרף: '+yearName(), ()=>leave(true), 1]] : []).concat([['ספירה רגילה. היא משנה את המלאי', ()=>leave(false)]]), true);
-    $('yearAsk').dataset.stuck = '1';
+    const lost = typed ? ' המספר שהקלדת עכשיו לא נשמר.' : '', ask = (text, acts) => { yearAsk(text, acts, true); $('yearAsk').dataset.stuck = open ? yearInfo.id : 'closed'; };
+    /* the ordinary count changes the stock, so it is never the first or the only way on: a tired hand rests on "done", and the phone comes back by itself when a manager opens the count again */
+    const sure = back => ask('ספירה רגילה משנה את המלאי ואת האתר: כל מספר בה צריך להיות הסכום של כל החנות, לא של מדף אחד. לעבור אליה?', [['לא, לחזור', back, 1], ['כן, לספירה רגילה', ()=>leave(false)]]);
+    const rest = () => ask('סיימנו לספור, תודה.'+lost+' אפשר לסגור את הדף. אם מנהל יפתח שוב את הספירה, הטלפון יחזור אליה לבד.', [['צריך ספירה רגילה', ()=>sure(rest)]]);
+    const first = () => open ? ask('ספירת סוף השנה שהטלפון הזה היה בה נסגרה.'+lost+' פתוחה עכשיו '+yearName()+'.', [['להצטרף: '+yearName(), ()=>leave(true), 1], ['צריך ספירה רגילה', ()=>sure(first)]])
+      : ask('ספירת סוף השנה נסגרה.'+lost+' נשאר משהו לספור? לבקש ממנהל לפתוח אותה שוב.', [['סיימתי לספור', rest, 1], ['צריך ספירה רגילה', ()=>sure(first)]]);
+    first();
     return;
   }
   if($('yearAsk').dataset.stuck){ $('yearAsk').dataset.stuck = ''; $('yearAsk').style.display = 'none'; if(onScanScreen()) ensureScanning(); }   // the count was opened again meanwhile

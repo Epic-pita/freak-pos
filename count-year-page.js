@@ -4,7 +4,7 @@
   'use strict';
   var G = 'https://script.google.com/macros/s/', test = new URLSearchParams(location.search).get('api') === 'test';
   var API = G + (test ? 'AKfycbwem7TUlt0TW2QJHqJ8c4G7ZMkDm9zaYe97mqsI3bzTeyOq0eonV3J2W6bD9_udZft2' : 'AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1') + '/exec', TOKEN = 'freak-count-T9tfjr2xKzlZ6ylhQM96Fg';
-  var pass = window.FreakPass ? FreakPass.make('freak-count', test) : null, $ = function (id) { return document.getElementById(id); }, year = null, items = new Map(), sum = {}, lines = [], busy = false;
+  var pass = window.FreakPass ? FreakPass.make('freak-count', test) : null, $ = function (id) { return document.getElementById(id); }, year = null, items = new Map(), sum = {}, lines = [], busy = false, open = { left: 0, clash: 0 };
   function el(tag, text, cls) { var n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
   function ask(q, body) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 75000);
@@ -39,7 +39,7 @@
       if (left.length || clash.length) $('notes').appendChild(el('div', 'הרשימה עוד לא סופית' + (left.length ? '. ' + left.length + ' מוצרים לא נספרו' : '') + (clash.length ? '. ' + clash.length + ' מוצרים מחכים להחלטה' : '') + '. פותחים "לספור" ואז "מה עוד לא נספר".', 'warn'));
     }
     ['goCount', 'print', 'csv'].forEach(function (id) { $(id).classList.toggle('hide', id === 'goCount' ? !(year && year.open) : !lines.length); });
-    boss(); doc(left.length, clash.length, Object.keys(who), first, last);
+    open = { left: left.length, clash: clash.length }; boss(); doc(left.length, clash.length, Object.keys(who), first, last);
   }
   function doc(left, clash, who, first, last) {
     var d = $('doc'); d.textContent = ''; d.classList.toggle('hide', !lines.length); if (!lines.length) return;
@@ -67,14 +67,18 @@
     if (!window.FreakPass || !FreakPass.tag()) { $('boss').classList.toggle('hide', !!year); $('bossText').textContent = 'כדי לפתוח ספירה נכנסים קודם ל-FREAK צוות בדפדפן הזה.'; return; }
     $('boss').classList.remove('hide'); var a = $('bossActs'), now = new Date(Date.now()), y = String(now.getMonth() < 6 ? now.getFullYear() - 1 : now.getFullYear()); a.textContent = '';
     var pad = function (v) { return ('0' + v).slice(-2); }, trial = 'ניסיון-' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes());
-    var put = function (text, id, open, sure, main) { var b = el('button', text, main ? 'main' : ''); b.onclick = function () { if (sure && !confirm(sure)) return; set(id, open, b); }; a.appendChild(b); };
-    if (year && year.open) { $('bossText').textContent = 'בזמן הספירה המלאי והאתר לא משתנים.'; put('לסגור את ' + name(), year.id, false, 'לסגור? אחרי הסגירה אי אפשר להוסיף ספירות. אפשר לפתוח שוב.', false); }
-    else { $('bossText').textContent = 'כשפותחים, כל טלפון בדף הספירה נשאל אם להצטרף. בזמן הספירה המלאי והאתר לא משתנים.'; put((year && year.id === y ? 'לפתוח שוב את ספירת ' : 'לפתוח את ספירת סוף שנה ') + y, y, true, '', true); put('ספירת ניסיון, נפרדת', trial, true); }
+    var put = function (text, id, open, sure, main) { var b = el('button', text, main ? 'main' : ''); b.onclick = function () { if (sure && !confirm(sure())) return; set(id, open, b); }; a.appendChild(b); };
+    if (year && year.open) { $('bossText').textContent = 'בזמן הספירה המלאי והאתר לא משתנים.'; put('לסגור את ' + name(), year.id, false, function () { return (open.left ? 'עוד לא נספרו ' + open.left + ' מוצרים. ' : 'כל המוצרים נספרו. ') + (open.clash ? open.clash + ' מחכים לבדיקה. ' : '') + 'לסגור? אחרי הסגירה אי אפשר להוסיף ספירות. אפשר לפתוח שוב.'; }, false); }
+    else { $('bossText').textContent = 'כשפותחים, כל טלפון בדף הספירה נשאל אם להצטרף. בזמן הספירה המלאי והאתר לא משתנים.'; put((year && year.id === y ? 'לפתוח שוב את ספירת ' : 'לפתוח את ספירת סוף שנה ') + y, y, true, null, true); put('ספירת ניסיון, נפרדת', trial, true); }
   }
   function set(id, open, b) {
     b.disabled = true; $('bossMsg').textContent = 'שומר…';
-    pass.get().then(function (p) { return p ? ask(null, { action: 'yearSet', p: p, id: id, open: open }) : { ok: false, error: 'NO' }; }).then(function (r) {
-      $('bossMsg').textContent = r.ok ? '' : r.error === 'NOT_ALLOWED' ? 'רק מנהל יכול לפתוח ולסגור ספירה.' : 'לא הצליח. לנסות שוב בעוד רגע.'; b.disabled = false; if (r.ok) load();
+    var go = function (again) {
+      return pass.get().then(function (p) { return p ? ask(null, { action: 'yearSet', p: p, id: id, open: open }) : { ok: false, error: 'NO_PASS' }; })
+        .then(function (r) { if (r.error === 'BAD_TOKEN' && again) { pass.drop(); return go(false); } return r; });   // the pass lives five minutes and this computer's clock may be behind: once more with a new one
+    };
+    go(true).then(function (r) {
+      $('bossMsg').textContent = r.ok ? '' : r.error === 'NOT_ALLOWED' ? 'רק מנהל יכול לפתוח ולסגור ספירה.' : r.error === 'NO_PASS' || r.error === 'BAD_TOKEN' ? 'הכניסה ל-FREAK צוות לא אושרה. לחכות דקה ולנסות שוב. אם זה חוזר: להיכנס מחדש ל-FREAK צוות ולרענן את הדף.' : 'לא הצליח. לנסות שוב בעוד רגע.'; b.disabled = false; if (r.ok) load();
     }).catch(function () { $('bossMsg').textContent = 'אין תשובה. לרענן ולבדוק אם זה נשמר.'; b.disabled = false; });
   }
   $('print').onclick = function () { window.print(); }; $('csv').onclick = csv; $('again').onclick = function () { load(); };
