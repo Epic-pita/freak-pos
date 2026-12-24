@@ -65,10 +65,10 @@
     return at ? para('נכון ל-' + ltr(whenAt(at, now)), 'asof') : '';
   }
   /** the small "?" of one part: it opens the screen's help at #help-<id> */
-  function helpQ(id, k) { return '<p class="help-at"><button type="button" class="help-q" data-help="' + id + '" aria-label="עזרה: ' + k + '">?</button></p>'; }
+  function helpQ(id, k) { return '<button type="button" class="help-q" data-help="' + id + '" aria-label="עזרה: ' + k + '">?</button>'; }
   function row(id, k, head, body, s, name) {
     return '<details class="row" id="r-' + id + '" data-row="' + id + '"' + (s.ui.open[id] ? ' open' : '') + '><summary><span class="k">' + k + '</span><span class="v">' + head +
-      '</span></summary><div class="more">' + body + helpQ(id, name || k) + '</div></details>';
+      '</span>' + helpQ(id, name || k) + '</summary><div class="more"><h2 class="ph">' + (name || k) + '</h2>' + body + '</div></details>';
   }
   function table(head, rows) {
     return '<table><thead><tr>' + head.map(function (h) { return '<th scope="col">' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.map(function (r) {
@@ -77,7 +77,7 @@
   var WAIT = '<span class="wait">נטען…</span>';
   /** a part that is not there to show: still loading, not connected, or not read. null = the part has content. */
   function gone(p, s, off) {
-    if (!p) return s.srvErr ? late(esc(s.srvErr)) : WAIT;
+    if (!p) return s.srvErr ? dim('לא נקרא') : WAIT;      // why is said once, at the month
     if (p.off) return dim(off);
     if (p.error) return late(esc(p.error));
     return null;
@@ -86,12 +86,12 @@
 
   // ---------- 1. the month so far ----------
   function monthHtml(s) {
-    var m = s.srv && s.srv.month, open = '<section class="month">';
-    if (!m) return open + '<h2>החודש</h2>' + para(s.srvErr ? late(esc(s.srvErr)) : WAIT) + '</section>';
-    if (m.error) return open + '<h2>החודש</h2>' + para(late(esc(m.error))) + '</section>';
+    var m = s.srv && s.srv.month, open = '<section class="month">', HEAD = '<h2>החודש' + helpQ('month', 'החודש עד עכשיו') + '</h2>';
+    if (!m) return open + HEAD + (s.srvErr ? para(late(esc(s.srvErr) + '.')) + '<div class="acts"><button type="button" id="again">לנסות שוב</button></div>' : para(WAIT)) + '</section>';
+    if (m.error) return open + HEAD + para(late(esc(m.error))) + '</section>';
     var t = m.target && !m.target.error ? m.target : null, out = '', today = wall(m.at).iso, next = today.slice(0, 7) !== m.ym;
     var until = !m.through ? '' : !next && gap(m.through, today) === 1 && today === s.today ? 'עד אתמול' : 'עד ' + ltr(dm(m.through));
-    out += '<h2>' + esc(m.name) + ' ' + until + ', כל ההכנסות</h2>';
+    out += '<h2>' + esc(m.name) + ' ' + until + ', כל ההכנסות' + helpQ('month', 'החודש עד עכשיו') + '</h2>';
     if (m.cur === null) out += para(m.n === 0 && !m.late ? esc(m.name) + ' מתחיל היום. המספר הראשון יופיע מחר.' : late(esc(m.late || 'לא נקרא כרגע: ' + m.missing.join(', '))));
     else {
       var pass = Math.round(m.n / m.days * 100);
@@ -119,7 +119,7 @@
       return c.error ? [esc(c.name), late(esc(c.error)), ''] : [esc(c.name), ils(c.cur), ils(c.prev)]; }));
     d += para('הסכומים כוללים מע״מ. ימי הכיף והחוגים משולמים בקופה או באתר ולכן הם כבר בפנים. הסכום של האתר הוא לפני החזרים חלקיים.', 'dim');
     if (t) d += para('היעד לכל חודש ב-' + ltr(t.year) + ': ' + ils(t.amount) + '. משנים אותו במסך הניהול.');
-    d += asOf(m.at, m.stale, s.now) + helpQ('month', 'החודש עד עכשיו');
+    d += asOf(m.at, m.stale, s.now);
     return open + out + '<details data-row="month"' + (s.ui.open.month ? ' open' : '') + '><summary class="link">פירוט</summary><div class="more">' + d + '</div></details></section>';
   }
 
@@ -171,7 +171,7 @@
       return [MON[q.m - 1], q.prev ? ils(q.prev.total) : dim('אין'), q.cur ? ils(q.cur.total) : dim(v.cur.some(function (x) { return +x.ym.slice(5) > q.m; }) ? 'חסר' : 'עוד לא נסגר'), q.cur && q.prev ? change(q.cur.total, q.prev.total) : '—']; }));
     body += yearTable(v.y - 1, v.prev, s) + yearTable(v.y, v.cur, s);
     var old = h.months.filter(function (x) { return x.old > 0; });
-    if (old.length) body += para('בחודשים ' + old.map(function (x) { return MON[+x.ym.slice(5) - 1] + ' ' + ltr(x.ym.slice(0, 4)); }).join(', ') + ' נוספו ' + ils(sum(old, function (x) { return x.old; })) +
+    if (old.length) body += para((old.length === 1 ? 'ב' : 'בחודשים ') + old.map(function (x) { return MON[+x.ym.slice(5) - 1] + ' ' + ltr(x.ym.slice(0, 4)); }).join(', ') + ' נוספו ' + ils(sum(old, function (x) { return x.old; })) +
       ' ממסופון ישן. הדוח שלו הגיע במייל והוא לא נספר בדוחות החודשיים שנסגרו, לכן הסכום כאן גבוה מהם.');
     var last = v.cur[v.cur.length - 1], end = MON[+last.ym.slice(5) - 1] + ' ' + ltr(last.ym.slice(0, 4));
     body += para('הסכומים נכונים עד סוף ' + end + '. החודש שעוד לא נסגר מופיע למעלה, בנפרד.', 'dim') +
@@ -263,7 +263,7 @@
 
   function doorsHtml() {
     var D = [['./manage.html', 'מסך הניהול', 'היעד והמשימות שם'], ['./board.html', 'לוח הבקרה המלא', '']];
-    return '<nav class="doors" aria-label="למסכים האחרים">' + D.map(function (x) { return '<a href="' + x[0] + '"><span>' + x[1] + '</span>' + (x[2] ? dim(x[2]) : '') + '</a>'; }).join('') + '</nav>';
+    return '<nav class="doors" aria-label="למסכים האחרים"><div class="doors-h"><h2>למסכים האחרים</h2>' + helpQ('doors', 'למסכים האחרים') + '</div>' + D.map(function (x) { return '<a href="' + x[0] + '"><span>' + x[1] + '</span>' + (x[2] ? dim(x[2]) : '') + '</a>'; }).join('') + '</nav>';
   }
 
   /** the whole screen. s: { now, today, srv, srvErr, ui: { open } } */

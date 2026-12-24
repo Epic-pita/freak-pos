@@ -141,9 +141,10 @@ input,select,textarea{width:100%}
   .rows>details>summary:hover{border-color:var(--ui-sel-line)}
   .rows>details[open]>summary{border-radius:10px;border-color:var(--ui-sel-line);background:var(--ui-sel)}
   .rows>details[open]>summary :is(.dim,.wait){color:#c7d2fe}
-  /* the last row of the cards is always full: one card over it all, or two halves */
-  .rows>details:last-child:nth-of-type(3n+1)>summary{grid-column:1/-1}
-  .rows>details:nth-last-of-type(2):nth-of-type(3n+1)>summary,.rows>details:last-child:nth-of-type(3n+2)>summary{grid-column:span 2}
+  /* two rows of three stand beside the month, what is over stands under it over the whole width: no hole in any row */
+  .rows>details:last-child:nth-of-type(4)>summary{grid-column:span 3}
+  .rows>details:last-child:nth-of-type(5)>summary,.rows>details:nth-last-of-type(2):nth-of-type(7)>summary,.rows>details:last-child:nth-of-type(8)>summary{grid-column:span 2}
+  .rows>details:last-child:nth-of-type(7)>summary{grid-column:1/-1}
   .rows>details:not([open])::details-content{display:none}
   .rows>details[open]::details-content{order:4;grid-column:1/-1}
   .rows>details>.more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;padding:16px 18px;border-top:1px solid var(--ui-line);border-radius:10px}

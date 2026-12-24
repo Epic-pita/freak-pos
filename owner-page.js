@@ -10,8 +10,9 @@
   var APP_API = G + (TEST ? 'AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw' : 'AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA') + '/exec';
   var APP_PAGE = 'https://epic-pita.github.io/freak-app/' + (TEST ? 't1/' : ''), IN = [APP_PAGE, 'ל-FREAK צוות'], MANAGE = ['./manage.html', 'למסך הניהול'];
   var KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', MIN = 60000, REFRESH = 5 * MIN;
+  var WIDE = window.matchMedia('(min-width: 1000px)');
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg'), help = $('help');
-  var S = { now: Date.now(), today: '', srv: null, srvErr: '', ui: { open: {} } };
+  var S = { now: Date.now(), today: '', srv: null, srvErr: '', ui: { open: WIDE.matches ? { closed: true } : {} } };   // a computer opens with the closed month under the cards
   var busy = false, keyRefused = false, closed = false, back = null, whose = '';
 
   // ---------- this browser's storage: read only ----------
@@ -39,7 +40,7 @@
   function say(text, link) {
     msg.textContent = text || '';
     if (text && link) { msg.appendChild(document.createTextNode(' ')); var a = document.createElement('a'); a.href = link[0]; a.textContent = link[1]; msg.appendChild(a); }
-    msg.hidden = !text; msg.className = link ? 'flow' : '';
+    msg.hidden = !text; msg.className = link ? 'flow' : 'ui-toast';
     clearTimeout(say.t); if (text && !link) say.t = setTimeout(function () { msg.hidden = true; }, 7000);
   }
   function shut(text, link) {                       // no right, or not signed in: no number stays on the screen
@@ -109,9 +110,13 @@
   });
 
   // ---------- taps ----------
-  host.addEventListener('toggle', function (e) { var r = e.target.dataset && e.target.dataset.row; if (r && host.contains(e.target)) S.ui.open[r] = e.target.open; }, true);
+  host.addEventListener('toggle', function (e) { var r = e.target.dataset && e.target.dataset.row; if (!r || !host.contains(e.target)) return; S.ui.open[r] = e.target.open;
+    // on a computer the lines are cards and one of them is open under the others
+    if (WIDE.matches && e.target.open && e.target.classList.contains('row')) Array.prototype.forEach.call(host.querySelectorAll('.row[open]'), function (d) { if (d !== e.target) d.open = false; }); }, true);
+  host.addEventListener('click', function (e) { if (e.target.closest('#again')) load(); });
   $('refresh').addEventListener('click', load);
 
+  document.querySelector('.ui-home').href = APP_PAGE;
   whose = appSid() || get(KEY); draw(); load();
   setInterval(function () { if (!document.hidden) load(); }, REFRESH);
   window.addEventListener('online', load);
