@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f1a20">
+<meta name="theme-color" content="#0f172a">
+<meta name="robots" content="noindex">
 <title>FREAK · מדריך דיווח חוגים באפליקציית הצוות</title>
 <link rel="icon" href="./icon-192.png">
 <!--
@@ -11,48 +12,49 @@
   real page at 390 px over the real server code and an invented week (guides/tools/make_shots.py gd). No web fonts, nothing outside this folder.
 -->
 <style>
-  :root{ --bg:#0f1a20; --surface:#16262e; --surface2:#1d323c; --line:#2a4450; --teal:#3d7a94; --amber-hi:#ffd479; --ink:#e8eef1; --dim:#8fa6b0 }
+  :root{ --bg:#090d16; --surface:#151d30; --surface2:#1f2c48; --line:#23304c; --teal:#a5b4fc; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8}
   *{box-sizing:border-box}
-  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:17px; line-height:1.55}
-  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
+  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid var(--line); padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
   header h1{margin:0; font-size:20px; color:var(--teal)}
-  header p{margin:4px 0 0; color:var(--dim); font-size:14px}
+  header p{margin:4px 0 0; color:var(--dim); font-size:15px}
   main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
-  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:15px}
-  nav a{color:var(--teal); text-decoration:none; display:inline-block; margin:3px 0 3px 14px; min-height:32px}
-  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:14px; font-size:16px}
+  nav a{color:var(--teal); text-decoration:none; display:inline-flex; margin:3px 0 3px 14px; min-height:44px; align-items:center}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px}
   h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
-  h2 .n{background:var(--teal); color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h2 .n{background:#4f46e5; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
   h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
   figure{margin:10px 0 14px; text-align:center}
-  figure img{max-width:100%; width:330px; border:1px solid var(--line); border-radius:14px; background:#000}
-  figcaption{font-size:13px; color:var(--dim); margin-top:6px}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:10px; background:#000}
+  figure.wide img{width:100%}
+  figcaption{font-size:14px; color:var(--dim); margin-top:6px}
   ol,ul{padding-inline-start:22px; margin:8px 0}
   li{margin:6px 0}
   b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
-  .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
-  .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
-  a{color:var(--teal)}
-  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} }
+  .tip{background:#1e1b4b; color:#c7d2fe; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  .warn{background:#231a0a; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  a{color:#38bdf8}
+  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
 </style>
 </head>
 <body>
 <header>
   <h1>מדריך למנחים · דיווח חוגים באפליקציית הצוות</h1>
-  <p>הלשונית 🎲 חוגים באפליקציית הסידור · דף מהיר: <a href="./guides-tab-quickstart.html">guides-tab-quickstart.html</a></p>
+  <p><a href="https://epic-pita.github.io/freak-schedule/?tab=guides">למסך החוגים</a> · <a href="./guides-tab-quickstart.html">הדף המהיר</a></p>
   <p>בתמונות מופיעים קודים במקום שמות של מנחים ושל שחקנים.</p>
 </header>
 <main>
 <nav>
-  <a href="#s1">1 איפה זה</a><a href="#s2">2 הקבוצות</a><a href="#s3">3 דיווח מפגש</a><a href="#s4">4 בלי קליטה</a><a href="#s5">5 מפגש שנשכח</a><a href="#s6">6 שעות</a><a href="#s7">7 גיגים</a><a href="#s8">8 קישורים</a><a href="#s9">9 עזרה</a>
+  <a href="#s1">1 איפה זה</a><a href="#s2">2 הקבוצות</a><a href="#s3">3 דיווח מפגש</a><a href="#s4">4 בלי קליטה</a><a href="#s5">5 דיווח חסר והשלמה</a><a href="#s6">6 שעות</a><a href="#s7">7 גיגים</a><a href="#s8">8 קישורים</a><a href="#s9">9 העזרה במסך</a>
 </nav>
 
 <section id="s1">
   <h2><span class="n">1</span>איפה זה</h2>
   <ol>
     <li>נכנסים לאפליקציית הסידור עם הכניסה הרגילה שלך. אין קוד נוסף למנחים.</li>
-    <li>לוחצים 🎲 חוגים בפס התחתון.</li>
-    <li>המסך פתוח למי שמסומן כמנחה. מנהלים רואים מסך אחר עם כל החוגים והוא במדריך <a href="./groups-tab-guide.html">groups-tab-guide.html</a>.</li>
+    <li>לוחצים "חוגים": בטלפון בפס התחתון, במחשב בתפריט שבצד.</li>
+    <li>המסך פתוח למי שמסומן כמנחה. מנהלים רואים מסך אחר עם כל החוגים ולו יש <a href="./groups-tab-guide.html">מדריך משלו</a>.</li>
   </ol>
   <h3>כשזה לא עובד</h3>
   <p>"השם שלך עוד לא מחובר לרשימת המנחים": מבקשים ממנהל החוגים להוסיף את קוד העובד שלך. "הכניסה לא אושרה": סוגרים את האפליקציה ופותחים שוב.</p>
@@ -62,11 +64,11 @@
   <h2><span class="n">2</span>הקבוצות</h2>
   <figure><img src="./guide/gd-01-home.jpg" alt="הקבוצות של המנחה"><figcaption>קבוצות</figcaption></figure>
   <ul>
-    <li><b class="mark">1</b>הלשוניות: קבוצות, שעות, גיגים, קישורים. המספר ליד גיגים הוא כמה גיגים פתוחים. <b class="mark">2</b>? על הלשונית הפתוחה.</li>
+    <li><b class="mark">1</b>הלשוניות: קבוצות, שעות, גיגים, קישורים. המספר ליד גיגים הוא כמה גיגים פתוחים. <b class="mark">2</b>? פותח את העזרה על הלשונית הפתוחה. "EN" לידו מחליף את הלשונית לאנגלית ובחזרה לעברית.</li>
     <li><b class="mark">3</b>"היום": הקבוצות שלך שנפגשות היום. מתחת יש את שאר הקבוצות שלך. לוחצים על קבוצה כדי לדווח.</li>
-    <li><b class="mark">4</b>"◂ החלפה של מנחה אחר": לוחצים "אני מחליף/ה" ליד הקבוצה ואז "לאשר החלפה". ההחלפה נרשמת על שמך ופתוחה עד סוף מחר.</li>
+    <li><b class="mark">4</b>"החלפה של מנחה אחר": לוחצים "אני מחליף/ה" ליד הקבוצה ואז "לאשר החלפה". ההחלפה נרשמת על שמך ופתוחה עד סוף מחר.</li>
   </ul>
-  <div class="tip">בין הקבוצות יכולים להופיע כרטיסים: התראה מההנהלה, "גיג בשבוע הקרוב" ו"חסרים לנו פרטים שלך". התראה קוראים ולוחצים "ראיתי". פרטים חסרים ממלאים ולוחצים "לשמור".</div>
+  <div class="tip">מעל הקבוצות וביניהן יכולים להופיע כרטיסים: דיווח חסר (פרק 5), התראה מההנהלה, "גיג בשבוע הקרוב" ו"חסרים לנו פרטים שלך". התראה קוראים ולוחצים "ראיתי". פרטים חסרים ממלאים ולוחצים "לשמור".</div>
 </section>
 
 <section id="s3">
@@ -78,7 +80,13 @@
     <li><b class="mark">3</b>"הערה" פותח שדה. ההערה מגיעה למנהל החוגים. שחקן שעזב: בתוך ההערה "עזב את הקבוצה" ולחיצה נוספת.</li>
     <li><b class="mark">4</b>"מה היה": התקיים, בוטל - פיצוי בשעות, או חופשה. <b class="mark">5</b>"משך": כמה זמן נמשך המפגש.</li>
     <li><b class="mark">6</b>"סיימתי, לשמור". השעות שלך נרשמות עם הדיווח.</li>
-    <li><b class="mark">7</b>"◂ תיקון מפגשים אחרים בחודש". ההסבר בפרק 5. <b class="mark">8</b>? על הדיווח.</li>
+    <li><b class="mark">7</b>"תיקון מפגשים אחרים בחודש". ההסבר בפרק 5. <b class="mark">8</b>? פותח את העזרה על הדיווח.</li>
+  </ol>
+  <h3>הגיע מישהו שלא ברשימה</h3>
+  <figure><img src="./guide/gd-10-guest.jpg" alt="הטופס של מי שלא ברשימה"><figcaption>"הגיע מישהו שלא ברשימה"</figcaption></figure>
+  <ol>
+    <li>מתחת לרשימה לוחצים "הגיע מישהו שלא ברשימה". <b class="mark">1</b>כותבים את השם. <b class="mark">2</b>בוחרים באיזה תאריך הגיע. הגיע יותר מפעם אחת? "עוד תאריך".</li>
+    <li>אפשר להוסיף הערה, למשל טלפון. <b class="mark">3</b>"להעביר למנהל החוגים". זה לא מסמן נוכחות ולא מחייב אף אחד.</li>
   </ol>
   <h3>כשזה עובד</h3>
   <p>הודעה ירוקה למעלה והמפגש מסומן "דווח" עם מה שבחרת.</p>
@@ -89,23 +97,37 @@
 
 <section id="s4">
   <h2><span class="n">4</span>בלי קליטה</h2>
-  <figure><img src="./guide/gd-03-queue.jpg" alt="דיווח שמחכה בטלפון"><figcaption>דיווח שעוד לא הגיע לשרת</figcaption></figure>
+  <figure><img src="./guide/gd-03-queue.jpg" alt="דיווח שמחכה במכשיר"><figcaption>דיווח שעוד לא הגיע לשרת</figcaption></figure>
   <ol>
-    <li><b class="mark">1</b>מסגרת כתומה "עוד לא נשמר במערכת": הדיווח שמור בטלפון. הוא נשלח לבד כשיש קליטה והאפליקציה פתוחה.</li>
+    <li><b class="mark">1</b>מסגרת כתומה "עוד לא נשמר במערכת": הדיווח שמור במכשיר. הוא נשלח לבד כשיש קליטה והאפליקציה פתוחה.</li>
     <li><b class="mark">2</b>"לשלוח עכשיו" מנסה מיד.</li>
-    <li>מסגרת אדומה "לא נשמר": כתוב בה למה. "לנסות שוב" שולח שוב. "לוותר על הדיווח" ולחיצה נוספת מוחקים אותו מהטלפון.</li>
+    <li>מסגרת אדומה "לא נשמר": כתוב בה למה. "לנסות שוב" שולח שוב. "לוותר על הדיווח" ולחיצה נוספת מוחקים אותו מהמכשיר.</li>
     <li>"מישהו שינה את המפגש הזה אחרי שפתחת אותו": בוחרים "לשמור את הסימון שלי" או מוותרים.</li>
   </ol>
-  <div class="warn">כתוב שהטלפון לא מצליח לשמור את הסימונים? לא סוגרים את האפליקציה עד שהם נשלחים.</div>
+  <div class="warn">כתוב שהמכשיר לא מצליח לשמור את הסימונים? לא סוגרים את האפליקציה עד שהם נשלחים.</div>
 </section>
 
 <section id="s5">
-  <h2><span class="n">5</span>מפגש שנשכח</h2>
+  <h2><span class="n">5</span>דיווח חסר והשלמה</h2>
+  <figure><img src="./guide/gd-08-missing.jpg" alt="הכרטיסים חסר דיווח וחסר תאריך להשלמה"><figcaption>מה שמחכה לך, מעל הקבוצות</figcaption></figure>
+  <ul>
+    <li><b class="mark">1</b>"חסר דיווח": מפגש שלך שעוד לא דווח. לוחצים "לדווח", מסמנים מי הגיע ושומרים. בלי דיווח לא נרשמות שעות. הכרטיס יורד אחרי שמדווחים.</li>
+    <li><b class="mark">2</b>"חסר תאריך להשלמה": מפגש שבוטל עם פיצוי בשעות ואין לו תאריך חדש. לוחצים "לכתוב תאריך".</li>
+  </ul>
+  <h3>מתי ההשלמה?</h3>
+  <figure><img src="./guide/gd-09-makeup.jpg" alt="השדה מתי ההשלמה"><figcaption>מפגש שבוטל עם פיצוי בשעות</figcaption></figure>
   <ol>
-    <li>בתוך הקבוצה לוחצים "◂ תיקון מפגשים אחרים בחודש".</li>
+    <li><b class="mark">1</b>כשבוחרים "בוטל - פיצוי בשעות" נפתח השדה "מתי ההשלמה?". <b class="mark">2</b>בוחרים את התאריך. עוד אין תאריך? אפשר לשמור ולכתוב אותו אחר כך. ההתראה תישאר עד אז.</li>
+    <li><b class="mark">3</b>"לא תהיה השלמה", אם לא יהיה מפגש במקום. ההתראה יורדת. <b class="mark">4</b>"סיימתי, לשמור".</li>
+    <li>ההשלמה התקיימה? לוחצים "לדווח" בכרטיס, בוחרים "התקיים", מסמנים מי הגיע ושומרים. אז נרשמות השעות. נדחתה? כותבים תאריך חדש.</li>
+  </ol>
+  <h3>מפגש שנשכח</h3>
+  <ol>
+    <li>בתוך הקבוצה לוחצים "תיקון מפגשים אחרים בחודש".</li>
     <li>בטבלה לוחצים על משבצת כדי לסמן ✓ או לבטל. בתאריך שעוד לא דווח, ה-✓ הראשון בוחר לבד "התקיים".</li>
     <li>מתחת לטבלה בוחרים מה היה בכל תאריך.</li>
     <li>"לשמור את התיקונים".</li>
+    <li>המפגש התקיים ביום אחר? באותה טבלה לוחצים "הייתה השלמה" ובוחרים את התאריך.</li>
   </ol>
 </section>
 
@@ -124,7 +146,7 @@
   <h2><span class="n">7</span>גיגים</h2>
   <figure><img src="./guide/gd-05-gigs.jpg" alt="גיגים פתוחים"><figcaption>גיגים</figcaption></figure>
   <ol>
-    <li><b class="mark">1</b>"אני בפנים" ולחיצה נוספת. בגיג עם דרישות, הלחיצה השנייה אומרת שקראת אותן.</li>
+    <li><b class="mark">1</b>"אני בפנים" ולחיצה נוספת לאישור. בגיג עם דרישות, הלחיצה השנייה אומרת שקראת אותן.</li>
     <li><b class="mark">2</b>"הכישורים שלי לגיגים": "לערוך", מסמנים ו"לשמור כישורים". גיג שדורש כישור נפתח רק למי שסימן אותו.</li>
     <li>חסר לך כישור? "מעניינת אותי הכשרה".</li>
     <li>לצאת מגיג: "לבטל השתתפות" ולחיצה נוספת. פחות משבוע לפני הגיג יש במקומו "נשאר פחות משבוע. לדבר עם החנות", שפותח וואטסאפ.</li>
@@ -141,10 +163,10 @@
 </section>
 
 <section id="s9">
-  <h2><span class="n">9</span>עזרה</h2>
+  <h2><span class="n">9</span>העזרה במסך</h2>
   <figure><img src="./guide/gd-07-help.jpg" alt="חלון העזרה"><figcaption>העזרה בתוך המסך</figcaption></figure>
   <ul>
-    <li>? ליד הלשוניות ובתוך קבוצה פותח את העזרה בחלק של המסך שמולך. <b class="mark">1</b>הכפתורים למעלה עוברים לחלק אחר.</li>
+    <li>? ליד הכותרת ובתוך קבוצה פותח את העזרה בחלק של המסך שמולך. <b class="mark">1</b>הכפתורים למעלה עוברים לחלק אחר.</li>
     <li>"סגור", או כפתור Esc במקלדת, חוזר למסך. מה שסימנת נשאר.</li>
   </ul>
 </section>
