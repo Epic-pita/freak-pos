@@ -54,10 +54,10 @@
   function para(s, cls) { return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + s + '</p>'; }
   function btn(act, text, o) {
     o = o || {};
-    return '<button type="button" data-act="' + act + '"' + (o.box ? ' data-box="' + o.box + '"' : '') + (o.v ? ' data-v="' + o.v + '"' : '') + (o.quiet ? ' class="quiet"' : '') +
+    return '<button type="button" data-act="' + act + '"' + (o.box ? ' data-box="' + o.box + '"' : '') + (o.v ? ' data-v="' + o.v + '"' : '') + ' class="ui-btn' + (o.quiet ? ' quiet' : '') + '"' +
       (o.pressed !== undefined ? ' aria-pressed="' + (o.pressed ? 'true' : 'false') + '"' : '') + (o.off ? ' disabled' : '') + '>' + text + '</button>';
   }
-  function schedLink() { return '<a href="' + SCHEDULE + '">להיכנס לסידור פעם אחת בטלפון הזה</a>'; }
+  function schedLink() { return '<a href="' + SCHEDULE + '">להיכנס לסידור פעם אחת במכשיר הזה</a>'; }
 
   // ---------- the answers, cut to what the screen needs ----------
   /** mgrHoursWeeks' answer → what the screen needs, or null when it is not a good answer */
@@ -133,7 +133,7 @@
     return para(late(esc(text))) + (why ? para(esc(why), 'dim') : '') + '<div class="acts">' + btn('retry', 'לנסות שוב', { box: box }) + '</div>';
   }
   function seg(box, cur) {
-    return '<div class="seg" role="group" aria-label="תקופה">' + (box === 'hours' ? HOUR_RANGES : RANGES).map(function (r) { return btn('range', r[1], { box: box, v: r[0], pressed: cur === r[0], quiet: cur !== r[0] }); }).join('') + '</div>';
+    return '<div class="seg ui-tabs" role="group" aria-label="תקופה">' + (box === 'hours' ? HOUR_RANGES : RANGES).map(function (r) { return btn('range', r[1], { box: box, v: r[0], pressed: cur === r[0], quiet: cur !== r[0] }); }).join('') + '</div>';
   }
   function head(box, title, help) {
     return '<div class="bh"><h2 id="h-' + box + '">' + title + '</h2><button type="button" class="help-q" data-help="' + help + '" aria-label="עזרה: ' + esc(title) + '">?</button></div>';
@@ -154,12 +154,13 @@
     y.months.forEach(function (m) { wait += m.waiting.rows; });
     var span2 = function (a) { return a.length > 1 ? name(a[0].ym) + ' עד ' + name(a[a.length - 1].ym) : name(a[0].ym); };
     var num4 = function (x) { return esc(str(x.months[0] && x.months[0].ym).slice(0, 4)); };
-    var out = both ? '<div class="seg" role="group" aria-label="שנה">' + [hw.data.year, hw.data.lastYear].map(function (x) { var on = x === y; return btn('year', num4(x), { box: 'hours', v: x === hw.data.lastYear ? 'last' : 'this', pressed: on, quiet: !on }); }).join('') + '</div>' : '';
+    var out = both ? '<div class="seg ui-tabs" role="group" aria-label="שנה">' + [hw.data.year, hw.data.lastYear].map(function (x) { var on = x === y; return btn('year', num4(x), { box: 'hours', v: x === hw.data.lastYear ? 'last' : 'this', pressed: on, quiet: !on }); }).join('') + '</div>' : '';
     out += '<div class="cols"><div>' + para('<b>' + (y === hw.data.year ? 'השנה, ' : '') + num4(y) + ': ' + hrs(y.total) + ' שעות</b>');
     out += '<table><thead><tr><th scope="col">חודש</th><th scope="col">שעות</th></tr></thead><tbody>' + y.months.map(function (m) {
       return '<tr><th scope="row">' + name(m.ym) + '</th><td>' + (m.total === null ? 'לא נקרא' : hrs(m.total)) + '</td></tr>' + (m.waiting.rows ? '<tr><td colspan="2" class="dim">' + waits(m.waiting) + '</td></tr>' : '');
     }).join('') + '</tbody></table>' + (wait ? para(dim('השעות שמחכות לא בסכום')) : '') + (y === hw.data.year ? hw.data.month.notes : (hw.data.prev && str(hw.data.prev.ym).slice(0, 4) === num4(y) ? hw.data.prev.notes : [])).map(function (n) { return para(late(name((y === hw.data.year ? hw.data.month : hw.data.prev).ym) + ': ' + esc(n))); }).join('') + '</div><div>';
-    out += '<details class="sub" data-row="people" open><summary class="link">לפי עובד</summary><ul class="who">' + shown.map(function (p) {
+    if (!shown.length) out += para('אין פירוט לפי עובד לשנה הזאת.', 'dim') + '</div></div>';
+    else out += '<details class="sub" data-row="people" open><summary class="link">לפי עובד</summary><ul class="who">' + shown.map(function (p) {
       var parts = y.months.filter(function (m) { return num(p.byMonth[m.ym]) && p.byMonth[m.ym] > 0; }).map(function (m) { return name(m.ym) + ' ' + hrs(p.byMonth[m.ym]); }).join(', ');
       return '<li><b>' + esc(nm(p)) + '</b> ' + hrs(p.total) + ' שעות' + (parts ? '<br><span class="dim">' + parts + '</span>' : '') + (p.waiting > 0 ? '<br><span class="dim">' + waits({ rows: 1, hours: p.waiting }) + '</span>' : '') + '</li>';
     }).join('') + '</ul></details></div></div>';
@@ -201,9 +202,10 @@
         return '<li><b>' + esc(nm(p)) + '</b> ' + hrs(p.total) + ' שעות' + (parts ? '<span class="dim">: ' + parts + '</span>' : '') + (p.waiting.rows ? '<br><span class="dim">' + waits(p.waiting) + '</span>' : '') + '</li>';
       }).join('') + '</ul>' : para('אין שעות לאף עובד בחודש הזה.', 'dim');
     }
-    out += '<details class="sub" data-row="people"' + (s.ui.open.people ? ' open' : '') + '><summary class="link">לפי עובד</summary>' + people + '</details></div></div>';
+    if (r === 'week') out += people + '</div></div>';     // one sentence needs no line to open
+    else out += '<details class="sub" data-row="people"' + (s.ui.open.people ? ' open' : '') + '><summary class="link">לפי עובד</summary>' + people + '</details></div></div>';
     out += sourceLine(hw, s.now, what) + (m.till ? para('הקופה נקראה ב-' + ltr(m.till), 'asof') : '');
-    out += para('<a href="' + SCHEDULE + '">אישור שעות ותיקונים נעשים בסידור</a>', 'dim');
+    out += '<a class="go" href="' + SCHEDULE + '">אישור שעות ותיקונים נעשים בסידור</a>';
     return out + '</section>';
   }
 

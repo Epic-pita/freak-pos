@@ -63,7 +63,7 @@
   function say(text, link) {
     msg.textContent = text || '';
     if (text && link) { msg.appendChild(document.createTextNode(' ')); var a = document.createElement('a'); a.href = link[0]; a.textContent = link[1]; msg.appendChild(a); }
-    msg.hidden = !text; msg.className = link ? 'flow' : '';
+    msg.hidden = !text; msg.className = link ? 'flow' : 'ui-toast';
     clearTimeout(say.t); if (text && !link) say.t = setTimeout(function () { msg.hidden = true; }, 7000);
   }
   function shut(text) {                             // no right, or not signed in: nothing of the shop stays on the screen or on the phone
@@ -188,6 +188,7 @@
   $('refresh').addEventListener('click', function () { S.refused = false; loadAll(); draw(); });
   window.addEventListener('storage', function (e) { if (e.key === null || e.key === KEY || e.key === SID || e.key === SCHED_KEY) relogin(); });
 
+  document.querySelector('.ui-home').href = APP_PAGE;
   S.who = who(); loadView(); draw();
   loadAll();
   setInterval(function () { if (!document.hidden) loadAll(); }, REFRESH);

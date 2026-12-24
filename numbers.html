@@ -5,21 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#16262e">
+<meta name="theme-color" content="#0f172a">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; manifest-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
 <title>FREAK מספרים</title>
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <link rel="stylesheet" href="./numbers.css">
+<link rel="stylesheet" href="./help.css">
+<link rel="stylesheet" href="./ui.css" media="screen">
 </head>
-<body>
-<header id="top"><div>
-  <h1>מספרים</h1>
-  <span id="when"><a href="./manage.html">חזרה למסך הניהול</a></span>
-  <button id="refresh" type="button">לרענן</button>
+<body data-ui="numbers">
+<header class="ui-bar">
+  <span class="ui-brand">FREAK TLV</span>
+  <a class="ui-home" href="https://epic-pita.github.io/freak-app/">ל-FREAK צוות</a>
   <button type="button" class="help-open" data-help="" aria-label="עזרה: איך עובד המסך">?</button>
-</div></header>
-<main>
+</header>
+<main class="ui-page">
+  <div class="ui-head"><h1>מספרים</h1><button id="refresh" type="button" class="ui-ref">↻ רענון</button><button type="button" class="help-q" data-help="" aria-label="עזרה: מסך המספרים">?</button></div>
+  <div class="strip"><a href="./manage.html">למסך הניהול</a></div>
   <div id="msg" role="status" hidden></div>
   <div id="screen"></div>
 </main>
@@ -29,8 +32,8 @@
   <p class="help-links"><a href="./numbers-quickstart.html">הדף המהיר</a><a href="./numbers-guide.html">המדריך המלא</a></p>
   <section id="help-start" tabindex="-1"><h3>כניסה ועדכון</h3><ol>
     <li>נכנסים פעם אחת ל-FREAK צוות עם חשבון הגוגל. אחר כך פותחים את מסך המספרים.</li>
-    <li>נכנסים פעם אחת לסידור באותו טלפון. בלי זה אין שעות במסך.</li>
-    <li>המסך מתעדכן לבד כל חמש דקות. "לרענן" מביא הכול עכשיו.</li>
+    <li>נכנסים פעם אחת לסידור באותו מכשיר. בלי זה אין שעות במסך.</li>
+    <li>המסך מתעדכן לבד כל חמש דקות. "רענון" מביא הכול עכשיו.</li>
     <li>מתחת לשעות כתוב מאיפה הן ומתי הן נקראו.</li>
     <li>מקור שלא ענה מסומן באדום. אף פעם לא מופיע שם אפס במקום תשובה שלא הגיעה.</li>
   </ol></section>
@@ -52,5 +55,6 @@
 <script src="./numbers-logic.js"></script>
 <script src="./numbers-help.js"></script>
 <script src="./numbers-page.js"></script>
+<script src="./ui.js" defer></script>
 </body>
 </html>
