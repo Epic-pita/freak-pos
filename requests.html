@@ -333,7 +333,9 @@ async function post(body, ms=60000){
 }
 async function postOnce(body, ms){
   if(!API) return { ok:false, code:'NO_API', error:'הדף עוד לא מחובר לשרת' };
-  const ask = async who => (await send(API, { ...who, build:BUILD, deviceId:devId(), ...body }, ms)) || { ok:false, code:'NET', error:T_NONET };
+  const ask = async who => { const js = (await send(API, { ...who, build:BUILD, deviceId:devId(), ...body }, ms)) || { ok:false, code:'NET', error:T_NONET };
+    if(js.ok === false && !/[א-ת]/.test(js.error || '')) js.error = 'השרת לא ענה כמו שצריך. לנסות שוב בעוד דקה.';     // a word of the server is never shown
+    return js; };
   if(KEY){
     const js = await ask({ k:KEY });
     if(js.code !== 'BAD_KEY') return js;

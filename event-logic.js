@@ -20,7 +20,7 @@
   function add(iso, days) { var d = new Date(utc(iso) + days * 86400000); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
   function days(a, b) { return Math.round((utc(b) - utc(a)) / 86400000); }
   function dow(iso) { return new Date(utc(iso)).getUTCDay(); }
-  function dm(iso) { return iso ? +iso.slice(8, 10) + '/' + +iso.slice(5, 7) : ''; }
+  function dm(iso) { return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : ''; }
   /** a day, with its year only when it is not this year */
   function dmy(iso, today) { return dm(iso) + (today && iso.slice(0, 4) !== today.slice(0, 4) ? '/' + iso.slice(2, 4) : ''); }
   /** 'yyyy-mm-dd HH:MM[:SS]' → '26/10 09:40' */
