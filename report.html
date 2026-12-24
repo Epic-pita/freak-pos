@@ -345,7 +345,7 @@ const TOKEN   = 'freak-hRBEJJ1eYTVmbs_JJq0tRczl';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const money = n => { const v = Math.round(Math.abs(Number(n) || 0) * 100) / 100; return (Number(n) < 0 ? '−' : '') + '₪' + v.toLocaleString('he-IL', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); };
+const money = n => { const v = Math.round(Math.abs(Number(n) || 0) * 100) / 100; const t = '₪' + v.toLocaleString('he-IL', { minimumFractionDigits: Number.isInteger(v) ? 0 : 2, maximumFractionDigits: 2 }); return Number(n) < 0 ? '\u2066−' + t + '\u2069' : t; };   // the minus at the left of its number, inside a Hebrew line too
 const num = n => (Number(n) || 0).toLocaleString('he-IL');
 const pct = n => (Math.round((Number(n) || 0) * 10) / 10).toLocaleString('he-IL') + '%';
 const r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;

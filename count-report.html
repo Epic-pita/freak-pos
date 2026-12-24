@@ -64,22 +64,28 @@
   .act{font-size:12px; color:var(--amber-hi); display:block; margin-top:2px}
 </style>
 <link rel="stylesheet" href="./help.css">
+<link rel="stylesheet" href="./ui.css" media="screen">
 </head>
-<body>
-<header>
-  <h1>דוח ספירת מלאי</h1>
-  <a href="./count-tasks-print.html" style="font-size:13px;color:#a5b4fc;margin-inline-start:12px" title="אותן משימות כמו ב-📋 בטלפון, עם הברקודים, לסורק שלא קורא מסך">🖨 משימות להדפסה</a>
-  <span id="stamp"></span>
-  <button id="reload" title="לרענן">⟳ רענון</button>
-  <span id="ver"></span>
+<body data-ui="countrep">
+<header class="ui-bar">
+  <span class="ui-brand">FREAK TLV</span>
+  <a class="ui-home" href="/freak-app/">ל-FREAK צוות</a>
   <button type="button" class="help-open" data-help="" aria-label="עזרה: איך קוראים את הדוח">?</button>
 </header>
+<div class="ui-page">
+<div class="ui-head">
+  <h1>דוח ספירת מלאי</h1>
+  <span id="stamp"></span>
+  <a class="ui-ref" href="./count-tasks-print.html" title="המשימות עם הברקודים על נייר, לסורק שלא קורא מסך">🖨 משימות להדפסה</a>
+  <button id="reload" class="ui-ref" title="לרענן">⟳ רענון</button>
+</div>
 <div id="net"></div>
-<div id="status">טוען דוח…</div>
+<div id="status">הדוח נטען…</div>
 <main id="rep" class="hide">
 
   <section class="card" id="progressCard">
     <h2>התקדמות הספירה</h2>
+    <p class="help-at"><button type="button" class="help-q" data-help="progress" aria-label="עזרה: התקדמות הספירה">?</button></p>
     <div class="sub" id="progressSub"></div>
     <div class="big">
       <div class="box"><div class="t">נספרו באפליקציה</div><div class="n" id="pCounted">—</div><div class="s" id="pRows"></div></div>
@@ -90,14 +96,18 @@
       <div class="box"><div class="t">הושלם</div><div class="n" id="pPct">—</div><div id="barWrap"><div id="bar"></div></div><div class="s" id="pDone"></div></div>
     </div>
     <table id="openRows" class="hide"><thead><tr><th>לא נסרקו באפליקציה והגיליון עוד מראה מלאי (נספרו ביד, או לבדוק)</th><th class="num">כרטיס</th><th class="num">גיליון</th><th>סטטוס</th></tr></thead><tbody></tbody></table>
+    <div class="two"><div>
+    <h3>לפי יום</h3>
     <table id="days"><thead><tr><th>יום</th><th class="num">פריטים</th><th class="num">ספירות</th></tr></thead><tbody></tbody></table>
-    <h2 style="margin-top:14px">לפי סופר</h2>
+    </div><div>
+    <h3>לפי סופר</h3>
     <table id="users"><thead><tr><th>מי</th><th class="num">פריטים</th><th class="num">ספירות</th></tr></thead><tbody></tbody></table>
-    <p class="help-at"><button type="button" class="help-q" data-help="progress" aria-label="עזרה: התקדמות הספירה">?</button></p>
+    </div></div>
   </section>
 
   <section class="card" id="varianceCard">
     <h2>מה הספירה מצאה</h2>
+    <p class="help-at"><button type="button" class="help-q" data-help="variance" aria-label="עזרה: מה הספירה מצאה">?</button></p>
     <div class="sub">הספירה האחרונה של כל פריט מול מה שהכרטיס בכספית הראה באותו רגע</div>
     <div class="big">
       <div class="box"><div class="t">תואם לכרטיס</div><div class="n good" id="vSame">—</div><div class="s">פריטים</div></div>
@@ -106,52 +116,53 @@
     </div>
     <table id="variance"><thead><tr><th>פריט</th><th class="num">נספר</th><th class="num">כרטיס אז</th><th class="num">פער</th><th class="num">₪</th></tr></thead><tbody></tbody></table>
     <button class="more hide" id="vMore">להציג עוד</button>
-    <p class="help-at"><button type="button" class="help-q" data-help="variance" aria-label="עזרה: מה הספירה מצאה">?</button></p>
   </section>
 
   <section class="card" id="fixCard">
-    <h2>פערים מול כספית — לספור ולתקן בקופה</h2>
-    <div class="sub">הכרטיס בכספית היום מול המלאי שבגיליון (מתעדכן בלילה). פער = הולכים למדף, סופרים, ומתקנים את הכרטיס באותו ביקור. לא מעתיקים את מספר הגיליון לכספית</div>
+    <h2>פערים מול כספית</h2>
+    <p class="help-at"><button type="button" class="help-q" data-help="fix" aria-label="עזרה: פערים מול כספית">?</button></p>
+    <div class="sub">הכרטיס בכספית היום מול המלאי שבגיליון (מתעדכן בלילה). יש פער? הולכים למדף וסופרים שוב. המלאי נקבע לפי הספירה. את הכרטיס בקופה לא מתקנים ביד</div>
     <div class="big">
       <div class="box"><div class="t">הכרטיס גבוה מהגיליון</div><div class="n warn" id="fAbove">—</div><div class="s" id="fAboveS"></div></div>
       <div class="box"><div class="t">הכרטיס נמוך מהגיליון</div><div class="n" id="fBelow">—</div><div class="s" id="fBelowS"></div></div>
     </div>
     <div class="chips" id="fixChips">
-      <span class="chip on" data-f="all">הכל</span><span class="chip" data-f="above">כרטיס גבוה</span><span class="chip" data-f="below">כרטיס נמוך</span>
+      <button type="button" class="chip on" data-f="all">הכול</button><button type="button" class="chip" data-f="above">כרטיס גבוה</button><button type="button" class="chip" data-f="below">כרטיס נמוך</button>
     </div>
-    <table id="fixlist"><thead><tr><th>פריט</th><th class="num">כרטיס</th><th class="num">אצלנו</th><th class="num">פער</th><th class="num">₪</th></tr></thead><tbody></tbody></table>
+    <table id="fixlist"><thead><tr><th>פריט</th><th class="num">כרטיס</th><th class="num">גיליון</th><th class="num">פער</th><th class="num">₪</th></tr></thead><tbody></tbody></table>
     <button class="more hide" id="fMore">להציג עוד</button>
-    <p class="help-at"><button type="button" class="help-q" data-help="fix" aria-label="עזרה: פערים מול כספית">?</button></p>
   </section>
 
   <section class="card" id="ghostCard">
     <h2>רפאים</h2>
-    <div class="sub">כרטיסים עם כמות בכספית שאף ספירה לא ראתה. הצוות מאפס אותם בקופה מרשימת "לצוות"</div>
+    <p class="help-at"><button type="button" class="help-q" data-help="ghost" aria-label="עזרה: רפאים">?</button></p>
+    <div class="sub">כרטיסים עם כמות בכספית שאף ספירה לא ראתה. מחפשים אותם במדף וסופרים. את הכרטיס בקופה לא מתקנים ביד</div>
     <table id="ghostClasses"><thead><tr><th>סוג</th><th class="num">כרטיסים</th><th class="num">יחידות</th><th class="num">₪</th></tr></thead><tbody></tbody></table>
     <div class="chips" id="ghostChips" style="margin-top:10px">
-      <span class="chip on" data-g="רפאים חדש">רפאים חדשים</span><span class="chip" data-g="שירות / כרטיס מת עם כמות">שירות / כרטיס מת</span><span class="chip" data-g="כרטיס מקולקל ידוע (09/09)">מקולקלים</span>
+      <button type="button" class="chip on" data-g="רפאים חדש">רפאים חדשים</button><button type="button" class="chip" data-g="שירות / כרטיס מת עם כמות">שירות או כרטיס מת</button><button type="button" class="chip" data-g="כרטיס מקולקל ידוע (09/09)">מקולקלים</button>
     </div>
     <table id="ghosts"><thead><tr><th>כרטיס</th><th class="num">כמות</th><th class="num">₪</th></tr></thead><tbody></tbody></table>
     <button class="more hide" id="gMore">להציג עוד</button>
     <div class="empty hide" id="ghostNone">לשונית "רפאים" עוד לא נכתבה בגיליון הספירה.</div>
-    <p class="help-at"><button type="button" class="help-q" data-help="ghost" aria-label="עזרה: רפאים">?</button></p>
   </section>
 
   <section class="card" id="noBarcodeCard">
-    <h2>בלי ברקוד — לספירה ביד</h2>
-    <div class="sub">פריטים במעקב בלי ברקוד, עם כמות בכרטיס או אצלנו, שלא נספרו מתחילת הספירה</div>
-    <table id="noBarcode"><thead><tr><th>פריט</th><th class="num">כרטיס</th><th class="num">אצלנו</th></tr></thead><tbody></tbody></table>
+    <h2>בלי ברקוד, לספירה ביד</h2>
     <p class="help-at"><button type="button" class="help-q" data-help="nobarcode" aria-label="עזרה: בלי ברקוד">?</button></p>
+    <div class="sub">פריטים במעקב בלי ברקוד, עם כמות בכרטיס או בגיליון, שלא נספרו מתחילת הספירה</div>
+    <table id="noBarcode"><thead><tr><th>פריט</th><th class="num">כרטיס</th><th class="num">גיליון</th></tr></thead><tbody></tbody></table>
   </section>
 
-  <section class="card">
+  <section class="card" id="noteCard">
     <h2>איך לקרוא את הדוח</h2>
     <div class="note">
-      "מה הספירה מצאה" הוא הפער ברגע הספירה. "מה נשאר לתקן" הוא המצב היום: הגיליון כבר קיזז מכירות אחרי הספירה, והכרטיס בכספית זז עם כל מכירה. הרשימה מתעדכנת פעם ביום בלילה.<br>
-      האמת היא הגיליון. כספית מתוקנת על ידי אדם בקופה. כרטיס שהקופה לא מוצאת מסומן ברשימת "לצוות" כ"לא נמצא בקופה".
+      "מה הספירה מצאה" הוא הפער ברגע הספירה. "פערים מול כספית" הוא המצב היום: הגיליון כבר קיזז מכירות אחרי הספירה, והכרטיס בכספית זז עם כל מכירה. הרשימה מתעדכנת פעם ביום בלילה.<br>
+      המלאי נקבע לפי הספירה. את הכרטיס בקופה לא מתקנים ביד. כרטיס שהקופה לא מוצאת מסומן ברשימת "לצוות" כ"לא נמצא בקופה".
     </div>
+    <p class="note" id="ver"></p>
   </section>
 </main>
+</div>
 
 <dialog id="help" aria-labelledby="helpH"><div class="help-in">
   <div class="help-head"><h2 id="helpH">איך קוראים את דוח הספירה</h2><button type="button" data-help-close>לסגור</button></div>
@@ -176,7 +187,7 @@
   <section id="help-nobarcode" tabindex="-1"><h3>בלי ברקוד</h3><ol>
     <li>פריטים בלי ברקוד שעוד לא נספרו מתחילת הספירה. סופרים אותם ביד.</li>
   </ol></section>
-  <p class="help-dim">"⟳ רענון" קורא שוב את הגיליון. הדוח רק מראה ולא משנה כלום בכספית.</p>
+  <p class="help-dim">"רענון" קורא שוב את הגיליון. הדוח רק מראה ולא משנה כלום בכספית.</p>
 </div></dialog>
 <script>
 const BUILD = 'r6';
@@ -190,14 +201,16 @@ const CACHE_KEY = 'freak-count-report-v1';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = n => (Number(n) || 0).toLocaleString('he-IL');
-const ils = n => '₪' + Math.round(Number(n) || 0).toLocaleString('he-IL');
+// a minus always stands at the left of its number: the number is kept left to right inside the Hebrew line
+const minus = (n, t) => n < 0 ? '\u2066−' + t + '\u2069' : t;
+const ils = n => { const v = Math.round(Number(n) || 0); return minus(v, '₪' + Math.abs(v).toLocaleString('he-IL')); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const DAYNAMES = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
 const fmtDay = s => { if (!s) return ''; const d = new Date(s + 'T12:00:00'); return `${DAYNAMES[d.getDay()] || ''} ${s.slice(8, 10)}/${s.slice(5, 7)}`; };
 const hhmm = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const dayTime = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')} ${hhmm(iso)}`; };
-const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n));
-$('ver').textContent = BUILD + (API !== LIVE_API ? ' · TEST' : '');
+const signed = n => n > 0 ? '\u2066+' + num(n) + '\u2069' : minus(n, num(Math.abs(n)));
+$('ver').textContent = 'גרסה ' + BUILD + (API !== LIVE_API ? ' · TEST' : '');
 
 function netMsg(t) { const el = $('net'); el.textContent = t || ''; el.classList.toggle('show', !!t); }
 function fetchT(url, ms) { const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms); return fetch(url, { signal: ctl.signal }).finally(() => clearTimeout(t)); }
@@ -222,7 +235,7 @@ async function apiGetRetry(query, onAttempt) {
   }
   throw last;
 }
-const friendly = err => ({ TIMEOUT: 'השרת של גוגל לא ענה בזמן', NETWORK: 'אין חיבור לרשת', BAD_REPLY: 'תשובה לא תקינה מהשרת' }[err.message] || err.message);
+const friendly = err => ({ TIMEOUT: 'השרת של גוגל לא ענה בזמן', NETWORK: 'אין חיבור לרשת', BAD_REPLY: 'השרת של גוגל לא החזיר דוח', BAD_TOKEN: 'הדף הזה ישן. סוגרים אותו ופותחים מחדש' }[err.message] || 'השרת לא הצליח להכין את הדוח');
 
 let report = null;
 const view = { fix: 'all', fixN: 40, ghost: 'רפאים חדש', ghostN: 40, varN: 25 };
@@ -281,7 +294,7 @@ function render() {
   $('gMore').textContent = `להציג עוד (${num(gAll.length - grows.length)})`;
   // no barcode
   $('noBarcode').querySelector('tbody').innerHTML = r.noBarcode.map(x => `<tr><td><span class="nm">${esc(x.name || x.code)}</span><span class="meta">${esc(x.code)}${x.location ? ' · ' + esc(x.location) : ''}</span></td><td class="num">${x.card === null ? '—' : num(x.card)}</td><td class="num">${x.level === null ? '—' : num(x.level)}</td></tr>`).join('') || `<tr><td colspan="3" class="empty">אין</td></tr>`;
-  $('noBarcodeCard').querySelector('h2').textContent = `בלי ברקוד — לספירה ביד (${num(r.noBarcodeTotal)})`;
+  $('noBarcodeCard').querySelector('h2').textContent = `בלי ברקוד, לספירה ביד (${num(r.noBarcodeTotal)})`;
   $('rep').classList.remove('hide'); $('status').classList.add('hide');
 }
 
@@ -293,21 +306,21 @@ async function load(opts) {
   if (loading) return;
   loading = true; clearTimeout(retryTimer); $('reload').disabled = true;
   const onScreen = !!report;
-  if (!onScreen) { $('status').textContent = 'טוען דוח…'; }
-  netMsg(onScreen ? 'מרענן…' : '');
+  if (!onScreen) { $('status').textContent = 'הדוח נטען…'; }
+  netMsg(onScreen ? 'הדוח מתרענן…' : '');
   try {
     const r = await apiGetRetry('action=report' + (opts && opts.fresh ? '&fresh=1' : ''), (i, n) => {
       if (i > 1) { const t = `השרת של גוגל איטי כרגע. מנסה שוב (${i} מתוך ${n})…`; if (onScreen) netMsg(t); else $('status').textContent = t; }
     });
     report = r; render(); cacheSave(r); lastLoadAt = Date.now();
-    $('stamp').textContent = `נתונים מ-${dayTime(r.generatedAt)}${r.cached ? ' (מהמטמון)' : ''} · מתעדכן לבד`;
+    $('stamp').textContent = `נתונים מ-${dayTime(r.generatedAt)} · מתעדכן לבד`;
     $('stamp').title = `התשובה הגיעה תוך ${(r._roundtrip / 1000).toFixed(1)} שנ׳, מתוכן ${((r.ms || 0) / 1000).toFixed(1)} שנ׳ עבודה בשרת · קטלוג מ-${dayTime(r.catalogAt)}`;
     netMsg(''); autoRetries = 0;
   } catch (err) {
     const why = friendly(err);
     if (report) {
       const again = autoRetries < 4 && !document.hidden;
-      netMsg(`לא הצלחתי להתעדכן: ${why}. מוצג הדוח הקודם.${again ? ' מנסה שוב בעוד רגע.' : ''}`);
+      netMsg(`הדוח לא התעדכן: ${why}. מוצג הדוח הקודם.${again ? ' מנסה שוב בעוד רגע.' : ''}`);
       if (again) { autoRetries++; retryTimer = setTimeout(() => load(), 40000); }
     } else {
       $('status').textContent = `הטעינה לא הצליחה: ${why}. אפשר לנסות שוב. התשובה מגוגל יכולה לקחת עד דקה.`;
@@ -316,7 +329,7 @@ async function load(opts) {
 }
 
 $('reload').onclick = () => { autoRetries = 0; load({ fresh: true }); };
-$('reload').title = 'לרענן עכשיו — הדף מתעדכן לבד כל 5 דקות כשהוא על המסך';
+$('reload').title = 'הדף מתעדכן לבד כל 5 דקות כשהוא על המסך. הכפתור מרענן עכשיו';
 
 /* r4 — the page keeps itself current (the operator, 12/10: "אפשר לעשות אותו LIVE?"). The backend answer is cached 5 minutes, so a
    reload every 5 minutes while the page is on screen shows every count within ten minutes of its save; a tab that comes back
@@ -337,5 +350,6 @@ if (cached) { report = cached.r; render(); $('stamp').textContent = `נתוני�
 load();
 </script>
 <script src="./help.js"></script>
+<script src="./ui.js" defer></script>
 </body>
 </html>
