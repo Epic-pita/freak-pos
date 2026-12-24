@@ -637,6 +637,7 @@ async function sync(){
   if(syncing || !navigator.onLine) return;
   syncing = true;
   try{
+    let yearSent = false;
     const jobs = await qAll();
     // v3.5.1: a count's photo waits while its count is still queued — the backend puts the photo on the count's row, which
     // must exist first (a count now waits 30 s between soft tries; before, the photo could land first and stay off the row)
@@ -646,6 +647,11 @@ async function sync(){
       if(cancelledJobs.has(job.uuid)){ await qDel(job.uuid); continue; }
       if(job.notBefore && job.notBefore > Date.now()) continue;   // v3.0: a task answer waits out its undo window
       if(job.action==='uploadPhoto' && job.countUuid && heldCounts.has(job.countUuid)) continue;
+      if(job.action==='yearSave'){   // v3.8.0: everything of the year-end count that waits goes in one request, so many phones do not wait for each other
+        if(yearSent) continue; yearSent = true;
+        if(!await syncYear(jobs.filter(j=>j.action==='yearSave' && (!j.api || j.api===API_TAG) && !(j.notBefore>Date.now())).sort((a,b)=>a.ts-b.ts).slice(0,30))) break;
+        continue;
+      }
       const body = {...job, token: TOKEN}; delete body.ts; delete body.att; delete body.notBefore; delete body.api; delete body.soft; delete body.app;
       const pass = await getPass();   // asked for now, never kept with the job: a count that waited a week is sent like a new one
       if(pass){ body.p = pass; if(job.app && job.app===FreakPass.tagFor(job.user, lookups['צוות'])) body.signed = true; }
@@ -675,7 +681,6 @@ async function sync(){
           if(js.changed){ delete taskAnswers[key]; saveTaskAnswers(); toast('המשימה של '+(job.code||'')+' השתנתה בינתיים — לבדוק שוב ברשימה', 'warn', 4500); }   // nothing was written
           setTimeout(()=>loadTasks(false), 800);   // the backend dropped its cache — the list now shows the row answered
         }
-        if(job.action==='yearSave') setTimeout(()=>yearPull(), 300);
         await qDel(job.uuid); heldCounts.delete(job.uuid);
       }
       else if(js && js.error==='BAD_TOKEN'){
@@ -699,7 +704,6 @@ async function sync(){
         }
         if(listed){
           if(job.action==='answerTask'){ delete taskAnswers[job.kind+'|'+job.code]; saveTaskAnswers(); renderTasks(); }   // the row is open again on this phone, with the failure shown
-          if(job.action==='yearSave') yearForget(job.uuid);   // it never reached the sheet: it leaves the sums of this phone too, and stands in the failed list with what was typed
           if(job.action==='saveItem') showTasksOfFailedCount(job.uuid);   // v3.5.2: the count never reached the sheet — its task cards are back on the list
           await qDel(job.uuid); heldCounts.delete(job.uuid); renderFailed();
         } else if(!cancelledJobs.has(job.uuid)) await qAdd(job);
@@ -1831,6 +1835,27 @@ async function yearPull(){
     }
   }catch(e){} finally{ yearBusy = false; }
 }
+/** the waiting saves in one request, each with its own answer; false = no answer came, everything waits for the next tick */
+async function syncYear(list){
+  const pass = await getPass(), names = lookups['צוות'];
+  const saves = list.map(j=>({ uuid:j.uuid, year:j.year, user:j.user, scanTime:j.scanTime, build:j.build, pieces:j.pieces, signed: !!(pass && j.app && j.app===FreakPass.tagFor(j.user, names)) }));
+  const body = { action:'yearSave', uuid: list[0].uuid, token: TOKEN, sentAt: new Date().toISOString(), saves }; if(pass) body.p = pass;
+  let js;
+  try{ js = await (await fetchT(API, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body)}, 60000)).json(); }catch(e){ return false; }
+  if(!js || !js.ok || !js.done){ if(js && js.error==='BAD_TOKEN' && appPass) appPass.drop(); return false; }   // Google's own trouble, or a request that lost its body: nothing is taken off, it is sent again
+  for(const j of list){
+    const why = js.done[j.uuid];
+    if(why===undefined) continue;
+    if(why){   // refused for good: out of the sums of this phone, and in the failed list with what was typed
+      try{ const f = JSON.parse(localStorage.getItem(LS.failed)||'[]'); f.push({action:j.action, code:(j.pieces[0]||{}).code||'', err: YEAR_ERR[why]||why, note: failedNote(j)}); localStorage.setItem(LS.failed, JSON.stringify(f)); }catch(e){ continue; }
+      yearForget(j.uuid); renderFailed();
+    }
+    await qDel(j.uuid);
+  }
+  setTimeout(()=>yearPull(), 300);
+  return true;
+}
+const YEAR_ERR = { 'year closed':'הספירה כבר נסגרה', 'year not open':'הספירה הזאת לא פתוחה', 'bad qty':'כמות לא תקינה', 'missing code or place':'חסר מוצר או מיקום' };
 /** a save the backend refused for good is no longer in the sums; it stands in the failed list */
 function yearForget(u){ yearMine = yearMine.filter(x=>x.id.split('.')[0]!==u); yearKeep(LS.yearMine, yearMine); yearFold(); yearPaint(); }
 function yearPick(on){
