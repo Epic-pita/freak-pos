@@ -491,7 +491,7 @@ const TZ = 'Asia/Jerusalem';
 const LS = { user:'fc2_user', userApp:'fc2_user_app', catalog:'fc2_catalog', catTime:'fc2_catTime', catAt:'fc2_catAt', latest:'fc2_latest',
              lookups:'fc2_lookups', failed:'fc2_failed', hist:'fc2_hist', cam:'fc2_cam', zoom:'fc2_zoom', tasks:'fc2_tasks',
              taskRows:'fc2_taskRows', taskMeta:'fc2_taskMeta', taskAns:'fc2_taskAns',
-             year:'fc2_year', yearRows:'fc2_yearRows', yearMine:'fc2_yearMine', yearOn:'fc2_yearOn' };
+             year:'fc2_year', yearRows:'fc2_yearRows', yearMine:'fc2_yearMine', yearOn:'fc2_yearOn', catNew:'fc2_catNew' };
 const DEFAULT_LOC = 'תצוגה';
 const CATALOG_MAX_AGE_MIN = 10;   // on open, a catalog older than this is fetched again
 const NEW_CARD_DAYS = 7;
@@ -1833,7 +1833,7 @@ async function yearPull(){
   try{
     const js = await apiRead({action:'year', from: yearRows.length, last: yearRows.length ? yearRows[yearRows.length-1][0] : ''}, 30000);
     if(js && js.ok && js.year!==undefined){
-      yearSetInfo(js.year);
+      yearSetInfo(js.year); if(js.cat) catalogNew(js.cat);
       if(js.rows.length || js.from!==yearRows.length){
         yearRows = (js.from ? yearRows.slice(0, js.from) : []).concat(js.rows); yearKeep(LS.yearRows, yearRows);
         const got = new Set(yearRows.map(r=>r[0])), n = yearMine.length;
@@ -1842,6 +1842,15 @@ async function yearPull(){
       } else if(!yearChose()) yearPaint();
     }
   }catch(e){} finally{ yearBusy = false; }
+}
+/** the list of products was renewed from the till (STK-16): this phone loads it by itself, never while a product is open on the screen; what was counted is not touched */
+let catalogAsked = 0;
+async function catalogNew(at){
+  if(localStorage.getItem(LS.catNew)===at || catalogLoading || $('screen-item').classList.contains('active') || Date.now()-catalogAsked<60000) return;
+  catalogAsked = Date.now();
+  if(!await fetchCatalog(false)) return;
+  try{ localStorage.setItem(LS.catNew, at); }catch(e){}
+  yearPaint(); toast('רשימת המוצרים עודכנה: '+items.size+' מוצרים');
 }
 /** the waiting saves in one request, each with its own answer; false = no answer came, everything waits for the next tick */
 async function syncYear(list){

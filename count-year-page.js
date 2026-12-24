@@ -4,7 +4,7 @@
   'use strict';
   var G = 'https://script.google.com/macros/s/', test = new URLSearchParams(location.search).get('api') === 'test';
   var API = G + (test ? 'AKfycbwem7TUlt0TW2QJHqJ8c4G7ZMkDm9zaYe97mqsI3bzTeyOq0eonV3J2W6bD9_udZft2' : 'AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1') + '/exec', TOKEN = 'freak-count-T9tfjr2xKzlZ6ylhQM96Fg';
-  var pass = window.FreakPass ? FreakPass.make('freak-count', test) : null, $ = function (id) { return document.getElementById(id); }, year = null, items = new Map(), sum = {}, lines = [], busy = false, open = { left: 0, clash: 0 };
+  var pass = window.FreakPass ? FreakPass.make('freak-count', test) : null, $ = function (id) { return document.getElementById(id); }, year = null, items = new Map(), sum = {}, lines = [], busy = false, open = { left: 0, clash: 0 }, renew = null, renewWait = 0;
   function el(tag, text, cls) { var n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
   function ask(q, body) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 75000);
@@ -20,7 +20,7 @@
     Promise.all([quiet === true && items.size ? null : ask({ action: 'catalog' }), ask({ action: 'year' })]).then(function (a) {
       if ((a[0] && !a[0].ok) || !a[1].ok) throw new Error('no');
       if (a[0]) items = new Map();
-      if (a[0]) a[0].rows.forEach(function (r) { var c = String(r[0]), it = items.get(c); if (!it) items.set(c, it = { code: c, name: r[2] || '', dept: r[3] || '', caspitQty: r[5], computed: r[7], status: r[8], barcodes: [] }); if (r[1]) it.barcodes.push(String(r[1])); });
+      if (a[0]) a[0].rows.forEach(function (r) { var c = String(r[0]), it = items.get(c); if (!it) items.set(c, it = { code: c, name: r[2] || '', dept: r[3] || '', caspitQty: r[5], till: r[6] || '', computed: r[7], status: r[8], barcodes: [] }); if (r[1]) it.barcodes.push(String(r[1])); });
       year = a[1].year; sum = year ? FreakYear.fold(a[1].rows, year.id) : {}; draw();
     }).catch(function () { if (quiet !== true) $('state').textContent = 'הנתונים לא נטענו. לבדוק חיבור וללחוץ "לרענן".'; }).finally(function () { busy = false; });
   }
@@ -39,7 +39,7 @@
       if (left.length || clash.length) $('notes').appendChild(el('div', 'הרשימה עוד לא סופית' + (left.length ? '. ' + left.length + ' מוצרים לא נספרו' : '') + (clash.length ? '. ' + clash.length + ' מוצרים מחכים להחלטה' : '') + '. פותחים "לספור" ואז "מה עוד לא נספר".', 'warn'));
     }
     ['goCount', 'print', 'csv'].forEach(function (id) { $(id).classList.toggle('hide', id === 'goCount' ? !(year && year.open) : !lines.length); });
-    open = { left: left.length, clash: clash.length }; boss(); doc(left.length, clash.length, Object.keys(who), first, last);
+    open = { left: left.length, clash: clash.length }; boss(); list(); doc(left.length, clash.length, Object.keys(who), first, last);
   }
   function doc(left, clash, who, first, last) {
     var d = $('doc'); d.textContent = ''; d.classList.toggle('hide', !lines.length); if (!lines.length) return;
@@ -71,14 +71,43 @@
     if (year && year.open) { $('bossText').textContent = 'בזמן הספירה המלאי והאתר לא משתנים.'; put('לסגור את ' + name(), year.id, false, function () { return (open.left ? 'עוד לא נספרו ' + open.left + ' מוצרים. ' : 'כל המוצרים נספרו. ') + (open.clash ? open.clash + ' מחכים לבדיקה. ' : '') + 'לסגור? אחרי הסגירה אי אפשר להוסיף ספירות. אפשר לפתוח שוב.'; }, false); }
     else { $('bossText').textContent = 'כשפותחים, כל טלפון בדף הספירה נשאל אם להצטרף. בזמן הספירה המלאי והאתר לא משתנים.'; put((year && year.id === y ? 'לפתוח שוב את ספירת ' : 'לפתוח את ספירת סוף שנה ') + y, y, true, null, true); put('ספירת ניסיון, נפרדת', trial, true); }
   }
+  /* the list of products, renewed by a press (STK-16): the request waits in the count's workbook, the shop's computer reads the till and answers there */
+  function clock(iso) { return when(iso, true).split(' ').pop(); }
+  function list() {
+    var signed = window.FreakPass && FreakPass.tag(), top = '', key = '';
+    items.forEach(function (it) { var m = /^(\d\d)\/(\d\d)\/(\d{4}) (.+)$/.exec(it.till), k = m ? m[3] + m[2] + m[1] + m[4] : ''; if (k > key) { key = k; top = it.till; } });
+    $('list').classList.toggle('hide', !signed);
+    $('listText').textContent = items.size + ' מוצרים. הנתונים מכספית נכונים ל-' + (top || 'שעה לא ידועה') + '.';
+    if (signed && !renewWait) look();
+  }
+  /** where the request stands; asks again by itself until it ends */
+  function look() { renewWait = 1; ask({ action: 'catalogAsk' }).then(function (r) { if (r.ok) told(r); else renewWait = 0; }).catch(function () { renewWait = 0; if (renew) { renewWait = setTimeout(look, 10000); } }); }
+  function told(r) {
+    var a = r.ask, age = a ? Date.parse(r.now) - Date.parse(a.at) : 0, on = !!a && (a.state === 'asked' || a.state === 'running') && age < 900000, was = renew; renew = on ? a.id : null;
+    $('listGo').disabled = on;
+    $('listMsg').textContent = !a ? '' : on && a.state === 'running' ? 'קורא עכשיו את המוצרים מכספית. לוקח כמה דקות ואפשר להמשיך לספור.'
+      : on ? (age > 150000 ? 'המחשב לא ענה. הוא צריך להיות דלוק ומחובר לאינטרנט, בין 08:00 לחצות. הבקשה מחכה לו עד ' + clock(Date.parse(a.at) + 900000) + '.' : 'הבקשה נשלחה. המחשב מתחיל בתוך דקה.')
+      : a.state === 'done' ? 'עודכן ב-' + when(a.at, true) + '. ' + (a.added === 1 ? 'נוסף מוצר אחד.' : a.added ? 'נוספו ' + a.added + ' מוצרים.' : 'אין מוצרים חדשים.') + ' מה שכבר נספר נשאר.'
+      : a.state === 'failed' ? 'לא הצליח ב-' + when(a.at, true) + ', הרשימה נשארה כמו שהייתה. ' + (a.why === 'signin' ? 'הכניסה לכספית פגה והיא מתחדשת לבד פעם בשעה. לנסות שוב אחרי רבע לשעה העגולה.' : 'לנסות שוב.')
+      : 'הבקשה הקודמת לא הסתיימה. אפשר ללחוץ שוב.';
+    if (was && !on && a && a.state === 'done') load();
+    renewWait = on ? setTimeout(look, 10000) : 1;
+  }
+  $('listGo').onclick = function () {
+    $('listGo').disabled = true; $('listMsg').textContent = 'שולח…';
+    send({ action: 'catalogAskNew' }).then(function (r) { if (r.ok) { clearTimeout(renewWait); told(r); return; } $('listGo').disabled = false; $('listMsg').textContent = why(r, 'רק מנהל יכול לעדכן את הרשימה.'); })
+      .catch(function () { $('listGo').disabled = false; $('listMsg').textContent = 'אין תשובה. לבדוק חיבור וללחוץ שוב.'; });
+  };
+  function why(r, no) { return r.error === 'NOT_ALLOWED' ? no : r.error === 'NO_PASS' || r.error === 'BAD_TOKEN' ? 'הכניסה ל-FREAK צוות לא אושרה. לחכות דקה ולנסות שוב. אם זה חוזר: להיכנס מחדש ל-FREAK צוות ולרענן את הדף.' : 'לא הצליח. לנסות שוב בעוד רגע.'; }
+  /** what only a manager may do, with the pass. The pass lives five minutes and this computer's clock may be behind: once more with a new one */
+  function send(body, again) {
+    return pass.get().then(function (p) { return p ? ask(null, Object.assign({ p: p }, body)) : { ok: false, error: 'NO_PASS' }; })
+      .then(function (r) { if (r.error === 'BAD_TOKEN' && !again) { pass.drop(); return send(body, true); } return r; });
+  }
   function set(id, open, b) {
     b.disabled = true; $('bossMsg').textContent = 'שומר…';
-    var go = function (again) {
-      return pass.get().then(function (p) { return p ? ask(null, { action: 'yearSet', p: p, id: id, open: open }) : { ok: false, error: 'NO_PASS' }; })
-        .then(function (r) { if (r.error === 'BAD_TOKEN' && again) { pass.drop(); return go(false); } return r; });   // the pass lives five minutes and this computer's clock may be behind: once more with a new one
-    };
-    go(true).then(function (r) {
-      $('bossMsg').textContent = r.ok ? '' : r.error === 'NOT_ALLOWED' ? 'רק מנהל יכול לפתוח ולסגור ספירה.' : r.error === 'NO_PASS' || r.error === 'BAD_TOKEN' ? 'הכניסה ל-FREAK צוות לא אושרה. לחכות דקה ולנסות שוב. אם זה חוזר: להיכנס מחדש ל-FREAK צוות ולרענן את הדף.' : 'לא הצליח. לנסות שוב בעוד רגע.'; b.disabled = false; if (r.ok) load();
+    send({ action: 'yearSet', id: id, open: open }).then(function (r) {
+      $('bossMsg').textContent = r.ok ? '' : why(r, 'רק מנהל יכול לפתוח ולסגור ספירה.'); b.disabled = false; if (r.ok) load();
     }).catch(function () { $('bossMsg').textContent = 'אין תשובה. לרענן ולבדוק אם זה נשמר.'; b.disabled = false; });
   }
   $('print').onclick = function () { window.print(); }; $('csv').onclick = csv; $('again').onclick = function () { load(); };
