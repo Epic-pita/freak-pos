@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0f172a">
-<title>FREAK — ספירת מלאי</title>
+<title>FREAK ספירת מלאי</title>
 <script src="./html5-qrcode.min.js"></script>
 <script src="./barcode.js"></script>
 <style>
@@ -195,22 +195,33 @@
   #yearAskBox{max-width:460px; margin:12vh auto 0} #yearAskBox p{font-size:18px; line-height:1.5} #yearAskBox button{display:block; width:100%; padding:15px 12px; margin-top:10px; background:var(--surface2); line-height:1.4} #yearAskBox button.main{background:var(--primary)}
   #toast button{background:#fff; color:#000; font-size:14px; font-weight:700; padding:6px 12px; margin-inline-start:12px; border-radius:8px}
 </style>
+<link rel="stylesheet" href="./help.css">
+<link rel="stylesheet" href="./ui.css" media="screen">
 </head>
-<body>
+<body data-ui="count">
 
 <div id="topbar">
-  <div id="topline">
-    <div id="dot"></div>
-    <span id="who"><span id="userTag" onclick="openNameGate()" title="להחליף שם"></span><a id="appLink" class="hide" href="/freak-app/" onclick="return leaveForApp()">ל-FREAK צוות</a></span>
-    <span id="queueBadge">0</span>
-    <span id="done"><span id="progress">—</span><span id="ver"></span></span>
-    <button class="iconbtn" onclick="openSearch()" title="חיפוש">🔎</button>
-    <button class="iconbtn" id="tasksBtn" onclick="openTasks()" title="משימות לצוות">📋<span id="tasksBadge"></span></button>
-    <!-- v3.5: to the owner's supplier tasks — shown only on a phone that holds that page's personal key (same site, same storage) -->
-    <a class="iconbtn hide" id="suppliersLink" href="./suppliers.html" title="משימות מול הספקים" style="text-decoration:none;border-radius:10px">🚚</a>
-    <button class="iconbtn" onclick="refreshCatalog()" title="רענון קטלוג">⟳</button>
-    <button class="iconbtn" onclick="openHelp()" title="איך סופרים">?</button>
+  <div id="topline" class="ui-bar">
+    <span class="ui-brand">FREAK TLV</span>
+    <a id="appLink" class="ui-home hide" href="/freak-app/" onclick="return leaveForApp()">ל-FREAK צוות</a>
+    <button type="button" id="who" class="ui-who" onclick="openNameGate()" title="להחליף שם"><i id="dot"></i><span id="userTag"></span></button>
+    <button type="button" class="help-open" data-help="" aria-label="עזרה: איך סופרים">?</button>
   </div>
+</div>
+<div id="countHead" class="ui-page">
+  <div class="ui-head">
+    <h1>ספירת מלאי</h1>
+    <button class="ui-ref" onclick="refreshCatalog()" title="לטעון מחדש את הקטלוג">⟳ רענון</button>
+    <button type="button" class="help-q" onclick="helpHere()" aria-label="עזרה על המסך הזה">?</button>
+  </div>
+  <div class="ui-tabs">
+    <button type="button" id="scanTab" onclick="returnScreen='screen-scan';backToScan()">סריקה</button>
+    <button type="button" id="tasksBtn" onclick="openTasks()">משימות<i id="tasksBadge"></i></button>
+    <button type="button" id="searchBtn" onclick="openSearch()">חיפוש</button>
+    <!-- v3.5: to the owner's supplier tasks: shown only on a phone that holds that page's personal key (same site, same storage) -->
+    <a class="hide" id="suppliersLink" href="./suppliers.html">ספקים</a>
+  </div>
+  <div id="done"><span>נספרו <b id="progress">—</b></span><span id="queueLine">ממתינים לשליחה: <b id="queueBadge">0</b></span></div>
   <div id="barWrap"><div id="bar"></div></div>
 </div>
 
@@ -226,7 +237,7 @@
   </div>
   <div id="zoom-wrap" class="hide"><span>זום</span><input type="range" id="zoom"><span id="zoom-val"></span></div>
   <details class="caminfo"><summary>פרטי מצלמה</summary><div id="cam-info"></div></details>
-  <div id="scanHint">מכוונים את הברקוד לתוך המסגרת. ברקוד קטן? לא מתקרבים — מגדילים זום.</div>
+  <div id="scanHint">מכוונים את הברקוד לתוך המסגרת. ברקוד קטן? לא מתקרבים. מגדילים את הזום.</div>
   <div class="row" style="margin-top:6px">
     <input id="manualBc" inputmode="numeric" placeholder="ברקוד ידני / קוד פריט" onkeydown="if(event.key==='Enter')manualGo()">
     <button class="btn-secondary" style="flex:0 0 90px" onclick="manualGo()">חפש</button>
@@ -299,13 +310,13 @@
 
   <div class="card noyear">
     <h2 class="sect">תיקונים לקופה</h2>
-    <div class="flagline">
+    <label class="flagline">
       <input type="checkbox" id="fRename"><span>לשנות שם בקופה</span>
-    </div>
+    </label>
     <input id="newName" class="flagextra" placeholder="השם הנכון">
-    <div class="flagline">
+    <label class="flagline">
       <input type="checkbox" id="fDept"><span>מחלקה שגויה</span>
-    </div>
+    </label>
     <div class="flagextra" id="deptWrap">
       <button class="pickbtn" id="pkDept" onclick="openPicker('מחלקות','correctDept')"></button>
     </div>
@@ -341,7 +352,7 @@
   <div class="card" style="padding:10px 12px 12px">
     <div style="display:flex; align-items:center; gap:8px">
       <h2 class="sect" style="margin:0; flex:1">משימות לצוות</h2>
-      <a class="iconbtn" id="printLink" href="./count-tasks-print.html" target="_blank" rel="noopener" title="דף להדפסה — אותן משימות עם הברקודים, לסורק שלא קורא מסך" style="text-decoration:none">🖨</a>
+      <a class="iconbtn" id="printLink" href="./count-tasks-print.html" target="_blank" rel="noopener" title="אותן משימות עם הברקודים, לסורק שלא קורא מסך">🖨 להדפסה</a>
       <button class="iconbtn" id="tasksReload" onclick="loadTasks(true)" title="רענון משימות">⟳</button>
     </div>
     <div id="tasksMeta"></div>
@@ -372,8 +383,8 @@
   <button class="backbtn" onclick="backToScan()">→ חזרה לסריקה</button>
   <div class="card">
     <h2 class="sect">פריט לא נמצא בכספית</h2>
-    <div class="banner info" style="display:block">נפתחת רשומה לטיפול במשרד. כאן כן חובה תמונה + שם מהאריזה — אין דרך אחרת לדעת מה זה.<br>
-    <b>שימו לב:</b> אם הסורק המציא מספר — בודקים שהברקוד למטה תואם למה שמודפס על המוצר.</div>
+    <div class="banner info" style="display:block">נפתחת רשומה לטיפול במשרד. חייבים שם מהאריזה ותמונה, כי אין דרך אחרת לדעת מה זה.<br>
+    <b>שימו לב:</b> לפעמים הסורק טועה במספר. בודקים שהברקוד למטה זהה למה שמודפס על המוצר.</div>
     <label>ברקוד</label>
     <input id="pBc" inputmode="numeric">
     <label>שם (מהאריזה)</label>
@@ -397,7 +408,7 @@
 </div>
 
 <!-- ============ SEARCH / HISTORY ============ -->
-<div id="searchOverlay" class="overlay">
+<div id="searchOverlay" class="overlay" data-close="#searchOverlay .btn-secondary">
   <div class="row">
     <input id="searchInput" placeholder="שם / ברקוד / קוד פריט" oninput="searchN=50;runSearch()">
     <button class="btn-secondary" style="flex:0 0 80px" onclick="closeSearch()">סגור</button>
@@ -406,7 +417,7 @@
 </div>
 
 <!-- ============ PICKER ============ -->
-<div id="pickerOverlay" class="overlay">
+<div id="pickerOverlay" class="overlay" data-close="#pickerOverlay .btn-secondary">
   <div class="row">
     <input id="pickerInput" placeholder="חיפוש…" oninput="renderPicker()">
     <button class="btn-secondary" style="flex:0 0 80px" onclick="closePicker()">סגור</button>
@@ -415,31 +426,42 @@
 </div>
 
 <!-- ============ HELP ============ -->
-<div id="helpOverlay" class="overlay">
-  <div class="row">
-    <span style="padding:12px; font-size:18px; color:var(--teal); font-weight:700">איך סופרים</span>
-    <button class="btn-secondary" style="flex:0 0 80px" onclick="closeHelp()">סגור</button>
-  </div>
-  <ol style="line-height:1.7; padding-inline-start:22px; font-size:16px">
-    <li><b>סורקים</b> את הברקוד. אין ברקוד או הסורק לא קולט? מקלידים ברקוד או קוד פריט ולוחצים חפש, או 🔎 לפי שם.</li>
-    <li><b>מקלידים כמה יש על המדף</b> ולוחצים Enter או שמור. הפריט בכמה מקומות? "+ מיקום נוסף" ומחלקים.</li>
-    <li>"<b>בכספית (אמש)</b>" = הכמות שבקופה אתמול בלילה. לא מתקנים לפיה — סופרים מה שיש באמת.</li>
-    <li><b>תמונה:</b> יש כבר תמונה? לא חובה לצלם. אין? מצלמים, או "אין צורך בתמונה" ובוחרים סיבה.</li>
-    <li><b>שם לא נכון בקופה</b> או <b>מחלקה שגויה</b>? מסמנים בתיבה וכותבים את הנכון — המשרד מתקן בכספית.</li>
-    <li><b>פריט שהקופה לא מכירה</b> נפתח כ"פריט לא נמצא": שם מהאריזה + תמונה חובה.</li>
-    <li><b>נספר כבר היום</b> על ידי מישהו אחר? רואים את זה בירוק. מצאתם עוד במקום אחר? מוסיפים שורת מיקום ושומרים.</li>
-    <li><b>אין רשת?</b> ממשיכים לספור. הכל נשמר בטלפון ונשלח כשיש רשת (המספר הכתום למעלה = ממתין לשליחה).</li>
-    <li>המספר למעלה (למשל 120 / 888) = כמה פריטים נספרו היום מתוך הפריטים שיש להם כמות בכספית. הפס מתחת הופך מאדום לירוק.</li>
-    <li><b>ספירת סוף שנה</b>: כשמנהל פותח אותה מופיע למעלה פס סגול. כל אחד סופר את המקומות שלו והמערכת מחברת: 5 בתצוגה ועוד 12 במחסן הם 17. "מה עוד לא נספר" מראה מה נשאר. טעות? פותחים את המוצר ולוחצים "לתקן" ליד השורה. מה שנספר שם לא משנה את המלאי ולא את האתר. <a href="./count-year.html" style="color:var(--teal)">מצב הספירה והרשימה להדפסה</a>.</li>
-    <li><b>דוח הספירה</b> — <a href="./count-report.html" style="color:var(--teal)">התקדמות, פערים, מה נשאר לתקן בכספית, רפאים</a>.</li>
-    <li><b>מדריך</b> — <a href="./count-guide.html" style="color:var(--teal)">המדריך המלא עם צילומי מסך</a> · <a href="./count-quickstart.html" style="color:var(--teal)">דף מהיר</a>.</li>
-    <li><b>משימה מ"לצוות"</b> — אם לפריט יש שורה ברשימת הצוות, ההוראה מופיעה במסך הפריט (כתום). עושים מה שכתוב וסופרים כרגיל.</li>
-    <li><b>📋 משימות לצוות</b> — כל רשימת "לצוות" בטלפון: לפי סוג משימה, עם חיפוש. על כל משימה: <b>ספור</b> (פותח את הפריט לספירה), <b>בוצע</b>, <b>הערה</b>, או סימון "לא צריך". מה שמסמנים נכתב לגיליון; הרשימה מתעדכנת לבד כל דקה. בחיפוש אפשר לכתוב <b>מלאי = 0</b> (או מספר אחר, למשל מלאי = 3) כדי לראות רק משימות שהמספר "בכספית" שעל הכרטיס שלהן הוא בדיוק זה. זה רק סינון בטלפון שלך: שום דבר לא נסגר ולא נכתב. סימנתם בטעות? "בטל" בהודעה הירוקה, תוך 5 שניות. הרשימה מראה רק משימות שאף אחד לא נגע בהן; מה שסומן, נספר או קיבל הערה יורד ממנה (הצ'יפ "נגעו בהם" מראה אותן). 🖨 פותח <a href="./count-tasks-print.html" style="color:var(--teal)">דף להדפסה</a> עם אותן משימות והברקודים, לסורק הקופה.</li>
-  </ol>
-</div>
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">איך סופרים</h2><button type="button" data-help-close>לסגור</button></div>
+  <p class="help-links"><a href="./count-quickstart.html">הדף המהיר</a><a href="./count-guide.html">המדריך המלא</a><a href="./count-report.html">דוח הספירה</a></p>
+  <section id="help-scan" tabindex="-1"><h3>סריקה</h3><ol>
+    <li>סורקים את הברקוד. לא נקלט? כותבים ברקוד או קוד פריט ולוחצים "חפש". אפשר גם למצוא לפי שם בלשונית "חיפוש".</li>
+    <li>הברקוד קטן? לא מתקרבים. מגדילים את הזום.</li>
+    <li>"נספרו" אומר כמה פריטים נספרו היום מתוך הפריטים שיש להם מלאי. הפס מתחת הופך מאדום לירוק.</li>
+    <li>אין רשת? ממשיכים לספור. הכול נשמר בטלפון ונשלח כשהרשת חוזרת. עד אז כתוב כמה ממתינים לשליחה.</li>
+  </ol></section>
+  <section id="help-item" tabindex="-1"><h3>הפריט</h3><ol>
+    <li>כותבים כמה יש על המדף ולוחצים Enter או "שמור". הפריט בכמה מקומות? לוחצים "+ מיקום נוסף" ומחלקים.</li>
+    <li>"בכספית (אמש)" היא הכמות שהייתה בקופה אתמול בלילה. לא מתקנים לפיה. סופרים מה שיש באמת.</li>
+    <li>כבר נספר היום? רואים את זה בירוק. מצאתם עוד במקום אחר? מוסיפים שורת מיקום ושומרים.</li>
+    <li>יש כבר תמונה? לא חובה לצלם. אין? מצלמים, או לוחצים "אין צורך בתמונה" ובוחרים סיבה.</li>
+    <li>השם או המחלקה לא נכונים בקופה? מסמנים בתיבה וכותבים את הנכון. המשרד מתקן.</li>
+    <li>יש לפריט משימה? ההוראה מופיעה בכתום. עושים מה שכתוב וסופרים כרגיל.</li>
+  </ol></section>
+  <section id="help-pending" tabindex="-1"><h3>פריט שהקופה לא מכירה</h3><ol>
+    <li>בודקים שהברקוד במסך זהה לברקוד שעל המוצר.</li>
+    <li>כותבים את השם מהאריזה ומצלמים. בלי שם ותמונה אי אפשר לדעת מה זה.</li>
+    <li>לוחצים "שמור לרשימת טיפול". המשרד ממשיך משם.</li>
+  </ol></section>
+  <section id="help-tasks" tabindex="-1"><h3>משימות לצוות</h3><ol>
+    <li>הרשימה מתעדכנת לבד כל דקה. בוחרים סוג משימה או מחפשים לפי שם, ברקוד, קוד או מיקום.</li>
+    <li>על כל משימה: "ספור" פותח את הפריט לספירה, "בוצע" מסמן שנעשתה ו"הערה" מוסיפה הערה בלי לסמן.</li>
+    <li>סימנתם בטעות? לוחצים "בטל" בהודעה, תוך 5 שניות.</li>
+    <li>משימה שסומנה, נספרה או קיבלה הערה יורדת מהרשימה. "נגעו בהן" מראה אותה.</li>
+    <li>כותבים בחיפוש "מלאי = 0" כדי לראות רק פריטים שיש להם 0 בכספית. אפשר כל מספר. זה רק סינון.</li>
+    <li>סורק הקופה לא קורא מסך. לכן יש <a href="./count-tasks-print.html">דף להדפסה</a> עם אותן משימות והברקודים.</li>
+  </ol></section>
+  <section id="help-year" tabindex="-1"><h3>ספירת סוף שנה</h3><p>כשמנהל פותח אותה מופיע למעלה פס סגול. כל אחד סופר את המקומות שלו והמערכת מחברת: 5 בתצוגה ועוד 12 במחסן הם 17. "מה עוד לא נספר" מראה מה נשאר. טעות? פותחים את המוצר ולוחצים "לתקן" ליד השורה. מה שנספר שם לא משנה את המלאי ולא את האתר. <a href="./count-year.html">מצב הספירה והרשימה להדפסה</a>.</p></section>
+  <p class="help-dim">גרסה <span id="ver"></span></p>
+</div></dialog>
 
 <!-- ============ NO-PHOTO REASON ============ -->
-<div id="reasonOverlay" class="overlay">
+<div id="reasonOverlay" class="overlay" data-close="#reasonOverlay .btn-secondary">
   <div class="row">
     <span style="padding:12px; font-size:16px">למה אין צורך בתמונה?</span>
     <button class="btn-secondary" style="flex:0 0 80px" onclick="closeReason()">סגור</button>
@@ -448,19 +470,19 @@
 </div>
 
 <!-- ============ CAMERA SHOT ============ -->
-<div id="shotOverlay">
+<div id="shotOverlay" data-close="#shotOverlay .shotSide">
   <div id="shotLabel"></div>
   <video id="shotVid" playsinline autoplay muted></video>
   <div id="shotBar">
-    <button class="shotSide" onclick="closeShot()">✕</button>
-    <button id="shotSnap" onclick="shotSnap()"></button>
-    <button class="shotSide" onclick="shotFlip()">⟲</button>
+    <button class="shotSide" onclick="closeShot()" aria-label="לסגור">✕</button>
+    <button id="shotSnap" onclick="shotSnap()" aria-label="לצלם"></button>
+    <button class="shotSide" onclick="shotFlip()" aria-label="להחליף מצלמה">⟲</button>
   </div>
 </div>
 
 <div id="nameGate">
-  <h1>FREAK — ספירת מלאי</h1>
-  <p>סורקים כל מוצר, מקלידים כמה יש על המדף, שומרים. הכמות שבכספית מופיעה ליד — היא מאמש, לפני מכירות היום.</p>
+  <h1>ספירת מלאי</h1>
+  <p>סורקים כל מוצר, כותבים כמה יש על המדף ושומרים. לידו מופיעה הכמות שהייתה בכספית אמש, לפני מכירות היום.</p>
   <label>מי סופר? לוחצים על השם</label>
   <div id="nameChips" class="chips" style="margin:0 0 6px"></div>
   <label>שם אחר</label>
@@ -626,7 +648,7 @@ function failedNote(job){
       f.scanTime ? ddmm(f.scanTime)+' '+hhmm(f.scanTime) : ''].filter(Boolean).join(' · ');
   }
   if(job.action==='answerTask') return [job.done?'בוצע':'', job.counted!=null?'ספרתי '+job.counted:'', job.flag||'', job.note||''].filter(Boolean).join(' · ');
-  if(job.action==='uploadPhoto') return job.side==='back' ? 'צד אחורי — לצלם שוב' : 'תמונה — לצלם שוב';
+  if(job.action==='uploadPhoto') return job.side==='back' ? 'צד אחורי, לצלם שוב' : 'תמונה, לצלם שוב';
   if(job.action==='addPending') return ['פריט חדש: '+(job.name||''), job.qty!=null && job.qty!=='' ? 'כמות '+job.qty : '', job.location||'',
     job.priceOnSticker ? 'מחיר '+job.priceOnSticker : '', job.notes||'', 'לצלם שוב'].filter(Boolean).join(' · ');
   if(job.action==='yearSave') return (job.pieces||[]).map(x=>(x.name||x.code)+', '+x.loc+': '+(x.qty==null?'מחיקה':x.qty)).join(' · ');
@@ -719,11 +741,16 @@ function renderFailed(){
   const box=$('failedBox');
   if(!f.length){ box.style.display='none'; return; }
   box.style.display='block';
-  box.innerHTML = '<b>שגיאות שמירה ('+f.length+'):</b> ' +
-    f.map(x=>esc(x.code)+(x.note?' ('+esc(x.note)+')':'')+' — '+esc(x.err)).join(' · ') +
-    ' <button class="backbtn" onclick="clearFailed()">נקה</button>';
+  box.innerHTML = '<b>'+(f.length===1 ? 'שמירה אחת לא הצליחה' : f.length+' שמירות לא הצליחו')+'. כותבים אותן שוב:</b><ul>' +
+    f.map(x=>'<li>'+(x.code?'קוד '+esc(x.code)+': ':'')+(x.note?esc(x.note)+'. ':'')+whyFailed(x.err)+'</li>').join('') +
+    '</ul><button class="btn-secondary" onclick="clearFailed()">נקה</button>';
 }
-function clearFailed(){ localStorage.removeItem(LS.failed); renderFailed(); }
+/** what a person reads about a save that failed; the server's own words stay in the list on the phone */
+function whyFailed(err){
+  err = String(err||'');
+  return softError(err) ? 'גוגל לא הצליח לשמור' : /missing counted/.test(err) ? 'חסרה כמות' : 'השרת לא קיבל את השמירה';
+}
+function clearFailed(){ if(!confirm('למחוק את הרשימה? מה שכתוב בה לא נשמר בשום מקום אחר.')) return; localStorage.removeItem(LS.failed); renderFailed(); }
 
 /* ================= CATALOG ================= */
 /* row: [code, barcode, name, dept, price, caspitQty, caspitAt, computed, status, location, supplier, photo, createdAt] */
@@ -775,12 +802,13 @@ async function fetchCatalog(showToast){
 function catalogMissing(showToast){
   const off = !navigator.onLine;
   const text = items.size ? 'הקטלוג לא נטען '+(off ? '(אין אינטרנט)' : '(גוגל איטי)')+'. ממשיכים עם העותק שבטלפון.'
-    : off ? 'אין אינטרנט והקטלוג עוד לא נטען בטלפון הזה. הוא ייטען לבד כשהחיבור יחזור.' : 'הקטלוג עוד לא נטען בטלפון הזה: גוגל לא ענה. לוחצים ⟳ לנסות שוב.';
+    : off ? 'אין אינטרנט והקטלוג עוד לא נטען בטלפון הזה. הוא ייטען לבד כשהחיבור יחזור.' : 'הקטלוג עוד לא נטען בטלפון הזה: גוגל לא ענה. לוחצים "רענון" כדי לנסות שוב.';
   if(!items.size) $('catInfo').textContent = text;
   if(showToast) toast(text, 'warn', 4000);
 }
 window.addEventListener('online', ()=>{ if(db && !items.size && !catalogLoading){ fetchCatalog(true); loadTasks(false); } });
 async function loadCatalog(showToast){
+  if(!items.size) $('catInfo').textContent = 'הקטלוג נטען…';
   const fuses = [45000, 75000];
   for(let i=0;i<fuses.length;i++){
     try{
@@ -792,7 +820,9 @@ async function loadCatalog(showToast){
       if(js.year!==undefined) yearSetInfo(js.year);
       if(js.lookups){ lookups = js.lookups; if(!OFF_LIVE) try{ localStorage.setItem(LS.lookups, JSON.stringify(lookups)); }catch(e){} fillLookupUIs(); nameFromApp(); }
       if(js.tasks && !taskRows.length){ teamTasks = js.tasks; if(!OFF_LIVE) try{ localStorage.setItem(LS.tasks, JSON.stringify(teamTasks)); }catch(e){} }   // v3.0: the task list is the source once loaded
-      if(showToast) toast('קטלוג עודכן — '+items.size+' פריטים');
+      if(showToast) toast('הקטלוג עודכן: '+items.size+' פריטים');
+      if($('searchOverlay').style.display==='block') runSearch();
+      if(waitCode && onScanScreen()) handleCode(waitCode);
       return true;
     }catch(e){
       if(i===fuses.length-1 || !navigator.onLine){ catalogMissing(showToast); break; }
@@ -810,7 +840,7 @@ function updateProgress(){
   // v2.6 (I-161): a card can sit at or below zero while the shelf has the item — the sheet's level counts too
   for(const it of items.values()) if(it.status && it.status!=='גנרי' && ((it.caspitQty||0) > 0 || (it.computed||0) > 0)) target++;
   for(const code in latest) if(dayOf(latest[code].at)===today) done++;
-  $('progress').textContent = done + ' / ' + target;
+  $('progress').textContent = items.size ? done + ' מתוך ' + target : '—';
   const pct = target ? Math.min(100, done/target*100) : 0;
   $('bar').style.width = pct+'%';
   $('bar').style.background = 'hsl('+Math.round(pct*1.2)+',70%,45%)';   // red → green, like the team sheet
@@ -911,7 +941,7 @@ function openReason(){
   const box=$('reasonList'); box.innerHTML='';
   if(noPhotoReason){
     const d=document.createElement('div'); d.className='sr';
-    d.innerHTML='<span style="color:var(--red)">✕ בטל — בכל זאת צריך תמונה</span>';
+    d.innerHTML='<span style="color:var(--red)">✕ בכל זאת צריך תמונה</span>';
     d.onclick=()=>{ noPhotoReason=''; closeReason(); renderPhotoState(); };
     box.appendChild(d);
   }
@@ -927,8 +957,10 @@ function openReason(){
   $('reasonOverlay').style.display='block';
 }
 function closeReason(){ $('reasonOverlay').style.display='none'; }
-function openHelp(){ pauseScan(); $('helpOverlay').style.display='block'; }
-function closeHelp(){ $('helpOverlay').style.display='none'; if($('screen-scan').classList.contains('active')) ensureScanning(); }
+/* the "?" (help.js opens the dialog and closes it): the camera rests while it is read; the round one opens at the part of the screen that is on */
+function helpHere(){ const at=(document.querySelector('.screen.active')||{}).id||'', b=document.createElement('button'); b.dataset.help=at.replace('screen-',''); b.hidden=true; document.body.appendChild(b); b.click(); b.remove(); }
+document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('[data-help]')) pauseScan(); }, true);
+$('help').addEventListener('close', ()=>{ if($('screen-scan').classList.contains('active')) ensureScanning(); });
 
 /* ==================================================================
    CAMERA — the till's scanner (v6), one tap to switch lenses, friendly
@@ -1045,7 +1077,7 @@ async function startCam(){
   }
   scanning = true; paused = false; wantScanning = true;
   $('cam-btn').textContent = 'כבה מצלמה';
-  $('scanHint').textContent = 'מכוונים את הברקוד לתוך המסגרת. ברקוד קטן? לא מתקרבים — מגדילים זום.';
+  $('scanHint').textContent = 'מכוונים את הברקוד לתוך המסגרת. ברקוד קטן? לא מתקרבים. מגדילים את הזום.';
   await tuneFocus();
   wireCamFeatures();
   await refreshCams();
@@ -1062,7 +1094,7 @@ async function tuneFocus(){
 }
 function onScanScreen(){
   return $('screen-scan').classList.contains('active') && $('shotOverlay').style.display!=='flex'
-      && $('searchOverlay').style.display!=='block' && $('helpOverlay').style.display!=='block';
+      && $('searchOverlay').style.display!=='block' && !$('help').open;
 }
 let trackWatched = false;
 function watchTrack(){
@@ -1125,12 +1157,12 @@ async function renderCamInfo(){
 function camFailed(e){
   const name = String((e && e.name)||''), msg = String((e && e.message)||e||'');
   let text;
-  if(/NotAllowed|Permission|denied/i.test(name+msg)) text = 'אין הרשאה למצלמה. בכרום: לחץ על המנעול ליד הכתובת → הרשאות → מצלמה → אפשר, ואז "הפעל מצלמה".';
+  if(/NotAllowed|Permission|denied/i.test(name+msg)) text = 'אין הרשאה למצלמה. בכרום לוחצים על המנעול ליד הכתובת, הרשאות, מצלמה, אפשר. אחר כך לוחצים "הפעל מצלמה".';
   else if(/NotFound|DevicesNotFound/i.test(name+msg)) text = 'לא נמצאה מצלמה. אפשר להקליד ברקוד או לחפש לפי שם.';
-  else if(/NotReadable|TrackStart|in use|Could not start/i.test(name+msg)) text = 'המצלמה תפוסה על ידי אפליקציה אחרת. סגור אותה (או הפעל מחדש את הטלפון) ונסה שוב.';
-  else if(/NotSupported|Not supported|insecure|secure context/i.test(name+msg)) text = 'הדפדפן הזה לא מאפשר מצלמה בדף. פתח את הכתובת המלאה בכרום או בספארי מעודכנים.';
-  else text = 'המצלמה לא נפתחה: '+(msg||name||'שגיאה')+'. נסה "החלף מצלמה" או חיפוש לפי שם.';
-  if(navigator.standalone===true) text += ' באייפון, אם זה לא עובד מהאייקון במסך הבית — פתח את הכתובת בספארי.';
+  else if(/NotReadable|TrackStart|in use|Could not start/i.test(name+msg)) text = 'המצלמה תפוסה באפליקציה אחרת. סוגרים אותה או מפעילים מחדש את הטלפון ומנסים שוב.';
+  else if(/NotSupported|Not supported|insecure|secure context/i.test(name+msg)) text = 'הדפדפן הזה לא מאפשר מצלמה בדף. פותחים את הכתובת המלאה בכרום או בספארי מעודכנים.';
+  else text = 'המצלמה לא נפתחה. מנסים "החלף מצלמה" או מחפשים לפי שם.';
+  if(navigator.standalone===true) text += ' באייפון, אם זה לא עובד מהאייקון במסך הבית, פותחים את הכתובת בספארי.';
   scanning=false; paused=false; wantScanning=false;
   $('cam-btn').textContent='הפעל מצלמה';
   $('scanHint').textContent = text;
@@ -1174,14 +1206,17 @@ function onScan(text){
   vibrate(60);
   handleCode(text);
 }
+let waitCode = '';   // a code that was read before the catalog came: it opens by itself when the catalog is here
 function handleCode(code){
+  if(!items.size){ waitCode = code; toast(catalogLoading ? 'הקטלוג נטען. הפריט ייפתח לבד בעוד רגע.' : 'הקטלוג עוד לא נטען, לכן אי אפשר לדעת מה הפריט. לוחצים "רענון".', 'warn', 4000); return; }
+  waitCode = '';
   const it = byBarcode.get(code) || byBc0.get(stripZ(code)) || items.get(code);
   if(it) openItem(it, code);
   else openPending(code);
 }
 function manualGo(){
   const v=$('manualBc').value.trim();
-  if(!v) return;
+  if(!v){ $('manualBc').focus(); return; }
   $('manualBc').value='';
   handleCode(v);
 }
@@ -1194,7 +1229,7 @@ function show(id){
 }
 function backToScan(){
   if(returnScreen==='screen-year'){ returnScreen='screen-scan'; show('screen-year'); renderYearList(); return; }
-  if(returnScreen==='screen-tasks'){ returnScreen='screen-scan'; show('screen-tasks'); renderTasks(); return; }   // v3.0: back to the task list
+  if(returnScreen==='screen-tasks'){ returnScreen='screen-scan'; show('screen-tasks'); renderTasks(); window.scrollTo(0, tasksY); return; }   // v3.0: back to the task list, at the place that was left
   show('screen-scan'); ensureScanning();
 }
 
@@ -1204,8 +1239,8 @@ function renderCountedInfo(lt){
   box.style.display='block';
   const today = dayOf(lt.at)===todayStr();
   box.textContent = today
-    ? '✓ נספר היום ב-'+hhmm(lt.at)+' ע"י '+(lt.by||'?')+' — כמות: '+(lt.counted??'?')+'. מצאת עוד? מוסיפים שורת מיקום.'
-    : 'נספר לאחרונה ב-'+ddmm(lt.at)+' ע"י '+(lt.by||'?')+' — כמות: '+(lt.counted??'?')+'. היום סופרים מחדש.';
+    ? '✓ נספר היום ב-'+hhmm(lt.at)+' ע"י '+(lt.by||'?')+'. כמות: '+(lt.counted??'?')+'. מצאת עוד? מוסיפים שורת מיקום.'
+    : 'נספר לאחרונה ב-'+ddmm(lt.at)+' ע"י '+(lt.by||'?')+'. כמות: '+(lt.counted??'?')+'. היום סופרים מחדש.';
 }
 function currentPhotoUrl(){
   if(!currentItem) return '';
@@ -1220,7 +1255,7 @@ function renderPhotoState(){
   if(th){ pt.src=th; pt.style.display='block'; pt.onerror=()=>{ pt.style.display='none'; }; } else pt.style.display='none';
   const nb=$('noPhotoBtn');
   if(currentPhotoB64){ $('photoState').textContent='✓ תמונה חדשה צולמה'; $('photoBtn').textContent='📷 לצלם שוב'; nb.classList.add('hide'); }
-  else if(url){ $('photoState').textContent='✓ יש תמונה — לא חובה לצלם'; $('photoBtn').textContent='📷 לצלם חדשה מלפנים'; nb.classList.add('hide'); }
+  else if(url){ $('photoState').textContent='✓ יש תמונה. לא חובה לצלם'; $('photoBtn').textContent='📷 לצלם חדשה מלפנים'; nb.classList.add('hide'); }
   else if(noPhotoReason){ $('photoState').textContent='בלי תמונה: '+noPhotoReason; $('photoBtn').textContent='📷 לצלם בכל זאת'; nb.classList.remove('hide'); nb.classList.add('onc'); nb.textContent='✓ אין צורך בתמונה'; }
   else { $('photoState').textContent='אין תמונה לפריט הזה'; $('photoBtn').textContent='📷 צלם את המוצר מלפנים'; nb.classList.remove('hide'); nb.classList.remove('onc'); nb.textContent='אין צורך בתמונה'; }
   $('saveBtn').textContent = (!currentPhotoB64 && !url && !noPhotoReason) ? (currentBackB64 ? 'שמור בלי תמונה מלפנים' : 'שמור בלי תמונה') : 'שמור ✓';
@@ -1312,7 +1347,7 @@ function renderTeamTask(t){
 function setEq(){
   if(currentItem.caspitQty==null) return;
   const act=activeLocs();
-  if(act.length > 1){ toast('יש כמה מיקומים — עורכים בשורות','warn'); return; }
+  if(act.length > 1){ toast('יש כמה מיקומים. משנים בשורות','warn'); return; }
   locTouched=true;
   setLocRows([{l:(act[0]&&act[0].l)||DEFAULT_LOC, q:currentItem.caspitQty}]);
 }
@@ -1400,7 +1435,7 @@ async function startShotStream(){
   for(const c of tries){
     try{ shotStream = await navigator.mediaDevices.getUserMedia(c); break; }catch(e){}
   }
-  if(!shotStream){ toast('אין גישה למצלמה — אפשר לבחור תמונה מהגלריה','err',3500); closeShot(); return; }
+  if(!shotStream){ toast('אין גישה למצלמה. אפשר לבחור תמונה מהגלריה','err',3500); closeShot(); return; }
   $('shotVid').srcObject = shotStream;
 }
 function shotFlip(){ shotFacing = shotFacing==='environment' ? 'user' : 'environment'; startShotStream(); }
@@ -1424,7 +1459,7 @@ function assignPhoto(target, b64){
   else if(target==='back'){ currentBackB64=b64; renderPhotoState(); }
   else {
     pendingPhotoB64=b64;
-    $('pPhotoBtn').textContent='✓ תמונה צולמה — לצלם שוב?';
+    $('pPhotoBtn').textContent='✓ תמונה צולמה. לצלם שוב?';
     $('pPhotoThumb').src=b64; $('pPhotoThumb').style.display='block';
   }
 }
@@ -1453,7 +1488,7 @@ async function saveItem(){
   const act = activeLocs();
   // v3.5.7: a quantity typed in a row with no place was dropped in silence, and the save said "נשמר"
   if(locRowsData.some(x=>!x._del && !x.l && String(x.q==null?'':x.q).trim()!=='')){ toast('יש כמות בלי מיקום. בוחרים מיקום לכל שורה','err'); return; }
-  if(!act.length){ toast('חסרה כמות — מזינים בשורת מיקום','err'); return; }
+  if(!act.length){ toast('חסרה כמות. כותבים אותה בשורת המיקום','err'); return; }
   // v3.5.6: whole units only. A barcode scanned into the quantity field, a minus or a fraction never becomes a count
   if(!act.every(x=>/^\d{1,4}$/.test(String(x.q).trim())) || countedSum()>MAX_COUNT){ toast('כמות: מספר שלם עד '+MAX_COUNT,'err'); return; }
   const it = currentItem;
@@ -1645,7 +1680,7 @@ function renderTasks(){
   if(taskBlock && taskBlock!==TOUCHED && !(taskBlock===WEEKLY ? weeklyN : counts.has(taskBlock))) taskBlock='';
   const wrap=$('taskBlocks'); wrap.innerHTML='';
   const chips = [['', 'הכל', open.length], ...(weeklyN ? [[WEEKLY, 'ספירת השבוע', weeklyN]] : []), ...(counts.has(SITE) ? [[SITE, SITE, counts.get(SITE)]] : []), ...[...counts.entries()].filter(([b])=>b!==SITE).map(([b,n])=>[b,b,n])];
-  if(touched.length || taskBlock===TOUCHED) chips.push([TOUCHED, 'נגעו בהם', touched.length]);
+  if(touched.length || taskBlock===TOUCHED) chips.push([TOUCHED, 'נגעו בהן', touched.length]);
   for(const [val,label,n] of chips){
     const c=document.createElement('button'); c.className='chip'+(taskBlock===val?' onc':''); c.textContent=label+' ('+n+')';
     c.onclick=()=>{ closeTaskConfirms(); taskBlock=val; taskShown=60; renderTasks(); };
@@ -1666,11 +1701,11 @@ function renderTasks(){
   const box=$('taskList'); box.innerHTML='';
   if(!list.length){
     const d=document.createElement('div'); d.className='card'; d.style.color='var(--dim)';
-    d.textContent = taskRows.length ? (list.length===0 && (q || taskBlock) ? 'אין משימות שמתאימות לחיפוש.' : 'כל המשימות סומנו 🎉') : tasksMeta.error ? 'הרשימה עוד לא נטענה — ⟳ לנסות שוב.' : tasksMeta.fetchedAt ? 'אין משימות פתוחות 🎉' : 'טוען את הרשימה…';
+    d.textContent = taskRows.length ? (list.length===0 && (q || taskBlock) ? 'אין משימות שמתאימות לחיפוש.' : 'כל המשימות סומנו.') : tasksMeta.error ? 'הרשימה לא נטענה. לוחצים על הרענון כדי לנסות שוב.' : tasksMeta.fetchedAt ? 'אין משימות פתוחות.' : 'טוען את הרשימה…';
     box.appendChild(d); $('taskMore').innerHTML=''; return;
   }
   list.slice(0, taskShown).forEach((r, i) => {
-    if(withBc.length && i === withBc.length){ const dv=document.createElement('div'); dv.className='divider'; dv.textContent='בלי ברקוד — לחפש בקופה לפי השם ('+noBc.length+')'; box.appendChild(dv); }
+    if(withBc.length && i === withBc.length){ const dv=document.createElement('div'); dv.className='divider'; dv.textContent='בלי ברקוד: לחפש בקופה לפי השם ('+noBc.length+')'; box.appendChild(dv); }
     box.appendChild(taskCard(r));
   });
   $('taskMore').innerHTML = list.length > taskShown ? '<button class="btn-secondary" onclick="closeTaskConfirms();taskShown+=60;renderTasks()">הצג עוד ('+(list.length-taskShown)+')</button>' : '';
@@ -1716,7 +1751,8 @@ function taskCard(r){
   for(const f of taskFlags(r)) btn('b-flag', f.label, ()=>taskConfirm(d, r, 'flag', f));
   return d;
 }
-function openItemFromTasks(it){ returnScreen='screen-tasks'; openItem(it); }
+let tasksY = 0;
+function openItemFromTasks(it){ tasksY = window.scrollY; returnScreen='screen-tasks'; openItem(it); }
 function closeTaskConfirms(){ document.querySelectorAll('#taskList .confirm').forEach(x=>{ x.classList.add('hide'); x.innerHTML=''; }); }
 function taskConfirm(d, r, mode, flag){
   closeTaskConfirms();
@@ -1756,7 +1792,7 @@ async function answerTask(r, ans){
   saveTaskAnswers(); renderTasks();
   const flagLabel = ans.flag ? (TASK_FLAGS.find(f=>f[1]===ans.flag)||[])[2] : '';
   const what = ans.done ? 'סומן בוצע ✓' : ans.counted!=null ? 'נרשם: ספרתי '+ans.counted : ans.flag ? 'סומן: '+flagLabel : 'ההערה נשלחה';
-  if(hide) toastUndo(what+' — '+(r[T.name]||r[T.code]), async ()=>{ cancelledJobs.add(id); await qDel(id); delete taskAnswers[key]; saveTaskAnswers(); updateQueueBadge(); renderTasks(); toast('בוטל'); });
+  if(hide) toastUndo(what+': '+(r[T.name]||r[T.code]), async ()=>{ cancelledJobs.add(id); await qDel(id); delete taskAnswers[key]; saveTaskAnswers(); updateQueueBadge(); renderTasks(); toast('בוטל'); });
   else toast(what);
 }
 function saveTaskAnswers(){ if(!OFF_LIVE) try{ localStorage.setItem(LS.taskAns, JSON.stringify(taskAnswers)); }catch(e){} }
@@ -2084,7 +2120,8 @@ function runSearch(){
     box.appendChild(d);
   }
   moreRow(box, hits.length, runSearch);
-  if(!hits.length) box.innerHTML='<div class="sr" style="color:var(--dim)">לא נמצא בכספית. סורקים את הברקוד ופותחים פריט לטיפול.</div>';
+  if(!items.size) box.innerHTML='<div class="sr" style="color:var(--dim)">הקטלוג עוד לא נטען. החיפוש יתעדכן לבד כשהוא יגיע.</div>';
+  else if(!hits.length) box.innerHTML='<div class="sr" style="color:var(--dim)">לא נמצא בכספית. סורקים את הברקוד ופותחים פריט לטיפול.</div>';
 }
 
 /* ================= BOOT ================= */
@@ -2173,5 +2210,7 @@ async function boot(){
 }
 boot();
 </script>
+<script src="./help.js" defer></script>
+<script src="./ui.js" defer></script>
 </body>
 </html>
