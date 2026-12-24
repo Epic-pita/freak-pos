@@ -120,7 +120,7 @@
     d += para('הסכומים כוללים מע״מ. ימי הכיף והחוגים משולמים בקופה או באתר ולכן הם כבר בפנים. הסכום של האתר הוא לפני החזרים חלקיים.', 'dim');
     if (t) d += para('היעד לכל חודש ב-' + ltr(t.year) + ': ' + ils(t.amount) + '. משנים אותו במסך הניהול.');
     d += asOf(m.at, m.stale, s.now);
-    return open + out + '<details data-row="month"' + (s.ui.open.month ? ' open' : '') + '><summary class="link">פירוט</summary><div class="more">' + d + '</div></details></section>';
+    return open + out + '</section><details class="month-d" data-row="month"' + (s.ui.open.month ? ' open' : '') + '><summary class="link">פירוט</summary><div class="more"><h2 class="ph">פירוט החודש</h2>' + d + '</div></details>';
   }
 
   // ---------- 2. the last closed month (copied from what the month close wrote) ----------

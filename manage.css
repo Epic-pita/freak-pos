@@ -36,6 +36,9 @@ main button#give{display:block;width:100%}
 #screen,.rows{display:grid;gap:12px}
 .month,.row>summary,.fails{border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-card)}
 .month{padding:14px 16px 6px}
+/* "פירוט" stands at the foot of the month's card: on a phone it opens there, on a computer in a panel under the cards, so the cards beside the month keep their height */
+.month:has(+.month-d){border-bottom:0;border-radius:10px 10px 0 0;padding-bottom:0}
+.month-d{margin-top:-12px;padding:0 16px 6px;border:1px solid var(--ui-line);border-top:0;border-radius:0 0 10px 10px;background:var(--ui-card)}
 .month h2{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;font-size:14px;font-weight:600;color:var(--ui-dim)}
 .big{margin:2px 0;font-size:36px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
 .bar{height:10px;border-radius:5px;background:var(--ui-field);position:relative;margin:10px 0}
@@ -109,7 +112,8 @@ input,select,textarea{width:100%}
   #bar{position:static;margin-inline-start:auto;padding:0;border:0;background:none}
   main button#give{width:auto;padding:8px 24px;font-size:15px}
   dialog:not(#help){inset:0;margin:auto;height:fit-content;max-height:calc(100dvh - 48px);padding-bottom:18px;border-radius:16px}
-  .month{padding:14px 18px 8px}
+  .month,.month:has(+.month-d){padding:14px 18px 8px;border-bottom:1px solid var(--ui-line);border-radius:10px}
+  .month-d{order:2;grid-column:1/-1;margin:0;padding:0 18px 8px;border-top:1px solid var(--ui-line);border-radius:10px}
   .big{font-size:42px}
   .link{width:fit-content}
 }
@@ -133,6 +137,17 @@ input,select,textarea{width:100%}
   .doors-h .dim{width:min-content;min-width:104px}
 }
 @supports selector(::details-content){@media (min-width:880px){
+  .month:has(+.month-d){padding-bottom:52px}
+  .month-d{display:contents}
+  .month-d>summary{position:relative;grid-column:1;grid-row:3;align-self:end;justify-self:start;margin:0 18px 6px}
+  .month-d:not([open])::details-content{display:none}
+  .month-d[open]::details-content{order:2;grid-column:1/-1}
+  .month-d>.more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;padding:16px 18px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-card)}
+  .month-d>.more>:is(.ph,table){grid-column:1}
+  .month-d>.more>.ph{grid-column:1/-1}
+  .month-d>.more>p{grid-column:2;margin:8px 0 0}
+  .month-d>.more>button{grid-column:2;justify-self:start;margin-top:12px}
+  .month-d>.more>table{grid-row:2/span 6;align-self:start;margin:0}
   .rows>details{display:contents}
   .rows>details>summary{order:1;align-content:start;grid-template-columns:minmax(0,1fr) auto;padding:14px 18px 16px}
   .rows>details>summary::before{display:none}
@@ -168,6 +183,7 @@ input,select,textarea{width:100%}
 }}
 @media (min-width:880px) and (max-width:1199.9px){
   #screen{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #screen>.doors{flex-wrap:wrap}
-  .doors a{flex:1 1 22%}
+  .doors:has(a:nth-of-type(4)){display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .doors:has(a:nth-of-type(4)) .doors-h{grid-column:1/-1}
+  .doors:has(a:nth-of-type(4)) .doors-h .dim{width:auto;margin-inline-end:auto}
 }

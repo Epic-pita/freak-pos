@@ -29,7 +29,7 @@
     S.now = Date.now(); S.today = L.wall(S.now).iso;
     var y = window.scrollY, f = document.activeElement, sum = f && host.contains(f) ? f.closest('summary') : null, q = f && host.contains(f) ? f.closest('[data-help]') : null, sel = '';
     if (q) sel = '[data-help="' + q.dataset.help + '"]';
-    else if (sum) sel = sum.parentNode.dataset.row === 'month' ? '.month summary' : '[data-row="' + sum.parentNode.dataset.row + '"]>summary';
+    else if (sum) sel = '[data-row="' + sum.parentNode.dataset.row + '"]>summary';
     try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא הצליח להצטייר. לרענן את הדף.'); return; }
     if (sel) { var again = host.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
     window.scrollTo(0, y);

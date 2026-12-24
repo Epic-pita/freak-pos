@@ -201,7 +201,7 @@
     if (t) d += para('היעד לכל חודש ב-' + ltr(t.year) + ': ' + ils(t.amount));
     if (s.srv.canTarget === true) d += btn('target', t ? 'לשנות את היעד' : 'לקבוע יעד');
     d += asOf(m.at, m.stale, s.now);
-    return '<section class="month">' + out + '<details data-row="month"' + (s.ui.open.month ? ' open' : '') + '><summary class="link">פירוט</summary><div class="more">' + d + '</div></details></section>';
+    return '<section class="month">' + out + '</section><details class="month-d" data-row="month"' + (s.ui.open.month ? ' open' : '') + '><summary class="link">פירוט</summary><div class="more"><h2 class="ph">פירוט החודש</h2>' + d + '</div></details>';
   }
 
   // ---------- 2. what is coming, and what is on today ----------
@@ -310,8 +310,8 @@
     var n = [0, 0, 0], all = 0;
     (T.done || []).forEach(function (t) { var d = isoOf(t.stateAt, T.today), g; if (!d || !t.day) return; g = gap(t.day, d); n[g <= 0 ? 0 : g === 1 ? 1 : 2]++; all++; });
     if (!all) return '';
-    var w = [[n[0], 'ביום שניתנו'], [n[1], 'למחרת'], [n[2], 'אחרי יומיים או יותר']].filter(function (x) { return x[0]; }).map(function (x) { return (x[0] === 1 ? 'אחת' : x[0]) + ' ' + x[1]; });
-    return para((T.doneCount > all ? 'הקצב של ' + all + ' האחרונות: ' : 'הקצב שלהן: ') + w.join(', ') + '.', 'dim');
+    var w = [[n[0], n[0] === 1 ? 'ביום שניתנה' : 'ביום שניתנו'], [n[1], 'למחרת'], [n[2], 'אחרי יומיים או יותר']].filter(function (x) { return x[0]; }).map(function (x, i) { return (x[0] === 1 ? 'אחת' : x[0]) + (i ? ' ' : x[0] === 1 ? ' בוצעה ' : ' בוצעו ') + x[1]; });
+    return para((T.doneCount > all ? 'מתוך ' + all + ' האחרונות ' : '') + w.join(', ') + '.', 'dim');
   }
   /** what the lists of the last working day before today still miss. Nobody marked anything, or all is marked → nothing. What was not done yesterday stands under
    *  'אתמול'; after a Saturday it is written here. */
