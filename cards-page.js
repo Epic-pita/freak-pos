@@ -431,7 +431,7 @@
   function unOpen(i) { var u = S.draft && S.draft.unread[i]; if (u) lineOpen(plus(newLine({ name: L.clean(u.text) }), { id: '' }), i); }
 
   // ---------- the cards and their NM prices in this device's memory (cards-find.js): the server hands a game out once a day, a key stroke never waits ----------
-  var packs = {}, packSt = {}, packOn = false, filling = false, PART = 20, ROUND = 80, DRAW = 1500, fnd = freshFind();
+  var packs = {}, packSt = {}, packAsk = {}, packOn = false, filling = false, PART = 20, ROUND = 80, DRAW = 1500, fnd = freshFind();
   function idb(mode, f) {
     return new Promise(function (res) {
       try {
@@ -464,13 +464,16 @@
       if (text && packSet(g, text)) packIn(g);
       var have = packs[g] ? packs[g].asOf : '';
       if (have && Date.now() - Date.parse(have) < DAY) return;
+      packAsk[g] = true;
       return server({ action: 'card.pack', game: g, have: have }, '', PACK_ANSWER).then(function (j) {
         if (closed || signedOut(j)) return;
         if (j && j.ok && Array.isArray(j.parts)) { var t = j.parts.join('\n'); if (packSet(g, t)) { idb('readwrite', function (s) { s.put(t, g); }); packIn(g); } }
         if (!packs[g]) packSt[g] = j && j.error === 'NO_PRICES' ? 'none' : 'bad';
       }, function () { if (!packs[g]) packSt[g] = 'bad'; });
-    }).then(settled, settled);
+    }).then(function () { delete packAsk[g]; settled(); }, function () { delete packAsk[g]; settled(); });
   }
+  /** the oldest time of the prices that are searched, when it is more than a day ago and nothing newer is on its way; else '' */
+  function staleOf() { var old = inPacks().filter(function (P) { return !packAsk[P.game] && Date.now() - Date.parse(P.asOf) > DAY; }).sort(function (a, b) { return Date.parse(a.asOf) - Date.parse(b.asOf); })[0]; return old ? whenOf(old.game) : ''; }
   function settled() { S.packsOk = GAMES.every(function (g) { return packSt[g] && packSt[g] !== 'load'; }); if (S.packsOk) { draw(); setTimeout(function () { allPacks().forEach(function (P) { Fd.near(P, 'warmup'); }); }, 300); } drawFind(); }
   function loadPacks() {
     if (packOn) return; packOn = true;
@@ -554,6 +557,7 @@
     html($('tools'), L.toolsHtml({ game: fg, st: packSt, f: fnd.f, sort: fnd.sort, open: fnd.open, set: set }));
     if (tool) { var tb = $(tool) || $('tools').querySelector('[data-panel="' + tool + '"]'); if (tb && tb !== document.activeElement) tb.focus({ preventScroll: true }); }
     html($('active'), L.activeHtml(fnd.f, set));
+    var st = L.staleNote(staleOf(), S.today); html($('stale'), st); $('stale').hidden = !st;
     $('setPanel').hidden = fnd.open !== 'set'; $('morePanel').hidden = fnd.open !== 'more'; fast.classList.toggle('paneled', !!fnd.open);
     if (fnd.open === 'set') html($('setList'), hits && r.facets ? L.setsHtml(r.facets.set, fnd.f.set, $('setQ').value) : L.setsHtml(setsAll(), fnd.f.set, $('setQ').value));
     if (fnd.open === 'more') { html($('moreList'), L.moreHtml(hits ? r.facets : null, fnd.f)); if (back) Array.prototype.some.call($('moreList').querySelectorAll('[data-fk]'), function (b) { if (b.dataset.fk === back[0] && b.dataset.fv === back[1]) { b.focus(); return true; } return false; }); }

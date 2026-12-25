@@ -97,7 +97,7 @@ input,select,textarea{font-family:inherit;font-size:16px;line-height:1.4;color:v
 .err{color:var(--late);min-height:22px;margin-top:8px;font-size:14.5px}
 /* card offers */
 .chip.warn{border-color:#8a6a1f;background:#3a2c0e;color:#ffe7b0}
-#net{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#3a2c0e;color:#ffe7b0;font-size:14.5px}
+#net,#stale{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#3a2c0e;color:#ffe7b0;font-size:14.5px}
 .band{margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
 .band p+p{margin-top:4px}
 .clash{border-color:#8a6a1f}

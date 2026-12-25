@@ -560,6 +560,8 @@
     if (f.lo || f.hi) chip('range', f.lo && f.hi ? '<bdi>$' + f.lo + '</bdi> עד <bdi>$' + f.hi + '</bdi>' : f.lo ? 'מ-<bdi>$' + f.lo + '</bdi>' : 'עד <bdi>$' + f.hi + '</bdi>');
     return a.length ? a.join('') + (a.length > 1 ? '<button type="button" class="act all" data-off="all">לנקות הכול</button>' : '') : '';
   }
+  /** the prices are of more than a day ago: said in a line that stands out. day = when they are from */
+  function staleNote(day, today) { return day ? '<b>המחירים לא עודכנו בלילה האחרון. הם מ-' + esc(stamp(day, today)) + '.</b> לפני שמציעים על קלף יקר, לוחצים "באתר" ובודקים את המחיר של עכשיו.' : ''; }
   /** the line under the search field. o = { r, q, st, on, day, today, pick, n } */
   function findNote(o) {
     var st = o.st, ids = GAMES.map(function (g) { return g.id; }).filter(function (g) { return g !== 'other'; }), wait = ids.filter(function (g) { return !st[g] || st[g] === 'load'; }), ok = ids.filter(function (g) { return st[g] === 'ok'; }), bad = ids.filter(function (g) { return st[g] === 'bad'; }), h = [];
@@ -711,7 +713,7 @@
 
   var api = { ODD: ODD, GAMES: GAMES, CONDS: CONDS, FINISHES: FINISHES, SOURCES: SOURCES, NOTE: N, LET: LET, STRANGE: STRANGE,
     esc: esc, wall: wall, dow: dow, dm: dm, dmy: dmy, stamp: stamp, ago: ago, tag: tag, clean: clean, game: game, decode: decode, readList: readList, cond: cond, finish: finish, kindHe: kindHe,
-    hasPrice: hasPrice, usdOf: usdOf, pct: pct, srcDay: srcDay, isOld: isOld, undated: undated, graded: graded, shopSearch: shopSearch, auto: auto, OTHER: OTHER, markText: markText, byNm: byNm, unmark: unmark, withCond: withCond, withCard: withCard, only: only, wants: wants, jump: jump, offerSums: offerSums, sticker: sticker, hitHtml: hitHtml, liveHtml: liveHtml, monthStep: monthStep, badLine: badLine, counts: counts,
+    staleNote: staleNote, hasPrice: hasPrice, usdOf: usdOf, pct: pct, srcDay: srcDay, isOld: isOld, undated: undated, graded: graded, shopSearch: shopSearch, auto: auto, OTHER: OTHER, markText: markText, byNm: byNm, unmark: unmark, withCond: withCond, withCard: withCard, only: only, wants: wants, jump: jump, offerSums: offerSums, sticker: sticker, hitHtml: hitHtml, liveHtml: liveHtml, monthStep: monthStep, badLine: badLine, counts: counts,
     done: done, shown: shown, bar: bar, render: render, pic: pic, tilesHtml: tilesHtml, toolsHtml: toolsHtml, setsHtml: setsHtml, moreHtml: moreHtml, activeHtml: activeHtml, findNote: findNote, dealBar: dealBar, deal: deal, dealOf: dealOf, dealOut: dealOut, terms: terms, payWord: payWord, payHe: payHe, shekels: shekels, middle: middle, lastLook: lastLook, nmPrice: nmPrice, errHe: errHe, passing: passing };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FreakCards = api;
 })(typeof window !== 'undefined' ? window : this);
