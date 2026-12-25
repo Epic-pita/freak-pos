@@ -258,6 +258,7 @@
     <label id="locLabel">ספירה לפי מיקום</label>
     <div id="locRows"></div>
     <button class="btn-secondary" style="width:100%; margin-top:8px" onclick="locTouched=true;addLocRow('',null,true)">+ מיקום נוסף</button>
+    <div id="yearTill" class="yearonly" style="margin-top:10px; font-size:18px; font-weight:700">בכספית: <span id="yearTillQty">—</span></div>
     <div id="totalBox">
       <span id="totalLabel" style="font-size:14px;color:var(--dim)">סה"כ בפועל</span>
       <button id="eqBtn" onclick="setEq()">= כספית</button>
@@ -475,7 +476,7 @@
 <script src="./count-year.js"></script>
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.8.0';
+const BUILD = 'v3.8.1';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -1257,7 +1258,7 @@ async function openItem(it, scannedCode){
   $('itemBadges').innerHTML = badges.join('');
   renderTeamTask(teamTasks[it.code] || null);
   if(/הערות/.test((siteTaskOf(it.code)||{}).todo||'')) document.querySelector('#screen-item details').open = true;   // v3.5.8: the answer is written in the notes, which sit in the folded part
-  $('caspitQty').textContent = it.caspitQty==null ? '—' : it.caspitQty;
+  $('caspitQty').textContent = $('yearTillQty').textContent = it.caspitQty==null ? '—' : it.caspitQty;   // v3.8.1 (STK-18): in the year-end count too, beside the number that is typed
   $('caspitAt').textContent = it.caspitAt ? 'נכון ל-'+it.caspitAt : 'אין תמונת כרטיס מ-3 הימים האחרונים';
   // v2.7 (D-125, the operator 13/10): the counter is not shown the sheet's number — the shelf decides, the card is fixed from the count
   $('compBox').style.display = 'none';
