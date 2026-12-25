@@ -264,7 +264,7 @@
       </div>
 
       <div class="card">
-        <div class="ui-t">סל
+        <div class="ui-t">סל<span id="cart-n"></span>
           <button id="cart-clear" class="hide">רוקן סל</button>
         </div>
         <div id="cart"></div>
@@ -316,22 +316,23 @@
     <div class="tender">
       <div class="f"><label for="p-cash">מזומן</label>
         <input id="p-cash" type="number" inputmode="decimal" min="0" step="0.5" value="0"></div>
-      <button class="fill" data-fill="p-cash">השלם</button>
+      <button class="fill" data-fill="p-cash">היתרה</button>
     </div>
     <div class="tender">
       <div class="f"><label for="p-card">אשראי</label>
         <input id="p-card" type="number" inputmode="decimal" min="0" step="0.5" value="0"></div>
-      <button class="fill" data-fill="p-card">השלם</button>
+      <button class="fill" data-fill="p-card">היתרה</button>
     </div>
     <div class="tender">
       <div class="f"><label for="p-other">אחר</label>
         <input id="p-other" type="number" inputmode="decimal" min="0" step="0.5" value="0"></div>
-      <button class="fill" data-fill="p-other">השלם</button>
+      <button class="fill" data-fill="p-other">היתרה</button>
     </div>
 
     <div id="p-note-wrap" class="hide" style="margin-bottom:10px">
       <label for="p-note">פירוט ״אחר״ (חובה)</label>
       <input id="p-note" type="text" placeholder="ביט / העברה / החלפה / זיכוי…" autocomplete="off">
+      <div class="row" style="margin-top:8px"><button type="button" class="btn ghost small" data-pnote="ביט">ביט</button><button type="button" class="btn ghost small" data-pnote="קרדיט חנות">קרדיט חנות</button></div>
     </div>
 
     <div id="remain" class="bad">—</div>
@@ -368,13 +369,14 @@
   </ol></section>
   <section id="help-sell" tabindex="-1"><h3>מוכרים</h3><ol>
     <li>אקדח ברקוד: לוחצים פעם אחת בשדה החיפוש ואז רק סורקים. בלי אקדח לוחצים "הפעל מצלמה" או כותבים חלק מהשם.</li>
-    <li>בודקים כמות ומחיר ולוחצים "הוסף לסל".</li>
+    <li>בודקים כמות ומחיר ולוחצים "הוסף לסל". במחשב אפשר Enter ועם אקדח פשוט סורקים את הפריט הבא.</li>
     <li>"פריט לא מזוהה"? מחפשים לפי שם. לא נמצא? כותבים את המחיר מהמדבקה ומוסיפים.</li>
     <li>× מוחק שורה מהסל. כשסיימתם לוחצים "לתשלום".</li>
   </ol></section>
   <section id="help-pay" tabindex="-1"><h3>תשלום</h3><ol>
-    <li>"השלם" ליד מזומן או אשראי ממלא את היתרה. אפשר לחלק בין כמה אמצעי תשלום.</li>
-    <li>כשכתוב "מאוזן" לוחצים "סיים מכירה".</li>
+    <li>"היתרה" ליד מזומן או אשראי ממלא את מה שנשאר לשלם. אפשר לחלק בין כמה אמצעי תשלום.</li>
+    <li>הלקוח נתן יותר מזומן? כותבים כמה הוא נתן וכתוב כמה להחזיר לו.</li>
+    <li>לוחצים "סיים מכירה".</li>
     <li>"אחר" הוא ביט, העברה או החלפה. שם חייבים לכתוב פירוט.</li>
     <li>את האשראי עצמו מעבירים במסופון כרגיל.</li>
   </ol></section>
@@ -822,6 +824,7 @@ function enterMain() {
   $('fix-link').href = './report.html#event=' + encodeURIComponent(session.event) + '&day=today&by=' + encodeURIComponent(session.staff) + '&fix=1';
   renderCart();
   renderNoCatalog();
+  readyForScan();
 }
 
 /* Tap the header to get back. Without this there was no way to change staff or
@@ -1196,11 +1199,20 @@ function onScan(code, result) {
 $('q').addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
   e.preventDefault();
-  const v = $('q').value.trim();
+  const v = scanned($('q').value.trim()), open = !$('sh-item').classList.contains('hide');
+  if (open && !v) return enterAdds();
   if (!v) return;
   $('q').value = ''; $('results').innerHTML = '';
+  // the gun fires again while the window of the last item is open: that item goes into the basket and the new one opens. Without a price it cannot, and it says so.
+  if (open && !addItem()) return beepMiss();
   handleCode(v);
 });
+/** Text that was left in the field and a barcode that was shot after it: only the barcode counts. */
+function scanned(v) { const m = /[^\d](\d{8,14})$/.exec(v); return m ? m[1] : v; }
+/** Enter in the window of an item adds it. Not in its first moment: some guns send Enter twice. */
+let itemAt = 0;
+function enterAdds() { if (Date.now() - itemAt > 250) addItem(); }
+['i-qty', 'i-price'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enterAdds(); } }));
 
 let hitsShown = 40;   // GOL-24: every match can be reached; the button at the end draws the next ones
 $('q').addEventListener('input', () => { hitsShown = 40; drawHits(); });
@@ -1260,7 +1272,7 @@ function openItem(item) {
     : unpriced ? 'אין מחיר במחירון. כותבים את המחיר מהמדבקה'
     : 'מחירון: ' + money(item.price);
 
-  $('sh-item').classList.remove('hide');
+  $('sh-item').classList.remove('hide'); itemAt = Date.now();
   if (unknown || unpriced) setTimeout(() => $('i-price').focus(), 120);
 }
 
@@ -1270,6 +1282,10 @@ function focusSearch() {
   if (!scanning) $('q').focus();
 }
 
+/** With a mouse (a computer, where the gun is) the field is ready whenever nothing else is typed. A phone would open its keyboard, so there it waits for a finger. */
+const DESK = window.matchMedia('(hover: hover) and (pointer: fine)');
+function readyForScan() { if (DESK.matches) focusSearch(); }
+
 function closeItem() {
   $('sh-item').classList.add('hide');
   pending = null;
@@ -1278,11 +1294,17 @@ function closeItem() {
 
 $('i-cancel').onclick = closeItem;
 
-$('i-add').onclick = () => {
+$('i-add').onclick = () => addItem();
+/** Puts the open item into the basket. false = it stays open, with the reason. */
+function addItem() {
+  const no = (text, id) => { toast(text); if (id) { $(id).value = id === 'i-qty' ? 1 : ''; $(id).focus(); } return false; };
+  if (!pending) return false;
+  if (/^\d{8,14}$/.test($('i-price').value.trim())) return no('נסרק ברקוד בשדה המחיר. קודם כותבים את המחיר מהמדבקה', 'i-price');
+  if (/^\d{8,14}$/.test($('i-qty').value.trim())) return no('נסרק ברקוד בשדה הכמות. קודם מוסיפים את הפריט הפתוח', 'i-qty');
   const qty = parseInt($('i-qty').value, 10);
   const unit = parseFloat($('i-price').value);
-  if (!(qty > 0)) return toast('כמות לא תקינה');
-  if (!(unit >= 0) || isNaN(unit)) return toast('מחיר לא תקין');
+  if (!(qty > 0)) return no('כמות לא תקינה');
+  if (!(unit >= 0) || isNaN(unit)) return no(pending.name ? 'חסר מחיר. כותבים את המחיר מהמדבקה' : 'הפריט לא מזוהה. קודם כותבים את המחיר מהמדבקה');
 
   cart.push({
     barcode: pending.barcode, item_id: pending.item_id,
@@ -1294,8 +1316,10 @@ $('i-add').onclick = () => {
   saveCart();
   closeItem();
   renderCart();
+  $('cart').scrollTop = $('cart').scrollHeight;   // what was just added is seen, also in a long basket
   beepHit();
-};
+  return true;
+}
 
 /* ==================================================================
    Cart
@@ -1319,9 +1343,10 @@ function renderCart() {
         <button class="x" data-rm="${i}" aria-label="בטל שורה">×</button>
       </div>`).join('');
     box.querySelectorAll('[data-rm]').forEach(b => {
-      b.onclick = () => { cart.splice(+b.dataset.rm, 1); saveCart(true); renderCart(); };
+      b.onclick = () => { cart.splice(+b.dataset.rm, 1); saveCart(true); renderCart(); readyForScan(); };
     });
   }
+  $('cart-n').textContent = cart.length ? ' · ' + cart.length : '';
   $('t-total').textContent = money(cartTotal());
   $('pay-btn').disabled = !cart.length;
   $('cart-clear').classList.toggle('hide', !cart.length);
@@ -1330,7 +1355,7 @@ function renderCart() {
 $('cart-clear').onclick = () => {
   if (!cart.length) return;
   if (!confirm('לרוקן את כל הסל?')) return;
-  cart = []; saveCart(true); renderCart();
+  cart = []; saveCart(true); renderCart(); readyForScan();
 };
 
 /* ==================================================================
@@ -1346,13 +1371,23 @@ $('p-cancel').onclick = () => { $('sh-pay').classList.add('hide'); focusSearch()
 
 document.querySelectorAll('.fill').forEach(b => {
   b.onclick = () => {
-    const cur = tenderSum() - (parseFloat($(b.dataset.fill).value) || 0);
-    $(b.dataset.fill).value = r2(Math.max(cartTotal() - cur, 0));
+    const cur = tenderSum() - (parseFloat($(b.dataset.fill).value) || 0), left = r2(Math.max(cartTotal() - cur, 0));
+    // nothing is left because another line holds it all: the whole sum moves here ("it was card, not cash")
+    const held = ['p-cash', 'p-card', 'p-other'].filter(id => id !== b.dataset.fill && parseFloat($(id).value) > 0);
+    if (left < 0.01 && held.length > 1) return toast('הסכום כבר מחולק. קודם מורידים סכום משורה אחרת', 3000);
+    if (left < 0.01) held.forEach(id => { $(id).value = 0; });
+    $(b.dataset.fill).value = left < 0.01 ? cartTotal() : left;
     recalcTender();
   };
 });
 ['p-cash', 'p-card', 'p-other'].forEach(id => $(id).addEventListener('input', recalcTender));
 $('p-note').addEventListener('input', recalcTender);
+document.querySelectorAll('[data-pnote]').forEach(b => { b.onclick = () => { $('p-note').value = b.dataset.pnote; recalcTender(); }; });
+/** What goes back to a customer who gave more cash than is left to pay; 0 when it is not that. The sale is written with the cash that stays. */
+function cashChange() {
+  const v = id => parseFloat($(id).value) || 0, over = r2(tenderSum() - cartTotal());
+  return over >= 0.01 && v('p-card') >= 0 && v('p-other') >= 0 && r2(v('p-cash') - over) >= 0.01 ? over : 0;
+}
 
 const tenderSum = () => r2(['p-cash', 'p-card', 'p-other'].reduce((s, id) => s + (parseFloat($(id).value) || 0), 0));
 
@@ -1363,12 +1398,13 @@ function recalcTender() {
 
   const noteOk = other <= 0 || $('p-note').value.trim().length > 0;
   const negative = ['p-cash', 'p-card', 'p-other'].some(id => parseFloat($(id).value) < 0);   // 120 on the card and -20 in cash is not a payment
-  const balanced = Math.abs(diff) < 0.01;
+  const back = cashChange();
+  const balanced = Math.abs(diff) < 0.01 || back > 0;
   const el = $('remain');
 
-  if (balanced)      { el.className = 'ok';  el.textContent = 'מאוזן'; }
+  if (balanced)      { el.className = 'ok';  el.textContent = back ? 'להחזיר ללקוח ' + money(back) : 'מאוזן'; }
   else if (diff > 0) { el.className = 'bad'; el.textContent = 'נותר לשלם ' + money(diff); }
-  else               { el.className = 'bad'; el.textContent = 'עודף ' + money(-diff); }
+  else               { el.className = 'bad'; el.textContent = 'יותר מדי ב-' + money(-diff); }
   if (balanced && !noteOk) { el.className = 'bad'; el.textContent = 'חסר פירוט ל״אחר״'; }
 
   if (negative)      { el.className = 'bad'; el.textContent = 'סכום לא יכול להיות שלילי'; }
@@ -1377,16 +1413,17 @@ function recalcTender() {
 }
 
 $('p-done').onclick = () => {
+  const back = cashChange();
   if (!cart.length) return;   // a double-fire here queued a zero-line sale — a fake "stuck" scare
   const sale = {
     sale_id: uuid(),
     event: session.event, staff: session.staff,
     app: window.FreakPass ? FreakPass.tagFor(session.staff, catalog?.staff) : '',   // made under this sign-in (app-pass.js)
     sold_at_local: new Date().toISOString(),
-    pay_cash: r2(parseFloat($('p-cash').value) || 0),
+    pay_cash: r2((parseFloat($('p-cash').value) || 0) - back),
     pay_card: r2(parseFloat($('p-card').value) || 0),
     pay_other: r2(parseFloat($('p-other').value) || 0),
-    pay_other_note: $('p-note').value.trim(),
+    pay_other_note: (parseFloat($('p-other').value) || 0) > 0 ? $('p-note').value.trim() : '',
     lines: cart.slice()
   };
 
@@ -1398,8 +1435,8 @@ $('p-done').onclick = () => {
   renderCart(); renderPill();
   // "Saved" only when it is. Otherwise the banner (renderPill) stays on screen.
   const paid = money(sale.pay_cash + sale.pay_card + sale.pay_other);
-  if (stored) toast('מכירה נשמרה · ' + paid);
-  else toast('מכירה נקלטה · ' + paid + ' · לא נשמרה בטלפון', 5000);
+  if (stored) toast('מכירה נשמרה · ' + paid + (back ? ' · להחזיר ללקוח ' + money(back) : ''), back ? 6000 : undefined);
+  else toast('מכירה נקלטה · ' + paid + ' · לא נשמרה בטלפון' + (back ? ' · להחזיר ללקוח ' + money(back) : ''), 5000);
   beepHit();
   focusSearch();
   flush();

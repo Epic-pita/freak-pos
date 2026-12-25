@@ -157,6 +157,7 @@ body[data-ui] label { font-size: 13.5px; font-weight: 600; color: var(--ui-dim);
 [data-ui=till] #main > main { display: flex; flex-direction: column; gap: 12px; padding-bottom: 190px; }
 [data-ui=till] #main .ui-head { margin: 0; }
 [data-ui=till] #no-catalog { margin: 0; border: 1px solid var(--ui-warn); border-radius: 10px; color: var(--ui-warn); font-weight: 600; }
+[data-ui=till] #cart-n { white-space: pre; color: var(--ui-dim); font-weight: 400; }
 [data-ui=till] #cart-clear { min-height: 44px; margin-inline-start: auto; padding: 0 4px; color: var(--ui-bad); font-size: 14px; font-weight: 600; }
 [data-ui=till] #cart .line:last-child { padding-bottom: 0; }
 [data-ui=till] .line .info b { font-size: 15.5px; }
@@ -412,7 +413,7 @@ body[data-ui] label { font-size: 13.5px; font-weight: 600; color: var(--ui-dim);
   [data-ui=till] #g-go { width: 100%; min-height: 52px; margin-top: 16px; }
   [data-ui=till] #main:not(.hide) { grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto; align-items: stretch; min-height: 520px; height: calc(100dvh - var(--ui-top)); padding-bottom: 24px; }
   [data-ui=till] #main > main > .card:has(#q) { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; } [data-ui=till] #main > main > .card:has(#q) > * { flex: none; }
-  [data-ui=till] #cam-btn { align-self: flex-start; } [data-ui=till] #results { order: 9; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; align-content: start; flex: 1 0 auto !important; margin-top: 16px; }
+  [data-ui=till] #cam-btn { align-self: flex-start; } [data-ui=till] #cam-wrap { order: 2; } [data-ui=till] #cam-wrap:not(.hide) ~ #results:empty, [data-ui=till] .card:has(#cam-wrap:not(.hide)) > #results:empty { display: none !important; } [data-ui=till] .card:has(#cam-wrap:not(.hide)) > #results { flex-grow: 0 !important; } [data-ui=till] #results { order: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; align-content: start; flex: 1 0 auto !important; margin-top: 16px; }
   [data-ui=till] #results:empty::before { content: 'מה שמחפשים מופיע כאן. לוחצים על פריט כדי להוסיף אותו לסל.'; grid-column: 1 / -1; align-self: center; padding: 40px 16px; color: var(--ui-dim); font-size: 15px; text-align: center; } [data-ui=till] #results:empty { align-content: center; border: 1px dashed var(--ui-line); border-radius: 10px; }
   [data-ui=till] #results > .line { box-sizing: border-box; margin: 0; padding: 12px 14px; border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-in); } [data-ui=till] #results > .line[data-hit]:hover { border-color: var(--ui-sel-line); } [data-ui=till] #results > .btn { grid-column: 1 / -1; justify-self: start; width: auto; }
   [data-ui=till] #main > main > .card:has(#cart) { display: flex; flex-direction: column; min-height: 0; } [data-ui=till] #cart { flex: 1; max-height: none; min-height: 0; } [data-ui=till] #cart > .empty { padding-block: 20%; }
