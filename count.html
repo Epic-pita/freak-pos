@@ -336,7 +336,7 @@
       <label>מצב פריט</label>
       <select id="selCond"></select>
       <label>קישור למידע</label>
-      <input id="infoLink" type="url" placeholder="https://…">
+      <input id="infoLink" type="url" dir="ltr" placeholder="https://…">
       <label>הערות</label>
       <textarea id="notes" rows="2"></textarea>
     </details>
@@ -590,6 +590,8 @@ function fetchT(url, opts, ms){
 }
 const todayStr = () => new Date().toLocaleDateString('sv-SE', {timeZone: TZ});
 function dayOf(iso){ const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('sv-SE', {timeZone: TZ}); }
+/** the server's 'dd.MM HH:mm', as the screen writes a date: 'dd/MM HH:mm' */
+const slashDate = s => String(s==null?'':s).replace(/\b(\d{1,2})\.(\d{1,2})\b/g, (m,d,mo)=>d.padStart(2,'0')+'/'+mo.padStart(2,'0'));
 function hhmm(iso){ const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('he-IL', {timeZone: TZ, hour:'2-digit', minute:'2-digit'}); }
 function ddmm(iso){ const d=new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('he-IL', {timeZone: TZ, day:'2-digit', month:'2-digit'}); }
 function isNewCard(it){
@@ -774,7 +776,7 @@ function buildCatalog(rows){
     }
   }
   updateProgress();
-  $('catInfo').textContent = items.size ? 'קטלוג: '+items.size+' פריטים · כמויות כספית נכונות ל-'+(firstCaspitAt()||'?') : '';
+  $('catInfo').textContent = items.size ? 'קטלוג: '+items.size+' פריטים · כמויות כספית נכונות ל-'+(slashDate(firstCaspitAt())||'?') : '';
 }
 function firstCaspitAt(){ for(const it of items.values()) if(it.caspitAt) return it.caspitAt; return ''; }
 function saveLatestLS(){ try{ localStorage.setItem(LS.latest, JSON.stringify(latest)); }catch(e){} }
@@ -867,7 +869,7 @@ function fillLookupUIs(){
 }
 function fillLocSelect(sel){
   const cur=sel.value;
-  sel.innerHTML = '<option value=""></option>' +
+  sel.innerHTML = '<option value="">לבחור מיקום</option>' +
     sorted('מיקומים').map(v=>'<option>'+esc(v)+'</option>').join('') +
     '<option value="__new__">➕ מיקום חדש…</option>';
   sel.value=cur;
@@ -1240,7 +1242,7 @@ function renderCountedInfo(lt){
   const today = dayOf(lt.at)===todayStr();
   box.textContent = today
     ? '✓ נספר היום ב-'+hhmm(lt.at)+' ע"י '+(lt.by||'?')+'. כמות: '+(lt.counted??'?')+'. מצאת עוד? מוסיפים שורת מיקום.'
-    : 'נספר לאחרונה ב-'+ddmm(lt.at)+' ע"י '+(lt.by||'?')+'. כמות: '+(lt.counted??'?')+'. היום סופרים מחדש.';
+    : 'נספר לאחרונה ב-'+slashDate(ddmm(lt.at))+' ע"י '+(lt.by||'?')+'. כמות: '+(lt.counted??'?')+'. היום סופרים מחדש.';
 }
 function currentPhotoUrl(){
   if(!currentItem) return '';
@@ -1293,7 +1295,7 @@ async function openItem(it, scannedCode){
   renderTeamTask(teamTasks[it.code] || null);
   if(/הערות/.test((siteTaskOf(it.code)||{}).todo||'')) document.querySelector('#screen-item details').open = true;   // v3.5.8: the answer is written in the notes, which sit in the folded part
   $('caspitQty').textContent = it.caspitQty==null ? '—' : it.caspitQty;
-  $('caspitAt').textContent = it.caspitAt ? 'נכון ל-'+it.caspitAt : 'אין תמונת כרטיס מ-3 הימים האחרונים';
+  $('caspitAt').textContent = it.caspitAt ? 'נכון ל-'+slashDate(it.caspitAt) : 'אין תמונת כרטיס מ-3 הימים האחרונים';
   // v2.7 (D-125, the operator 13/10): the counter is not shown the sheet's number — the shelf decides, the card is fixed from the count
   $('compBox').style.display = 'none';
   $('compQty').textContent = it.computed==null ? '—' : it.computed;
@@ -1530,7 +1532,7 @@ async function saveItem(){
 
   const diff = it.caspitQty==null ? null : counted - Number(it.caspitQty);
   const bigGap = diff!==null && Math.abs(diff)>=GAP_BIG;
-  toast('נשמר ✓' + (diff===null ? '' : '  פער מול כספית: '+(diff>0?'+':'')+diff) + (bigGap ? ' · אם לא נמכרו היום יחידות, אדם אחר סופר שוב לפני שמתקנים את הכרטיס' : ''), (diff===0||diff===null) ? '' : 'warn', bigGap ? 5000 : 2400);
+  toast('נשמר ✓' + (diff===null ? '' : bigGap ? ' פער '+(diff>0?'+':'\u200e')+diff+', אדם אחר סופר שוב' : '  פער מול כספית: '+(diff>0?'+':'')+diff), (diff===0||diff===null) ? '' : 'warn', bigGap ? 5000 : 2400);
   if(photoLost) toast('הספירה נשמרה, אבל תמונה לא נשמרה. אין מקום בטלפון','err',5000);
   $('saveBtn').disabled=false;
   backToScan();
@@ -2168,8 +2170,15 @@ function renderNameChips(){
     box.appendChild(c);
   }
 }
-/** the link to the staff app: never away from an item that is being counted */
-function leaveForApp(){ if(onScanScreen()) return true; toast('קודם שומרים או חוזרים לסריקה', 'warn', 2500); return false; }
+/** the link to the staff app: never away from an item that is being counted or from words that were typed and not saved. The list of tasks lets the person go. */
+function leaveForApp(){
+  if(onScanScreen()) return true;
+  if($('screen-tasks').classList.contains('active')){
+    if(![...document.querySelectorAll('#taskList .confirm:not(.hide) :is(input, textarea)')].some(x=>x.value.trim())) return true;
+    toast('קודם שומרים את מה שנכתב או לוחצים "ביטול"', 'warn', 2500); return false;
+  }
+  toast('קודם שומרים או חוזרים לסריקה', 'warn', 2500); return false;
+}
 function openNameGate(){ renderNameChips(); $('nameInput').value=''; $('nameGate').style.display='flex'; }
 async function boot(){
   $('ver').textContent = BUILD;

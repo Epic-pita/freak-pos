@@ -60,7 +60,7 @@
   .more{width:100%; margin-top:8px}
   .note{font-size:13px; color:var(--dim); line-height:1.6}
   .empty{color:var(--dim); font-size:14px; padding:8px 0}
-  #status{padding:30px 14px; text-align:center; color:var(--dim)}
+  #status:not(.ui-err){padding:30px 14px; text-align:center; color:var(--dim)}
   .act{font-size:12px; color:var(--amber-hi); display:block; margin-top:2px}
 </style>
 <link rel="stylesheet" href="./help.css">
@@ -121,7 +121,7 @@
   <section class="card" id="fixCard">
     <h2>פערים מול כספית</h2>
     <p class="help-at"><button type="button" class="help-q" data-help="fix" aria-label="עזרה: פערים מול כספית">?</button></p>
-    <div class="sub">הכרטיס בכספית היום מול המלאי שבגיליון (מתעדכן בלילה). יש פער? הולכים למדף וסופרים שוב. המלאי נקבע לפי הספירה. את הכרטיס בקופה לא מתקנים ביד</div>
+    <div class="sub">הכרטיס בכספית היום מול המלאי שבגיליון (מתעדכן בלילה). יש פער? הולכים למדף וסופרים שוב. המלאי נקבע לפי הספירה. את הכרטיס בקופה לא מתקנים ביד.</div>
     <div class="big">
       <div class="box"><div class="t">הכרטיס גבוה מהגיליון</div><div class="n warn" id="fAbove">—</div><div class="s" id="fAboveS"></div></div>
       <div class="box"><div class="t">הכרטיס נמוך מהגיליון</div><div class="n" id="fBelow">—</div><div class="s" id="fBelowS"></div></div>
@@ -136,7 +136,7 @@
   <section class="card" id="ghostCard">
     <h2>רפאים</h2>
     <p class="help-at"><button type="button" class="help-q" data-help="ghost" aria-label="עזרה: רפאים">?</button></p>
-    <div class="sub">כרטיסים עם כמות בכספית שאף ספירה לא ראתה. מחפשים אותם במדף וסופרים. את הכרטיס בקופה לא מתקנים ביד</div>
+    <div class="sub">כרטיסים עם כמות בכספית שאף ספירה לא ראתה. מחפשים אותם במדף וסופרים. את הכרטיס בקופה לא מתקנים ביד.</div>
     <table id="ghostClasses"><thead><tr><th>סוג</th><th class="num">כרטיסים</th><th class="num">יחידות</th><th class="num">₪</th></tr></thead><tbody></tbody></table>
     <div class="chips" id="ghostChips" style="margin-top:10px">
       <button type="button" class="chip on" data-g="רפאים חדש">רפאים חדשים</button><button type="button" class="chip" data-g="שירות / כרטיס מת עם כמות">שירות או כרטיס מת</button><button type="button" class="chip" data-g="כרטיס מקולקל ידוע (09/09)">מקולקלים</button>
@@ -149,7 +149,7 @@
   <section class="card" id="noBarcodeCard">
     <h2>בלי ברקוד, לספירה ביד</h2>
     <p class="help-at"><button type="button" class="help-q" data-help="nobarcode" aria-label="עזרה: בלי ברקוד">?</button></p>
-    <div class="sub">פריטים במעקב בלי ברקוד, עם כמות בכרטיס או בגיליון, שלא נספרו מתחילת הספירה</div>
+    <div class="sub">פריטים במעקב בלי ברקוד, עם כמות בכרטיס או בגיליון, שלא נספרו מתחילת הספירה.</div>
     <table id="noBarcode"><thead><tr><th>פריט</th><th class="num">כרטיס</th><th class="num">גיליון</th></tr></thead><tbody></tbody></table>
   </section>
 
@@ -306,7 +306,7 @@ async function load(opts) {
   if (loading) return;
   loading = true; clearTimeout(retryTimer); $('reload').disabled = true;
   const onScreen = !!report;
-  if (!onScreen) { $('status').textContent = 'הדוח נטען…'; }
+  if (!onScreen) { $('status').className = ''; $('status').textContent = 'הדוח נטען…'; }
   netMsg(onScreen ? 'הדוח מתרענן…' : '');
   try {
     const r = await apiGetRetry('action=report' + (opts && opts.fresh ? '&fresh=1' : ''), (i, n) => {
@@ -323,7 +323,9 @@ async function load(opts) {
       netMsg(`הדוח לא התעדכן: ${why}. מוצג הדוח הקודם.${again ? ' מנסה שוב בעוד רגע.' : ''}`);
       if (again) { autoRetries++; retryTimer = setTimeout(() => load(), 40000); }
     } else {
-      $('status').textContent = `הטעינה לא הצליחה: ${why}. אפשר לנסות שוב. התשובה מגוגל יכולה לקחת עד דקה.`;
+      $('status').className = 'ui-err';
+      $('status').innerHTML = `<p>${esc(`הטעינה לא הצליחה: ${why}. התשובה מגוגל יכולה לקחת עד דקה.`)}</p><button type="button" class="ui-btn">לנסות שוב</button>`;
+      $('status').querySelector('button').onclick = () => { autoRetries = 0; load({ fresh: true }); };
     }
   } finally { loading = false; $('reload').disabled = false; }
 }
