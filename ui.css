@@ -378,6 +378,18 @@ body[data-ui] label { font-size: 13.5px; font-weight: 600; color: var(--ui-dim);
   [data-ui=orders] .sheet .actions button { flex: 0 1 auto; } [data-ui=orders] .sheet .actions button.next { flex: 0 1 auto; min-height: 44px; font-size: 14.5px; }
 }
 @media (min-width: 880px) and (max-width: 1199.9px) { [data-ui=orders] #list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* the lists of the orders are columns beside each other over the whole width, as the days of the week in "ניהול" (25/12, APP-80); on a phone one under the other as before */
+[data-ui=orders] :is(.col, .col-in) { display: contents; } [data-ui=orders] .col > .step { margin: 12px 0 0; } [data-ui=orders] .col-in > :not(.card) { margin-block: 0; }
+@media (min-width: 880px) {
+  [data-ui=orders] #tabs > .tab { max-width: none; } [data-ui=orders] .tools { margin-bottom: 0; } [data-ui=orders] .tools > input { max-width: none; }
+  [data-ui=orders] #home { position: relative; } [data-ui=orders] #listAt:not(:empty) { margin: 8px 0 12px; }
+  [data-ui=orders] #list:has(> .col) { display: flex; flex-wrap: wrap; align-items: stretch; } [data-ui=orders] #list:has(> .col) > :not(.col) { flex: 1 0 100%; }
+  [data-ui=orders] #list > .col { flex: 1 1 260px; display: flex; flex-direction: column; min-width: 0; min-height: min(340px, 100dvh - 330px); border: 1px solid var(--ui-line); border-radius: 10px; background: var(--ui-in); overflow: hidden; }
+  [data-ui=orders] #list > .col > h3 { margin: 0 !important; padding: 12px 16px; border-bottom: 1px solid var(--ui-line); background: var(--ui-bar); color: var(--ui-text); font-size: 15px; font-weight: 700; }
+  [data-ui=orders] .col > .col-in { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; align-content: start; padding: 12px; } [data-ui=orders] .col-in > :not(.card) { grid-column: 1 / -1; } [data-ui=orders] .col-in > .bigbtn { justify-self: start; }
+}
+@media (min-width: 1200px) { [data-ui=orders] #list > .col { min-height: calc(100dvh - 330px); } }   /* one row of columns: down to the foot of the window */
+@media (min-width: 1400px) { [data-ui=orders] #list:not(:has(> .col)) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
 /* ==== the event's summary (report.html) ==== */
 [data-ui=report] { overflow-x: visible; } [data-ui=report] #app { max-width: none; }

@@ -476,7 +476,7 @@ function card(x){
   const why = x.today ? '<div class="why">'+esc(x.today)+'</div>' : '';
   return '<div class="card" data-id="'+esc(x.id)+'"><div class="l1"><span class="item">'+esc(x.item)+(x.qty>1?' ×'+x.qty:'')+'</span>'
     +'<span class="chip st-'+esc(x.state)+'">'+esc(st)+'</span></div>'
-    +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · '+esc(x.id)+' · '+ddmm(x.created)+(x.supplier?' · '+esc(x.supplier):'')+(x.free?' · <span class="chip free">נכתב ביד</span>':'')+(x.triage && tab!=='triage'?' · <span class="chip">מחכה למיון</span>':'')+'</div>'+(lastCall(x)?'<div class="who">'+lastCall(x)+'</div>':'')+cardLink(x)+why
+    +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · <bdi>'+esc(x.id)+'</bdi> · <bdi>'+ddmm(x.created)+'</bdi>'+(x.supplier?' · <bdi>'+esc(x.supplier)+'</bdi>':'')+(x.free?' <span class="chip free">נכתב ביד</span>':'')+(x.triage && tab!=='triage'?' · <span class="chip">מחכה למיון</span>':'')+'</div>'+(lastCall(x)?'<div class="who">'+lastCall(x)+'</div>':'')+cardLink(x)+why
     +(x.triage && tab==='triage' ? '<div class="actions"><button type="button" class="green" data-tri="keep">עדיין רלוונטי</button><button type="button" class="red" data-tri="cancel">כבר לא</button></div>' : '')
     +'</div>';
 }
@@ -491,7 +491,7 @@ function renderList(){
   if(!rows.length){ box.innerHTML = '<div class="empty">'+(query ? T_NOTFOUND : tab==='today' ? 'אין מה לטפל היום ✓' : 'אין בקשות כאן')+'</div>'; return; }
   if(!query && (tab==='today' || tab==='open')){
     const groups = STEPS.map(s=>[s[0], rows.filter(x=>stepOf(x)===s)]).filter(g=>g[1].length);
-    return drawCards(box, rows, groups.map(g=>'<h3 class="step">'+g[0]+' · '+g[1].length+'</h3>'+g[1].map(card).join('')).join(''));
+    return drawCards(box, rows, groups.map(g=>col('<h3 class="step">'+g[0]+' · '+g[1].length+'</h3>', g[1].map(card).join(''))).join(''));
   }
   drawCards(box, rows);
 }
@@ -505,6 +505,8 @@ const STEPS = [
   ['הוזמן, מחכים לספק', ()=>true]
 ];
 const stepOf = x => STEPS.find(s=>s[1](x));
+/** a list of its own: on a computer a column beside the others, on a phone one under the other */
+const col = (head, body) => '<section class="col">'+head+'<div class="col-in">'+body+'</div></section>';
 function drawCards(box, rows, html){
   box.innerHTML = html || rows.map(card).join('');
   box.querySelectorAll('.card').forEach(c=>c.onclick = e=>{
@@ -527,16 +529,17 @@ function renderOrder(){
     + names.map(n=>'<button type="button" class="'+(n===orderSup?'primary':'ghost')+'" data-sup="'+esc(n)+'">'+esc(n||'בלי ספק')+' · '+groups[n].length+'</button>').join('') + '</div>';
   const show = orderSup!==null ? [orderSup] : names;
   show.forEach(n=>{
-    h += '<h3 style="margin:14px 0 4px">'+esc(n||'בלי ספק')+'</h3>';
+    const head = '<h3 style="margin:14px 0 4px">'+esc(n||'בלי ספק')+'</h3>', before = h; h = '';
     if(!n) h += '<div class="muted">פותחים בקשה ובוחרים לה ספק ("עוד" ואז "ספק").</div>';
     h += groups[n].map(x=>'<div class="card" data-id="'+esc(x.id)+'"><div class="l1">'+(n && canWrite()?'<label class="sel"><input type="checkbox" class="osel" data-id="'+esc(x.id)+'" aria-label="נכנס להזמנה: '+esc(x.item)+'"></label>':'')
       +'<span class="item">'+esc(x.item)+(x.qty>1?' ×'+x.qty:'')+'</span><span class="chip st-'+esc(x.state)+'">'+esc(L().states[x.state]||x.state)+'</span></div>'
-      +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · '+esc(x.id)+' · מחכה '+(daysAgo(x.created)===0 ? 'מהיום' : daysHe(daysAgo(x.created)))+(x.free?' · <span class="chip free">נכתב ביד</span>':'')+'</div>'+cardLink(x)
+      +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · <bdi>'+esc(x.id)+'</bdi> · מחכה '+(daysAgo(x.created)===0 ? 'מהיום' : daysHe(daysAgo(x.created)))+(x.free?' <span class="chip free">נכתב ביד</span>':'')+'</div>'+cardLink(x)
       +(x.today?'<div class="why">'+esc(x.today)+'</div>':'')+'</div>').join('');
     const listed = (BOOT.suppliers||[]).some(s=>s.name===n);
     if(n && !listed && canWrite()) h += '<label>"'+esc(n)+'" לא ברשימת הספקים. בוחרים ספק מהרשימה</label><select class="osup" data-sup="'+esc(n)+'"><option value="">בוחרים…</option>'+(BOOT.suppliers||[]).map(s=>'<option>'+esc(s.name)+'</option>').join('')+'</select>';
     if(n && canWrite()) h += '<label>תאריך צפוי (לא חובה)</label><input type="date" aria-label="תאריך צפוי" class="oexp" data-sup="'+esc(n)+'">'
       + '<button type="button" class="primary bigbtn" data-order="'+esc(n)+'">סמן "הוזמן" מ-<bdi>'+esc(n)+'</bdi> (<span class="ocount" data-sup="'+esc(n)+'">0</span>)</button>';
+    h = before + col(head, h);
   });
   box.innerHTML = h;
   box.querySelectorAll('[data-sup]').forEach(b=>{ if(b.tagName==='BUTTON') b.onclick=()=>{ orderSup = orderSup===b.dataset.sup ? null : b.dataset.sup; renderOrder(); }; });
