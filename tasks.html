@@ -30,7 +30,10 @@
   .banner.info{color:var(--ui-quiet)}
   .banner > p{margin:4px 0 6px}
   .banner b{color:inherit}
-  .banner summary{cursor:pointer; min-height:24px; font-weight:700}
+  .banner summary{margin:-10px 0; padding:11px 0; font-weight:700; line-height:22px; cursor:pointer; list-style:none}
+  .banner summary::-webkit-details-marker{display:none}
+  .banner summary::before{content:''; display:inline-block; width:8px; height:8px; margin-inline:3px 11px; border:solid currentColor; border-width:0 0 2px 2px; transform:rotate(45deg)}
+  .banner details[open] > summary::before,details.banner[open] > summary::before{transform:rotate(-45deg)}
   .banner details summary{font-weight:400}
   .banner .row{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px}
   #failedBox{border:1px solid #7f1d1d; border-radius:10px; background:#2a1218; color:var(--ui-bad); padding:12px 16px; font-size:14px; margin:0 0 12px}
@@ -45,9 +48,7 @@
   .chip.on .n{color:#c7d2fe}
   .chip.act .x{margin-inline-start:8px}
   :is(.chip,.acts > *,.opt,.more,.editor button,.banner button,#cnt button):hover:not(:disabled){filter:brightness(1.15)}
-  #kinds{display:flex; gap:8px; margin:0 calc(-1 * var(--ui-edge)); padding:0 var(--ui-edge) 8px; overflow-x:auto; scrollbar-width:none; scroll-padding-inline:var(--ui-edge)}
-  #kinds::-webkit-scrollbar{display:none}
-  #fbar{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px}
+  #kinds,#fbar{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px}
   #fbar:empty,#kinds:empty,#fpanel:empty{display:none}
   #fpanel{border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-card); padding:4px 16px 16px; margin:0 0 12px}
   #fpanel .flbl{margin:12px 0 6px; color:var(--ui-title); font-size:14px; font-weight:600}
@@ -95,13 +96,18 @@
   #toast.err{background:var(--ui-red)}
   #toast.warn{background:#78500b}
   #toast button{min-height:36px; padding:4px 14px; border:1px solid #fff6; border-radius:8px; background:none; color:inherit; font-weight:700}
-  #foot{margin-top:20px; color:var(--ui-dim); font-size:13px; text-align:center}
   #gate .ui-card{max-width:760px}
   #gate p{margin:0 0 12px}
   #gate summary{display:flex; align-items:center; min-height:44px; margin-top:12px; color:var(--ui-link); font-size:14.5px; cursor:pointer}
   #gate input{width:100%; margin-bottom:8px}
   #gateMsg{min-height:22px; color:var(--ui-warn)}
 
+  /* a phone: "סינון" and what it chose stand in the row of the kinds */
+  @media (max-width:879.9px){
+    #side{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px}
+    #kinds,#fbar{display:contents}
+    #fpanel{flex:1 0 100%; box-sizing:border-box; margin:4px 0 0}
+  }
   /* a computer: the filters always open at the right, the cards in two or three columns; cards of one row have one height */
   @media (min-width:880px){
     #layout{display:grid; grid-template-columns:300px minmax(0,1fr); gap:0 16px; align-items:start}
@@ -110,7 +116,6 @@
     #fpanel{display:block !important}
     #fpanel:empty{display:none !important}
     #layout:has(#fpanel:empty) #main{grid-column:1/-1}
-    #kinds{flex-wrap:wrap; margin:0; padding:0 0 12px; overflow:visible}
     #list{grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px}
     #list .more,#list .empty{grid-column:1 / -1}
     #list:has(.editor){align-items:start}
@@ -158,7 +163,6 @@
       <div id="banners"></div>
       <div id="cnt"></div>
       <div id="list"></div>
-      <div id="foot"></div>
     </div>
   </div>
 </main>
@@ -218,6 +222,7 @@
     <li>"עודכן" היא השעה שבה המסך קרא את הרשימה. "הרשימה נבנתה" היא השעה שבה המחשב הכין אותה. "רענון" קורא אותה שוב עכשיו.</li>
   </ol></section>
   <p class="help-dim">המסך לא מזמין מהספק, לא שולח הודעות ולא משנה כלום בכספית. ה-? שבכל כרטיס פותח את ההסבר שלו.</p>
+  <p class="help-dim" id="foot"></p>
 </div></dialog>
 <div id="toast"><span id="toastMsg"></span><button id="toastUndo" class="hide">ביטול</button></div>
 
@@ -664,10 +669,9 @@ function render(){
   if (!F.open) act.push('<button class="chip act" data-fo="1">כולל משימות בלי שורת הזמנה<span class="x">✕</span></button>');
   $('fbar').innerHTML = '<button id="fbtn" class="chip tog'+(panelOpen?' on':'')+'" data-ftoggle="1">סינון'+(act.length?' ('+act.length+')':'')+'</button>' + act.join('');
   const fp = $('fpanel'); fp.classList.toggle('hide', !panelOpen);
-  fp.innerHTML = '<div class="flbl">ספק</div><div class="chips"><button class="chip'+(!F.sup?' on':'')+'" data-fs="">כל הספקים</button>' +
+  fp.innerHTML = '<div class="flbl">חיפוש</div><input id="q" type="search" placeholder="שם, קוד או ספק" value="'+esc(query)+'"><div class="flbl">ספק</div><div class="chips"><button class="chip'+(!F.sup?' on':'')+'" data-fs="">כל הספקים</button>' +
     supOptions().map(([k, n]) => '<button class="chip'+(F.sup===k?' on':'')+'" data-fs="'+esc(k)+'"><bdi>'+esc(supLabel(k))+'</bdi><span class="n">'+n+'</span></button>').join('') + '</div>' +
-    '<div class="flbl">מה להראות</div><div class="chips"><button class="chip'+(F.open?' on':'')+'" data-fo="1">רק משימות על שורת הזמנה פתוחה</button></div>' +
-    '<div class="flbl">חיפוש</div><input id="q" type="search" placeholder="שם, קוד או ספק" value="'+esc(query)+'">';
+    '<div class="flbl">מה להראות</div><div class="chips"><button class="chip'+(F.open?' on':'')+'" data-fo="1">רק משימות על שורת הזמנה פתוחה</button></div>';
   $('q').addEventListener('input', e => { clearTimeout(window._qT); window._qT = setTimeout(()=>{ query = e.target.value.trim(); shown = PAGE; renderList(); }, 200); });
   renderBanners(); renderList();
   $('foot').textContent = 'גרסה ' + BUILD + (MODE !== 'live' ? ' · שרת ניסיון' : '') + (PREVIEW ? ' · תצוגה' : '') + ' · ' + (data.who || '');

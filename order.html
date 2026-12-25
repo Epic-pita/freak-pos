@@ -298,7 +298,6 @@
   .acts .ok{background:var(--green)}
   .acts .exp{background:#2a4450; border:1px solid var(--teal-hi)}
   #pnote{color:var(--dim); font-size:12px; text-align:center; margin-top:18px}
-  #foot{color:var(--dim); font-size:12px; text-align:center; margin-top:6px}
 
   #gate,#names,#nosup,#pick{max-width:480px; margin:40px auto; padding:0 20px}
   #gate h1,#names h1,#nosup h1,#pick h1{color:var(--teal-hi); font-size:22px}
@@ -455,7 +454,6 @@
   <div id="banners"></div>
   <div id="view"></div>
   <div id="pnote"></div>
-  <div id="foot"></div>
 </main>
 
 <!-- SCR-26: the screen's help. Opened by the "?" in the top bar at the part of the tab on screen. Text only: nothing here writes or sends. -->
@@ -505,6 +503,7 @@
       <li>"עודכן" למעלה אומר מתי הדף קיבל נתונים בפעם האחרונה. "קטלוג מ-" הוא היום שממנו המחירים של הספק. "רענון" קורא שוב עכשיו.</li>
     </ol></section>
     <p class="hfoot">הדף לא שולח הזמנה לספק, לא כותב לכספית ולא שולח הודעות.</p>
+    <p class="hfoot" id="foot"></p>
   </div>
 </div>
 
@@ -1368,7 +1367,7 @@ function renderReceiptStep(){
       miss.map(r => '<div class="srow rcv short"><div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div><div class="q">' + (q(r) === null ? 'לא נספר' : num(q(r)) + ' מתוך ' + num(r.ordered) + ofU(r, q(r))) + '</div></div><div class="chips">' + pick(r, 'later') + pick(r, 'never') + '</div></div>').join('');
   }
   for (const r of over.concat(extra)) h += '<div class="srow rcv over"><div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div><div class="q">' + (r.id ? num(q(r)) + ' מתוך ' + num(r.ordered) + ofU(r, q(r)) : num(q(r)) + ' · לא בהזמנה') + '</div></div></div>';
-  h += '<div class="acts"><button data-rc="back"' + (rcv.busy ? ' disabled' : '') + '>חזרה לספירה</button><button class="ok" data-rc="save"' + (left || rcv.busy ? ' disabled' : '') + '>' + (rcv.busy ? 'שומר…' : left ? 'חסרה תשובה ל-' + left : 'שמור ופתח הזמנה חדשה') + '</button></div>';
+  h += '<div class="acts"><button class="ok" data-rc="save"' + (left || rcv.busy ? ' disabled' : '') + '>' + (rcv.busy ? 'שומר…' : left ? 'חסרה תשובה ל-' + left : 'שמור ופתח הזמנה חדשה') + '</button><button data-rc="back"' + (rcv.busy ? ' disabled' : '') + '>חזרה לספירה</button></div>';
   $('view').innerHTML = h;
 }
 /** the newest state of the order before a summary is shown: this phone's own counts must be on the ledger, and other phones' counts read */

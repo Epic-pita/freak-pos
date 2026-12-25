@@ -8,7 +8,7 @@ body[data-ui=order]{padding-bottom:0; overflow-x:clip}
 body[data-ui=order] main > .ui-head > h1{max-width:none; margin-block:0; color:var(--ui-text); font-size:18px; white-space:normal}
 
 /* the bar, the title line and the line under it */
-body[data-ui=order] #meBtn{order:0; min-height:36px; padding:5px 12px; border:0; background:var(--ui-line); color:var(--ui-text); font-size:13px; cursor:pointer}
+body[data-ui=order] #meBtn{order:0; min-height:32px; padding:5px 12px; border:0; background:var(--ui-line); color:var(--ui-text); font-size:13px; cursor:pointer}
 [data-ui=order] #helpBtn{order:0; font-size:18px}
 body:has(#app.hide) #meBtn{visibility:hidden}
 #banners{max-width:none !important}
@@ -18,7 +18,7 @@ body:has(#app.hide) #meBtn{visibility:hidden}
 [data-ui=order] .ui-tabs > .tab{font-size:14px; white-space:nowrap}
 .tab .n{margin-inline-start:6px; font-size:13px; opacity:.85}
 [data-ui=order] #supBtn{flex:0 1 auto; flex-direction:row; align-items:center; gap:6px; max-width:50vw; min-height:44px; padding:6px 14px; border:1px solid var(--ui-btn-line); border-radius:8px; background:var(--ui-btn)}
-#supBtn .sl{color:var(--ui-quiet); font-size:13px} #supBtn .sn{font-size:15px}
+#supBtn .sl{color:var(--ui-quiet); font-size:13px} #title:has(+ #supBtn:not(.hide)) + #supBtn .sn{display:none}   /* the title names the supplier */
 #supBtn[aria-expanded="true"]{border-color:var(--ui-sel-line); background:var(--ui-sel)} #supBtn[aria-expanded="true"] .sl{color:#fff}
 #supBtn:not(.hide){margin-inline-end:auto} #title:has(+ #supBtn:not(.hide)){margin-inline-end:0} #otherSup{display:inline-flex; align-items:center; min-height:40px; margin-inline-start:auto; font-size:14px}
 body[data-ui=order] #title{max-width:none; font-size:18px}
@@ -66,7 +66,7 @@ body[data-ui=order] :is(#gate, #names, #nosup, #pick) h1{color:var(--ui-text)}
 [data-ui=order] #list .card{padding:12px 14px} [data-ui=order] .card.has{border-color:var(--ui-sel-line)} [data-ui=order] #list.listmode .card{margin:8px 0}
 [data-ui=order] #list:not(.listmode) .card{display:flex; flex-direction:column} #list:not(.listmode) .card > .stepper{margin-top:auto; padding-top:10px}
 .pic,.row .thumb,.drow .thumb{border-radius:8px; background:var(--ui-in)}
-.typ,.fct,.desc,.pline,.rline,.nwline,.nwtot,.xnote,.meta,.bwhy,.bfl,.bsrc,.balt,.oth,.oth .otho .bfl,.oth .otho .onote,.price .lbl,.price .site,.row .rs,.row .rm2,.bbox .bs,.bmiss,.mbox-list .mrow,.outnote,.short,.mgrnote,.mgrbox .who,.mgrbox .st,.stepper .st,.pbtn .shop,.sbtn .last,.line .t .s,.srow .s,.minbox .mnote,.winbox .mnote,.glink,.drow .rp,#pnote,#foot{font-size:13px}
+.typ,.fct,.desc,.pline,.rline,.nwline,.nwtot,.xnote,.meta,.bwhy,.bfl,.bsrc,.balt,.oth,.oth .otho .bfl,.oth .otho .onote,.price .lbl,.price .site,.row .rs,.row .rm2,.bbox .bs,.bmiss,.mbox-list .mrow,.outnote,.short,.mgrnote,.mgrbox .who,.mgrbox .st,.stepper .st,.pbtn .shop,.sbtn .last,.line .t .s,.srow .s,.minbox .mnote,.winbox .mnote,.glink,.drow .rp,#pnote{font-size:13px}
 .fct,.mbox-list .mrow{color:var(--ui-quiet)} .ttl{font-size:15.5px} [data-ui=order] .morebtn{color:var(--ui-link); font-size:13.5px}
 [data-ui=order] :is(.pace, .bmark, .outlbl, .drow .qchip){padding:2px 10px; border-radius:10px; font-size:13px; line-height:20px}
 .pace.fast{border-color:#166534; background:#0c2417; color:var(--ui-good)} .pace.medium{border-color:#78500b; background:#231a0a; color:var(--ui-warn)} .pace.slow,.outlbl{border-color:#7f1d1d; background:#2a1218; color:var(--ui-bad)}
@@ -88,6 +88,7 @@ body[data-ui=order] :is(#gate, #names, #nosup, #pick) h1{color:var(--ui-text)}
 :is(.minbox, .winbox, .tot-box){margin:0 0 12px; padding:12px 16px; border:1px solid var(--ui-line); border-radius:10px; background:var(--ui-card); color:var(--ui-text); font-size:15px}
 .minbox .mrow.short,.winbox .mrow.short,.minbox .mworth{color:var(--ui-warn)}
 .srow.rcv.short .t{color:var(--ui-text)}
+.v-other > .srow.rcv{display:flex; flex-direction:column} .v-other > .srow.rcv > .rin{margin-top:auto; padding-top:6px}   /* the field stands at the foot, so the cards of a row are level */
 .srow.rcv .rimg{flex:none; width:44px; height:44px} .srow.rcv .rimg.ph{border:1px solid var(--ui-line); background:var(--ui-in)}
 [data-ui=order] .srow.rcv input.got{width:84px; min-height:44px; background:var(--ui-field)}
 [data-ui=order] .srow.rcv.ok input.got{border-color:#34d399} [data-ui=order] .srow.rcv.short input.got{border-color:var(--ui-warn)} [data-ui=order] .srow.rcv.over input.got{border-color:var(--ui-link)}
@@ -117,13 +118,12 @@ body[data-ui=order] :is(#gate, #names, #nosup, #pick) h1{color:var(--ui-text)}
 @media (min-width:880px){
   #top{top:var(--ui-top)} #tabs.ui-tabs{justify-content:flex-start}
   .v-other,#pickList,#nameList{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #title:has(+ #supBtn:not(.hide)) + #supBtn .sn{display:none}
   body[data-ui=order] main > .ui-head > h1,body[data-ui=order] #title{font-size:20px}
   #view .dlay{display:grid; grid-template-columns:300px minmax(0,1fr); gap:16px; align-items:start; margin:0}
   #side #fpanel{display:block !important; border:0} #main [data-tog=filters]{display:none} #side .tools{flex-direction:column} #side .tools select{width:100%; max-width:none} #side :is(.chipline, .frow){flex-wrap:wrap; overflow:visible}
   #main{min-width:0} #main #fbar{position:sticky; z-index:40; flex-wrap:wrap; margin:0} #main [data-tog=list]{margin-inline-start:auto; order:9}
   [data-ui=order] #side{overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--ui-line) transparent; border:1px solid var(--ui-line); background:var(--ui-card); position:sticky; top:calc(var(--toph) + 8px); right:auto; bottom:auto; width:auto; max-height:calc(100dvh - var(--toph) - 24px); border-radius:10px; padding:14px 16px}
-  #side .tools{margin:0 0 4px} #side #fpanel{padding:0}
+  #side .tools{margin:0 0 8px} #side #fpanel{padding:0}
   #main{max-width:none} #main #fbar{top:var(--toph); padding:0 0 8px; min-height:44px; background:var(--ui-bg)}
   [data-ui=order] #list:not(.listmode){grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; align-items:stretch}
   [data-ui=order] #main #list.listmode{border-radius:10px; background:var(--ui-card)} .drow:hover{background:var(--ui-btn)}
@@ -140,6 +140,6 @@ body[data-ui=order] :is(#gate, #names, #nosup, #pick) h1{color:var(--ui-text)}
   .drow{grid-template-columns:44px minmax(0,1fr) auto 152px; gap:2px 12px; padding:6px 12px} .drow > .thumb,.drow > :last-child{grid-row:1 / span 2} .drow > .rq{grid-column:2; grid-row:2} .drow > .chips{grid-column:3; grid-row:2} .drow > :last-child{grid-column:4}
 }
 @media (min-width:1600px){ [data-ui=order] #list:not(.listmode){grid-template-columns:repeat(4,minmax(0,1fr))} }
-@media (max-width:699px){ #title:has(+ #supBtn:not(.hide)){display:none} [data-ui=order] #tabs.ui-tabs{gap:6px} [data-ui=order] .ui-tabs > .tab{padding:6px 4px; font-size:13.5px} .tab .n{margin-inline-start:4px}
+@media (max-width:699px){ [data-ui=order] #tabs.ui-tabs{gap:6px} [data-ui=order] .ui-tabs > .tab{padding:6px 4px; font-size:13.5px} .tab .n{margin-inline-start:4px}
   body[data-ui=order] .ui-bar{position:static} }
 @media (min-width:700px) and (max-width:879.9px){ body[data-ui=order] .ui-bar{position:static} }

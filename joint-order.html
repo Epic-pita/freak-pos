@@ -56,16 +56,13 @@
 
   .tools{display:flex; gap:8px; margin:10px 0 6px}
   .tools input{flex:1; padding:9px 10px; font-size:15px}
-  .chipline{display:flex; flex-wrap:nowrap; gap:6px; margin:6px 0 2px; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:2px}   /* jo1.4: the group row is one scrolling line */
-  .chipline::-webkit-scrollbar{display:none}
+  .chipline{display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 2px}   /* the group row wraps, as in order.html: every group is on screen */
   .chipline .chip{flex:none; white-space:nowrap}
   .chip{background:var(--surface2); border:1px solid var(--line); border-radius:16px; padding:10px 12px; font-size:13px; cursor:pointer}
   .chip.on{background:var(--teal); border-color:var(--teal)}
   .chip .n{font-family:var(--mono); font-size:11px; opacity:.8; margin-inline-start:6px; unicode-bidi:isolate}   /* jo1.2: isolated + 6 px, so "D100" and its count never read as one number */
-  /* jo1.2 filters: a labelled row per dimension (sub-type, material, option, design, pace) that scrolls sideways (one line each, the
-     first card stays near the top at 375 px), the sort box and the dealer-€ range */
-  .frow{display:flex; flex-wrap:nowrap; gap:6px; margin:4px 0 2px; align-items:center; overflow-x:auto; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding-bottom:2px}
-  .frow::-webkit-scrollbar{display:none}
+  /* jo1.2 filters: a labelled row per dimension (sub-type, material, option, design, pace) that wraps, the sort box and the dealer-€ range */
+  .frow{display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px; align-items:center}
   .frow .chip{flex:none; white-space:nowrap}
   .frow .flbl{font-size:12px; color:var(--dim); margin-inline-end:2px; white-space:nowrap; flex:none}
   .chip.mat.on{background:#4a3d7a; border-color:#7a66c4}
@@ -189,7 +186,6 @@
   .acts .go{background:var(--teal)}
   .acts .danger{background:var(--red)}
   .acts .ok{background:var(--green)}
-  #foot{color:var(--dim); font-size:12px; text-align:center; margin-top:24px}
 
   #gate,#names{max-width:480px; margin:40px auto; padding:0 20px}
   #gate h1,#names h1{color:var(--teal-hi); font-size:22px}
@@ -272,7 +268,6 @@
   <div id="top"><div id="tabs" class="ui-tabs"></div></div>
   <div id="banners"></div>
   <div id="view"></div>
-  <div id="foot"></div>
 </main>
 
 <!-- SCR-26: the screen's help. Opened by the "?" in the top bar at the part of the tab on screen. Text only: nothing here writes or sends. -->
@@ -307,6 +302,7 @@
       <li>המספר הכתום למעלה הוא כמה כמויות עוד מחכות לשליחה. הנקודה למעלה ירוקה כשיש חיבור ואדומה כשאין. "רענון" קורא שוב עכשיו.</li>
     </ol></section>
     <p class="hfoot">הדף לא שולח הזמנה לספק, לא רושם מה הגיע, לא כותב לכספית ולא שולח הודעות.</p>
+    <p class="hfoot" id="foot"></p>
   </div>
 </div>
 
@@ -804,10 +800,10 @@ function renderCatalog(){
     if (hasPace) facets += facetRow('קצב אצלנו', 'pace', ['fast','medium','slow','early','unclear','unreceived','none'], PACE_HE, F.pace, 'pace-chip');
   }
   const total = cat ? cat.rows.length : 0, act = activeChips();
-  // jo1.4: search + sort on one line, the groups on one scrolling line, then one bar: the סינון toggle, the list/cards toggle, the
+  // jo1.4: search + sort on one line, the groups, then one bar: the סינון toggle, the list/cards toggle, the
   // ACTIVE filter chips only (each with ×) and the count; the facet rows and the € range live in a panel that opens on the toggle
   const bar = '<div class="frow" id="fbar"><span class="chip tog'+(F.open?' on':'')+'" data-tog="filters">סינון'+(act.length ? ' · '+act.length : '')+' '+(F.open ? '▴' : '▾')+'</span>' +
-    '<span class="chip" data-tog="list">'+(F.list ? 'כרטיסים' : 'רשימה')+'</span>' +
+    '<span class="chip" data-tog="list">'+(F.list ? 'תצוגת כרטיסים' : 'תצוגת רשימה')+'</span>' +
     act.map(([dim, id, he]) => '<span class="chip act" data-'+dim+'="'+esc(id)+'">'+esc(he)+'<span class="x">×</span></span>').join('') +
     '<span class="cnt" id="cnt">מציג <b>'+num(rows.length)+'</b> מתוך '+num(total)+'</span>' + (anyFilter() ? '<button class="clear" data-clear="1">נקה</button>' : '') + '</div>';
   const panel = '<div id="fpanel"'+(F.open ? '' : ' class="hide"')+'>' + facets +
@@ -1037,8 +1033,8 @@ function summary(confirmedOnly){
 }
 function renderSummary(){
   const S = summary(false), admin = who === 'admin', busy = queue.length > 0;
-  let h = '<div class="acts"><button data-act="copy">העתק כטקסט</button><button data-act="csv">הורד CSV</button>' +
-    (admin ? (state.open ? '<button class="danger" data-act="close" id="closeBtn"'+(busy ? ' disabled' : '')+'>סגור הזמנה</button>' : '<button class="ok" data-act="open" id="openBtn">פתח מחדש</button>') : '') + '</div>';
+  let h = '<div class="acts"><button data-act="copy">העתק כטקסט</button><button data-act="csv">הורד CSV</button></div>' +
+    (admin ? '<div class="acts">' + (state.open ? '<button class="danger" data-act="close" id="closeBtn"'+(busy ? ' disabled' : '')+'>סגור הזמנה</button>' : '<button class="ok" data-act="open" id="openBtn">פתח מחדש</button>') + '</div>' : '');
   if (admin && !state.open && gsOrder().lines.length) h += gsBannerHtml();   // jo1.6 (B-CAT-16): the file for Glassstaff and what to do with it
   if (S.pending || busy) h += '<div class="banner amber">יש כמויות שעוד לא נשמרו: הן מופיעות כאן, אבל הטקסט וה-CSV כוללים רק מה שכבר נשמר' + (admin && busy && state.open ? '; אפשר לסגור כשהכול נשמר' : '') + '.</div>';
   if (!S.items.length){ $('view').innerHTML = h + '<div class="empty">' + (ready() ? 'עוד אין כמויות בהזמנה.' : firstLoadDone ? 'אין חיבור — הסיכום יופיע כשהחיבור יחזור.' : 'נטען…') + '</div>'; return; }
