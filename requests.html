@@ -397,7 +397,7 @@ async function start(){
   }
   BOOT = r;
   if(r.env==='TEST' && MODE==='live'){ $('env').textContent='ניסיון'; $('env').classList.remove('hide'); }   // a TEST backend always says so
-  $('me').textContent = r.me.name + (r.me.role==='manager' ? ' · ניהול' : r.me.role==='viewer' ? ' · צפייה' : '') + (r.shopPhone ? ' · טלפון החנות' : '');
+  $('me').innerHTML = esc(r.me.name) + '<span class="more1">' + (r.me.role==='manager' ? ' · ניהול' : r.me.role==='viewer' ? ' · צפייה' : '') + (r.shopPhone ? ' · טלפון החנות' : '') + '</span>';   // on a phone the name alone
   $('newBtn').classList.toggle('hide', !canWrite());
   $('supSearchBtn').classList.toggle('hide', !r.supplierSearch);
   tab = lsGet(LS.tab) || 'today';
@@ -423,8 +423,8 @@ async function loadList(){
   if(my!==GEN) return;                         // another person's page by now
   if(!r.ok){
     // a list that did not come is never shown as "nothing to do": the last one stays, with its hour, under the red line
-    $('listMsg').innerHTML='<div class="banner red">הרשימה לא התעדכנה. '+esc(r.error)+' <button type="button" onclick="loadList()">לנסות שוב</button></div>';
-    if(!LIST) $('list').innerHTML = '<div class="empty">הרשימה עוד לא נטענה</div>';
+    $('listMsg').innerHTML='<div class="banner red">'+(LIST ? 'הרשימה לא התעדכנה. ' : 'הרשימה לא נטענה. ')+esc(r.error)+' <button type="button" onclick="loadList()">לנסות שוב</button></div>';
+    if(!LIST) $('list').innerHTML = '';
     return;
   }
   $('listMsg').innerHTML='';
@@ -565,7 +565,7 @@ async function orderMany(sup, rows, btn){
   pending.delete('order');
   if(!r.ok) return toast(r.error,'warn',5000);
   const done = (r.results||[]).filter(x=>x.ok).length, changed = (r.results||[]).length - done;
-  toast('סומנו '+done+' כ"הוזמן" מ-'+realSup+(changed?' · '+changed+' השתנו בינתיים, לפתוח ולבדוק':''), changed?'warn':'ok', 5000);
+  toast((done===1 ? 'בקשה אחת סומנה' : done ? done+' בקשות סומנו' : 'שום בקשה לא סומנה')+' כ"הוזמן" מ-'+realSup+(changed ? (changed===1 ? '. בקשה אחת השתנתה' : '. '+changed+' בקשות השתנו')+' בינתיים, לפתוח ולבדוק' : ''), changed?'warn':'ok', 5000);
   loadList();
 }
 let qTimer=null;
@@ -809,10 +809,9 @@ async function choose(it){
     const r = await post({ action:'itemInfo', code: it.code });
     if(r.ok && chosen===it){
       const parts=[];
-      if(r.stock>0) parts.push('<div class="banner green">יש במלאי עכשיו ('+r.stock+'). בודקים על המדף לפני שמזמינים</div>');
       if(r.openForItem) parts.push(r.openForItem===1 ? 'עוד לקוח אחד מחכה למוצר הזה' : 'עוד '+r.openForItem+' לקוחות מחכים למוצר הזה');
       if(r.usual) parts.push('ספק רגיל: '+esc(r.usual));
-      $('itemInfo').innerHTML = parts.join(' · ');
+      $('itemInfo').innerHTML = (r.stock>0 ? '<div class="banner green">יש במלאי עכשיו ('+r.stock+'). בודקים על המדף לפני שמזמינים.</div>' : '') + parts.join(' · ');
     }
   }
 }
