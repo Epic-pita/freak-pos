@@ -1,0 +1,33 @@
+/* The "?" help inside a staff screen (SCR-26): one look on every screen, the staff app's (APP-68, LOOK.md).
+   Every rule is scoped to .help-open, .help-q or #help, so a screen's own styles stay as they are. .help-open = the "?" of the top bar (44, a corner of 10);
+   .help-q = the round "?" at the end of a title line (32, on a phone 34 with 46 to the finger). */
+.help-open,.help-q{box-sizing:border-box;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;margin:0;border:1px solid #23304c;cursor:pointer;
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-weight:800;line-height:1}
+.help-open{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:10px;background:#151d30;color:#f8fafc;font-size:18px}
+.help-q{position:relative;width:34px;height:34px;min-width:34px;min-height:34px;border-radius:50%;background:#0d1322;color:#38bdf8;font-size:15px}
+.help-q::after{content:'';position:absolute;inset:-6px;border-radius:50%}
+.help-open:hover,.help-q:hover{border-color:#6366f1}
+.help-open:focus-visible,.help-q:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+.help-at{display:flex;justify-content:flex-end;margin:10px 0 2px}
+#help{box-sizing:border-box;border:1px solid #23304c;border-radius:16px;background:#151d30;color:#f8fafc;padding:0;margin:auto;
+  width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;
+  font:400 15.5px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-align:right;direction:rtl}
+#help::backdrop{background:#000b}
+#help .help-in{padding:0 18px 18px}
+#help .help-head{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;background:#151d30;border-bottom:1px solid #23304c;padding:10px 0;margin-bottom:6px}
+#help .help-head h2{flex:1;margin:0;font-size:18px;font-weight:700;color:#f8fafc}
+#help .help-head button{box-sizing:border-box;min-height:44px;min-width:72px;padding:8px 16px;border-radius:8px;border:1px solid #334366;background:#1f2c48;color:#f8fafc;font-family:inherit;font-size:14.5px;font-weight:600;line-height:1.2;cursor:pointer}
+#help .help-links{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0 8px}
+#help .help-links a,#help a{color:#38bdf8}
+#help .help-links a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+#help section{border-top:1px solid #23304c;padding:10px 0 4px;outline:none}
+#help section:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+#help h3{margin:0 0 4px;font-size:16px;font-weight:700;color:#a5b4fc}
+#help ol,#help ul{margin:4px 0 6px;padding-inline-start:24px}
+#help li{margin:5px 0}
+#help p{margin:6px 0}
+#help .help-dim{color:#94a3b8;font-size:13.5px}
+#help b{color:#fff}
+@media (max-width:879.9px){#help{inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;max-height:92dvh;border-radius:16px 16px 0 0}#help .help-in{padding-bottom:calc(18px + env(safe-area-inset-bottom))}}   /* a phone: every pop-up stands at the foot */
+@media (min-width:880px){.help-q{width:32px;height:32px;min-width:32px;min-height:32px;font-size:14px}}
+@media print{.help-open,.help-q,.help-at,#help{display:none !important}}

@@ -38,7 +38,8 @@ const SHELL = [
   './',
   './index.html',
   './report.html',
-  './help.css',        // the "?" of report.html (and of the managers' pages): SCR-26
+  './help.css',        // the "?" of the count's report, the tasks for printing and the board: as they were before the new look (APP-87)
+  './ui-help.css',     // the "?" of every page of the new look: SCR-26
   './help.js',
   './ui.css',          // one look for every page, and its signs
   './ui.js',
@@ -76,12 +77,25 @@ self.addEventListener('install', e => {
   );
 });
 
+// A release in the middle of a count (APP-87): the saved copies of the count's own pages move to the new cache, so a phone that is
+// counting opens the count with no signal exactly as before the release. A copy the new version already holds is never replaced.
+const COUNT = /^(count[\w-]*\.(html|js)|barcode\.js|guide\/c\d[\w-]*\.jpg)$/;
+async function keepCount(name) {
+  const from = await caches.open(name), to = await caches.open(CACHE);
+  for (const req of await from.keys()) {
+    const path = new URL(req.url).pathname;
+    if (!path.startsWith(BASE) || !COUNT.test(path.slice(BASE.length)) || await to.match(req)) continue;
+    const res = await from.match(req);
+    if (res) await to.put(req, res);
+  }
+}
+
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
       // Only our own old versions. Deleting every other name wiped the
       // schedule's offline copy on phones that have both apps.
-      .then(ks => Promise.all(ks.filter(k => k !== CACHE && /^freak-pos-v\d+$/.test(k)).map(k => caches.delete(k))))
+      .then(ks => Promise.all(ks.filter(k => k !== CACHE && /^freak-pos-v\d+$/.test(k)).map(k => keepCount(k).catch(() => 0).then(() => caches.delete(k)))))
       .then(() => self.clients.claim())
   );
 });

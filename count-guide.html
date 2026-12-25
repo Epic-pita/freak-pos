@@ -11,20 +11,20 @@
   tools/test/make_count_guide_shots.py (numbered red markers). No web fonts, no CDN, nothing outside this folder.
 -->
 <style>
-  :root{ --bg:#090d16; --surface:#151d30; --surface2:#1e293b; --line:#23304c; --teal:#4f46e5; --green-hi:#43a047; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8; --mono:'Roboto Mono',Consolas,monospace }
+  :root{ --bg:#090d16; --surface:#151d30; --surface2:#1e293b; --line:#23304c; --teal:#4f46e5; --green-hi:#43a047; --amber-hi:#fcd34d; --ink:#f8fafc; --dim:#94a3b8; --mono:'Roboto Mono',Consolas,monospace }
   *{box-sizing:border-box}
-  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:17px; line-height:1.55}
-  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid var(--line); padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:17px; line-height:1.55}
+  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
   header h1{margin:0; font-size:20px; color:#a5b4fc}
   header p{margin:4px 0 0; color:var(--dim); font-size:14px}
   main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
-  nav{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:14px; font-size:15px}
-  nav a{color:#a5b4fc; text-decoration:none; display:inline-flex; align-items:center; min-height:44px; margin:3px 0 3px 14px}
-  section{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:15px}
+  nav a{color:#a5b4fc; text-decoration:none; display:inline-block; margin:3px 0 3px 14px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
   h2{font-size:19px; color:#a5b4fc; margin:0 0 10px; display:flex; align-items:center; gap:10px}
   h2 .n{background:var(--teal); color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
   figure{margin:10px 0 14px; text-align:center}
-  figure img{max-width:100%; width:330px; border:1px solid var(--line); border-radius:10px; background:#000}
+  figure img{max-width:100%; width:330px; border:1px solid var(--line); border-radius:14px; background:#000}
   figure.wide img{width:100%}
   figcaption{font-size:13px; color:var(--dim); margin-top:6px}
   ol,ul{padding-inline-start:22px; margin:8px 0}
@@ -34,19 +34,18 @@
   .warn{background:#78350f; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
   .rule{background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0}
   code{font-family:var(--mono); font-size:14px; color:var(--amber-hi)}
-  a{color:#38bdf8}
-  header p a, .sub a, .foot a{display:inline-flex; align-items:center; min-height:44px}
+  a{color:#a5b4fc}
   @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} figure img{border-color:#ccc} .tip,.warn,.rule{background:#f3f3f3; color:#000} }
 </style>
 </head>
 <body>
 <header>
   <h1>מדריך לצוות · ספירת מלאי</h1>
-  <p><a href="./count.html">לספירה</a> · <a href="./count-quickstart.html">הדף המהיר</a> · <a href="./count-report.html">דוח הספירה</a></p>
+  <p>האפליקציה: <a href="./count.html">epic-pita.github.io/freak-pos/count.html</a> · דף מהיר: <a href="./count-quickstart.html">count-quickstart.html</a> · דוח: <a href="./count-report.html">count-report.html</a></p>
 </header>
 <main>
 <nav>
-  <a href="#s1">1 התקנה</a><a href="#s2">2 שם</a><a href="#s3">3 סריקה</a><a href="#s4">4 הפריט</a><a href="#s5">5 משימה מלצוות</a><a href="#s6">6 תמונה</a><a href="#s7">7 תיקונים ושמירה</a><a href="#s8">8 חיפוש</a><a href="#s9">9 פריט לא בכספית</a><a href="#s10">10 למעלה במסך</a><a href="#s11">11 הדוח</a><a href="#s13">12 משימות בטלפון</a><a href="#s14">13 כללים</a>
+  <a href="#s1">1 התקנה</a><a href="#s2">2 שם</a><a href="#s3">3 סריקה</a><a href="#s4">4 הפריט</a><a href="#s5">5 משימה מלצוות</a><a href="#s6">6 תמונה</a><a href="#s7">7 תיקונים ושמירה</a><a href="#s8">8 חיפוש</a><a href="#s9">9 פריט לא בכספית</a><a href="#s10">10 הסרגל</a><a href="#s11">11 הדוח</a><a href="#s13">13 משימות בטלפון</a><a href="#s14">14 כללים</a>
 </nav>
 
 <section id="s1">
@@ -62,9 +61,9 @@
   <h2><span class="n">2</span>בחירת שם</h2>
   <figure><img src="./guide/c01-gate.jpg" alt="מסך הפתיחה: בחירת שם"><figcaption>מסך הפתיחה</figcaption></figure>
   <ul>
-    <li>נכנסתם דרך FREAK צוות? השם שלכם כבר למעלה והמסך הזה לא נפתח.</li>
+    <li>נכנסתם דרך FREAK צוות? השם שלכם כבר בסרגל העליון והמסך הזה לא נפתח.</li>
     <li><b class="mark">1</b>לא נכנסתם? לוחצים על השם שלכם. <b class="mark">2</b><b class="mark">3</b>אין? כותבים שם אחר ו"התחל לספור" — השם מצטרף לרשימה.</li>
-    <li>השם נשמר בטלפון. להחליף: לוחצים על השם למעלה.</li>
+    <li>השם נשמר בטלפון. להחליף: לוחצים על השם בסרגל העליון.</li>
   </ul>
 </section>
 
@@ -75,7 +74,7 @@
     <li><b class="mark">1</b>מכוונים את הברקוד לתוך המסגרת. ברקוד קטן? לא מתקרבים — מגדילים זום.</li>
     <li><b class="mark">2</b>המצלמה מטושטשת? "החלף מצלמה" — בטלפון עם כמה עדשות אחוריות בוחרים את הרגילה (לא הרחבה).</li>
     <li><b class="mark">3</b>אין ברקוד או שהסורק לא קולט: מקלידים את הברקוד או את קוד הפריט ולוחצים "חפש".</li>
-    <li><b class="mark">4</b>הלשונית "חיפוש": לפי שם. <b class="mark">5</b>כמה נספרו היום מתוך הפריטים במעקב שיש להם כמות בכספית (כרטיסי רפאים לא נספרים ביעד). <b class="mark">6</b>? — העזרה בתוך האפליקציה.</li>
+    <li><b class="mark">4</b>🔎 חיפוש לפי שם. <b class="mark">5</b>כמה נספרו היום מתוך הפריטים במעקב שיש להם כמות בכספית (כרטיסי רפאים לא נספרים ביעד). <b class="mark">6</b>? — העזרה בתוך האפליקציה.</li>
   </ul>
   <figure><img src="./guide/c02b-scanned.jpg" alt="הפריט נפתח אחרי סריקה"><figcaption>ברקוד במסגרת — הפריט נפתח לבד</figcaption></figure>
 </section>
@@ -108,7 +107,7 @@
       <li><b>יש ממנו על המדף:</b> מתקנים את הכרטיס בקופה לכמות האמיתית ורושמים אותה ב"כמה ספרת" (או סופרים כאן באפליקציה).</li>
       <li><b>הקופה לא מוצאת את הפריט:</b> מסמנים "לא נמצא בקופה".</li>
     </ul>
-    אפשר לענות גם מהטלפון, בלשונית "משימות" (<a href="#s13">סעיף 12</a>).
+    אפשר לענות גם מהטלפון — 📋 (<a href="#s13">סעיף 13</a>).
   </div>
 </section>
 
@@ -135,7 +134,7 @@
 
 <section id="s8">
   <h2><span class="n">8</span>חיפוש לפי שם</h2>
-  <figure><img src="./guide/c07-search.jpg" alt="חיפוש לפי שם"><figcaption>חיפוש: שם, ברקוד או קוד פריט</figcaption></figure>
+  <figure><img src="./guide/c07-search.jpg" alt="חיפוש לפי שם"><figcaption>🔎 — שם, ברקוד או קוד פריט</figcaption></figure>
   <ul><li><b class="mark">1</b>מקלידים חלק מהשם. <b class="mark">2</b>לוחצים על הפריט — נפתח כמו אחרי סריקה.</li></ul>
 </section>
 
@@ -149,42 +148,42 @@
 </section>
 
 <section id="s10">
-  <h2><span class="n">10</span>למעלה במסך</h2>
-  <figure class="wide"><img src="./guide/c09-header.jpg" alt="השורה העליונה והלשוניות"><figcaption>השורה העליונה והלשוניות</figcaption></figure>
+  <h2><span class="n">10</span>הסרגל העליון</h2>
+  <figure class="wide"><img src="./guide/c09-header.jpg" alt="הסרגל העליון"><figcaption>הסרגל העליון</figcaption></figure>
   <ul>
     <li><b class="mark">1</b>נקודה ירוקה = יש רשת, אדומה = אין. סופרים כרגיל גם באדום.</li>
-    <li><b class="mark">2</b>השם — לחיצה מחליפה. <b class="mark">3</b>כמה נספרו היום מתוך היעד. <b class="mark">4</b>"ממתינים לשליחה": ספירות שעוד לא נשלחו. זה נעלם לבד כשהרשת חוזרת.</li>
+    <li><b class="mark">2</b>השם — לחיצה מחליפה. <b class="mark">3</b>נספרו היום / יעד. <b class="mark">4</b>מספר כתום = ספירות שמחכות לשליחה; נעלם לבד כשהרשת חוזרת.</li>
   </ul>
 </section>
 
 <section id="s11">
   <h2><span class="n">11</span>דוח הספירה</h2>
-  <figure><img src="./guide/c12-report.jpg" alt="דוח הספירה"><figcaption><a href="./count-report.html">דוח הספירה</a>: ההתקדמות</figcaption></figure>
-  <figure><img src="./guide/c13-report-fix.jpg" alt="פערים מול כספית"><figcaption>פערים מול כספית, עם הברקוד</figcaption></figure>
+  <figure><img src="./guide/c12-report.jpg" alt="דוח הספירה"><figcaption><a href="./count-report.html">count-report.html</a> — ההתקדמות</figcaption></figure>
+  <figure><img src="./guide/c13-report-fix.jpg" alt="מה נשאר לתקן בכספית"><figcaption>מה נשאר לתקן בקופה, עם הברקוד</figcaption></figure>
   <ul>
     <li><b>התקדמות</b> — כמה נספר, לפי יום ולפי סופר.</li>
     <li><b>מה הספירה מצאה</b> — הפער ברגע הספירה מול הכרטיס.</li>
-    <li><b>פערים מול כספית</b>: הכרטיס היום מול המלאי שבגיליון. יש פער? סופרים שוב. את הכרטיס בקופה לא מתקנים ביד.</li>
+    <li><b>מה נשאר לתקן בכספית</b> — הכרטיס היום מול המלאי שהגיליון מחשב. מתקנים בקופה כרטיס אחר כרטיס, לפי הברקוד.</li>
     <li><b>רפאים</b> ו<b>בלי ברקוד</b> — הרשימות שמחכות לטיפול.</li>
   </ul>
 </section>
 
 <section id="s13">
-  <h2><span class="n">12</span>משימות לצוות בטלפון</h2>
-  <figure><img src="./guide/c14-tasks.jpg" alt="רשימת המשימות בטלפון"><figcaption>רשימת "לצוות" בטלפון</figcaption></figure>
+  <h2><span class="n">13</span>משימות לצוות בטלפון</h2>
+  <figure><img src="./guide/c14-tasks.jpg" alt="רשימת המשימות בטלפון"><figcaption>📋 — רשימת "לצוות" בטלפון</figcaption></figure>
   <ul>
-    <li><b class="mark">1</b>הלשונית "משימות" פותחת את הרשימה. המספר לידו = כמה משימות פתוחות.</li>
+    <li><b class="mark">1</b>📋 בסרגל העליון פותח את רשימת המשימות. המספר לידו = כמה משימות פתוחות.</li>
     <li><b class="mark">2</b>כמה משימות פתוחות, מאיזו שעה הרשימה בגיליון, ומתי הטלפון בדק לאחרונה.</li>
     <li><b class="mark">3</b>חיפוש — שם, ברקוד, קוד או מיקום.</li>
     <li><b class="mark">4</b>לפי סוג משימה: נתון שגוי, ספירה, ברקוד, רפאים… "הכל" מראה את כולן.</li>
     <li><b class="mark">5</b>מה צריך לעשות — בכתום, בדיוק מה שכתוב בגיליון "לצוות".</li>
-    <li>הרשימה מראה <b>רק משימות שאף אחד לא נגע בהן</b>. מה שסומן, נספר או קיבל הערה יורד ממנה מיד; "נגעו בהן" מראה את אלה. הרשימה נבדקת מול הגיליון כל דקה.</li>
-    <li><b>הברקודים לסריקה בקופה</b> — סורק הקופה לא קורא מסך, לכן "להדפסה" פותח <a href="./count-tasks-print.html">דף להדפסה</a>: אותן משימות, אותו סדר, עם הברקוד ליד כל פריט (אפשר להדפיס רק סוג אחד של משימות). סורקים מהנייר ומסמנים בטלפון.</li>
+    <li>הרשימה מראה <b>רק משימות שאף אחד לא נגע בהן</b>. מה שסומן, נספר או קיבל הערה יורד ממנה מיד; "נגעו בהם" מראה את אלה. הרשימה נבדקת מול הגיליון כל דקה.</li>
+    <li><b>הברקודים לסריקה בקופה</b> — סורק הקופה לא קורא מסך, לכן 🖨 פותח <a href="./count-tasks-print.html">דף להדפסה</a>: אותן משימות, אותו סדר, עם הברקוד ליד כל פריט (אפשר להדפיס רק סוג אחד של משימות). סורקים מהנייר ומסמנים בטלפון.</li>
     <li><b class="mark">6</b>הכפתורים — כל משימה מראה רק את מה שמתאים לה:
       <ul>
-        <li><b>ספור</b> — פותח את הפריט לספירה. הספירה עצמה היא התשובה — אין צורך ללחוץ "בוצע" אחריה. על פריט שהקופה לא מכירה הכפתור הוא "ספרתי…" — כותבים כמה ספרתם.</li>
+        <li><b>🔢 ספור</b> — פותח את הפריט לספירה. הספירה עצמה היא התשובה — אין צורך ללחוץ "בוצע" אחריה. על פריט שהקופה לא מכירה הכפתור הוא "ספרתי…" — כותבים כמה ספרתם.</li>
         <li><b>✓ בוצע</b> — אחרי שתיקנתם בקופה. המשימה יורדת מהרשימה.</li>
-        <li><b>הערה</b> — כותבים הערה בלי לסמן בוצע. המשימה נשארת.</li>
+        <li><b>💬 הערה</b> — כותבים הערה בלי לסמן בוצע. המשימה נשארת.</li>
         <li><b>לא צריך…</b> — כשלפריט לא צריך את מה שהמשימה מבקשת (לא צריך ברקוד / לא צריך כמות / לא צריך מחיר), או "לא נמצא בקופה" על רפאים.</li>
       </ul>
     </li>
@@ -193,7 +192,7 @@
   <ul>
     <li><b class="mark">1</b>הערה — לא חובה. <b class="mark">2</b>"כן" — נרשם. <b class="mark">3</b>"ביטול" — לא קורה כלום.</li>
   </ul>
-  <div class="tip">סימנתם בטעות? בהודעה הירוקה למעלה יש "בטל" — יש 5 שניות. המשימה חוזרת לרשימה ושום דבר לא נרשם.</div>
+  <div class="tip">סימנתם בטעות? בהודעה הירוקה למטה יש "בטל" — יש 5 שניות. המשימה חוזרת לרשימה ושום דבר לא נרשם.</div>
   <figure><img src="./guide/c16-task-item.jpg" alt="הפריט שנפתח מהמשימה"><figcaption>"ספור" פתח את הפריט לספירה</figcaption></figure>
   <ul>
     <li><b class="mark">1</b>"→ חזרה למשימות" מחזיר לרשימה. <b class="mark">2</b>ההוראה בכתום — עושים מה שכתוב וסופרים כרגיל.</li>
@@ -203,11 +202,11 @@
 </section>
 
 <section id="s14">
-  <h2><span class="n">13</span>הכללים</h2>
+  <h2><span class="n">14</span>הכללים</h2>
   <div class="rule">הספירה האחרונה קובעת. טעות? סופרים שוב. שום ספירה לא נמחקת.</div>
   <div class="rule">הכמות שרואים "בכספית" היא מאמש. הפער האמיתי מחושב בלילה ומופיע בדוח ובגיליון המלאי למחרת.</div>
   <div class="rule">משלוח שמגיע ביום שבו הפריט כבר נסרק: מסדרים על המדף <b>וסורקים את הפריט שוב</b>.</div>
-  <div class="rule">פריט בלי ברקוד: מחפשים לפי קוד או שם וסופרים — הוא לא נספר לבד.</div>
+  <div class="rule">פריט בלי ברקוד: מחפשים לפי קוד או שם (🔎) וסופרים — הוא לא נספר לבד.</div>
   <div class="rule">ספרתם ויצא שונה מהכרטיס? מתקנים גם את הכרטיס בקופה באותו יום.</div>
 </section>
 </main>

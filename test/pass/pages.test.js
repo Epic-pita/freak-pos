@@ -150,7 +150,7 @@ test('count at 390 px: a name of two words is on one line, whole, and the bar fi
   const w = await open('count.html', { ls: me('דנה') }); await w.until(async () => (await w.page.textContent('#userTag')) === 'דנה כהן');
   const m = await w.page.evaluate(() => { const u = document.getElementById('userTag'), b = document.getElementById('topline'); document.getElementById('tasksBadge').textContent = '12'; document.getElementById('progress').textContent = '120 / 340'; return { h: u.getBoundingClientRect().height, cut: u.scrollWidth - u.clientWidth, over: b.scrollWidth - b.clientWidth, bar: b.getBoundingClientRect().height }; });
   if (process.env.SHOTS) await w.page.screenshot({ path: path.join(process.env.SHOTS, 'count-bar.png') });
-  assert.ok(m.h < 24 && m.cut <= 0 && m.over <= 0 && m.bar <= 72, JSON.stringify(m)); await w.end();
+  assert.ok(m.h < 24 && m.cut <= 0 && m.over <= 0 && m.bar < 62, JSON.stringify(m)); await w.end();
 });
 test('report: a correction opens on the signed-in name and is signed; another name is not', async () => {
   const w = await open('report.html', { ls: me('רן') }); assert.equal(await w.page.inputValue('#who'), 'רן'); await w.page.evaluate(() => { staffNames = ['דנה כהן', 'רן']; });
