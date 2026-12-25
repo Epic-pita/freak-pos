@@ -431,7 +431,7 @@
   function unOpen(i) { var u = S.draft && S.draft.unread[i]; if (u) lineOpen(plus(newLine({ name: L.clean(u.text) }), { id: '' }), i); }
 
   // ---------- the cards and their NM prices in this device's memory (cards-find.js): the server hands a game out once a day, a key stroke never waits ----------
-  var packs = {}, packSt = {}, packOn = false, filling = false, PART = 20, ROUND = 80, DRAW = 1500, fnd = freshFind();
+  var packs = {}, packSt = {}, packAsk = {}, packOn = false, filling = false, PART = 20, ROUND = 80, DRAW = 1500, fnd = freshFind();
   function idb(mode, f) {
     return new Promise(function (res) {
       try {
@@ -464,18 +464,23 @@
       if (text && packSet(g, text)) packIn(g);
       var have = packs[g] ? packs[g].asOf : '';
       if (have && Date.now() - Date.parse(have) < DAY) return;
+      packAsk[g] = true;
       return server({ action: 'card.pack', game: g, have: have }, '', PACK_ANSWER).then(function (j) {
         if (closed || signedOut(j)) return;
         if (j && j.ok && Array.isArray(j.parts)) { var t = j.parts.join('\n'); if (packSet(g, t)) { idb('readwrite', function (s) { s.put(t, g); }); packIn(g); } }
         if (!packs[g]) packSt[g] = j && j.error === 'NO_PRICES' ? 'none' : 'bad';
       }, function () { if (!packs[g]) packSt[g] = 'bad'; });
-    }).then(settled, settled);
+    }).then(function () { delete packAsk[g]; settled(); }, function () { delete packAsk[g]; settled(); });
   }
+  /** the oldest time of the prices that are searched, when it is more than a day ago and nothing newer is on its way; else '' */
+  function staleOf() { var old = inPacks().filter(function (P) { return !packAsk[P.game] && Date.now() - Date.parse(P.asOf) > DAY; }).sort(function (a, b) { return Date.parse(a.asOf) - Date.parse(b.asOf); })[0]; return old ? whenOf(old.game) : ''; }
   function settled() { S.packsOk = GAMES.every(function (g) { return packSt[g] && packSt[g] !== 'load'; }); if (S.packsOk) { draw(); setTimeout(function () { allPacks().forEach(function (P) { Fd.near(P, 'warmup'); }); }, 300); } drawFind(); }
   function loadPacks() {
     if (packOn) return; packOn = true;
-    [fg].concat(GAMES).filter(function (g, i, a) { return GAMES.indexOf(g) >= 0 && a.indexOf(g) === i; }).reduce(function (p, g) { return p.then(function () { return closed ? null : loadPack(g); }); }, Promise.resolve());
+    (function next() { var left = GAMES.filter(function (g) { return !packSt[g]; }); if (!closed && left.length) loadPack(left.indexOf(fg) >= 0 ? fg : left[0]).then(next); })();   // the game that is chosen comes before the others, also when it is chosen in the middle
   }
+  /** are cards that the search looks in still on their way? Until they are here, "not found" is not said and Enter opens no line by hand */
+  function onWay() { return (fg ? [fg] : GAMES).some(function (g) { return !packs[g] && (!packSt[g] || packSt[g] === 'load'); }); }
   /** a page that stays open: a list older than a day is asked for again, at most twice an hour */
   var askedAt = Date.now();
   function packsAgain() {
@@ -484,7 +489,7 @@
     askedAt = Date.now(); old.reduce(function (p, g) { return p.then(function () { return closed ? null : loadPack(g); }); }, Promise.resolve());
   }
   function allPacks() { return GAMES.map(function (g) { return packs[g]; }).filter(Boolean); }
-  function inPacks() { return fg && packs[fg] ? [packs[fg]] : allPacks(); }
+  function inPacks() { return fg && packs[fg] ? [packs[fg]] : fg && onWay() ? [] : allPacks(); }
   function dayOf(g) { var P = packs[g]; return P && P.asOf ? L.wall(Date.parse(P.asOf)).iso : ''; }
   /** the game of an offer is the game most of its cards are of */
   function major(d) {
@@ -539,7 +544,8 @@
       fnd.link = got.length === ln.length ? 'קישור של TCGplayer. Enter מוסיף ' + (ln.length === 1 ? 'את הקלף.' : 'את ' + ln.length + ' הקלפים.') : !S.packsOk ? 'הקלפים עוד נטענים…' : 'הקלף שבקישור לא ברשימת המחירים שלנו. Enter מוסיף שורה עם הקישור ומקלידים מחיר.';
     }
     else if (/(^|\s)(https?:\/\/|www\.|[\w-]+(\.[\w-]+)*\.(com|net|org|io|co\.il)\/)/i.test(q)) { fnd.r = null; fnd.link = 'זה לא קישור לדף של קלף ב-TCGplayer. פותחים שם את הקלף עצמו ומעתיקים את הקישור שלו.'; }
-    else if (q) { var M = Fd.find(inPacks(), q); var hide = bulk.on && fnd.shown !== q ? bulk.usd : 0, most = (FINE ? 24 : 12) + fnd.max; fnd.r = Fd.view(M, plus(fnd.f, { bulk: hide }), fnd.sort, most); if (!fnd.r.cards.length && fnd.r.bulk) fnd.r = Fd.view(M, fnd.f, fnd.sort, most);   // only cheap cards answer: they are shown
+    else if (q) { var M = Fd.find(inPacks(), q); if (M.n && (M.near || M.fz.every(Boolean)) && onWay()) M = Fd.find([], q);   // only cards that are alike, while others are on their way: the search waits, so that Enter takes no wrong card
+      var hide = bulk.on && fnd.shown !== q ? bulk.usd : 0, most = (FINE ? 24 : 12) + fnd.max; fnd.r = Fd.view(M, plus(fnd.f, { bulk: hide }), fnd.sort, most); if (!fnd.r.cards.length && fnd.r.bulk) fnd.r = Fd.view(M, fnd.f, fnd.sort, most);   // only cheap cards answer: they are shown
       fnd.r.pay = function (u) { return payOf(null, u); }; fnd.r.near = M.near; fnd.r.fin = fnd.f.fin || ''; }
     else fnd.r = null;
     if (!fnd.r || fnd.at >= fnd.r.cards.length) fnd.at = 0;
@@ -552,11 +558,12 @@
     html($('tools'), L.toolsHtml({ game: fg, st: packSt, f: fnd.f, sort: fnd.sort, open: fnd.open, set: set }));
     if (tool) { var tb = $(tool) || $('tools').querySelector('[data-panel="' + tool + '"]'); if (tb && tb !== document.activeElement) tb.focus({ preventScroll: true }); }
     html($('active'), L.activeHtml(fnd.f, set));
+    var st = L.staleNote(staleOf(), S.today); html($('stale'), st); $('stale').hidden = !st;
     $('setPanel').hidden = fnd.open !== 'set'; $('morePanel').hidden = fnd.open !== 'more'; fast.classList.toggle('paneled', !!fnd.open);
     if (fnd.open === 'set') html($('setList'), hits && r.facets ? L.setsHtml(r.facets.set, fnd.f.set, $('setQ').value) : L.setsHtml(setsAll(), fnd.f.set, $('setQ').value));
     if (fnd.open === 'more') { html($('moreList'), L.moreHtml(hits ? r.facets : null, fnd.f)); if (back) Array.prototype.some.call($('moreList').querySelectorAll('[data-fk]'), function (b) { if (b.dataset.fk === back[0] && b.dataset.fv === back[1]) { b.focus(); return true; } return false; }); }
     if (document.activeElement !== $('bulkOn')) $('bulkOn').checked = bulk.on; if (document.activeElement !== $('bulkUsd')) $('bulkUsd').value = bulk.usd;
-    html(tiles, r && (r.links ? r.cards.length : r.ask.words.length && !r.ask.only) ? L.tilesHtml(r, fnd.at, Fd.first) + (r.all > r.cards.length ? '<li class="tile none"><button type="button" class="tb" data-morecards="1"><span class="tn">עוד קלפים</span><small>' + (r.all - r.cards.length).toLocaleString('en-US') + ' נוספים</small></button></li>' : '') : '');
+    html(tiles, r && (r.links ? r.cards.length : r.ask.words.length && !r.ask.only) ? L.tilesHtml(r, fnd.at, Fd.first, onWay()) + (r.all > r.cards.length ? '<li class="tile none"><button type="button" class="tb" data-morecards="1"><span class="tn">עוד קלפים</span><small>' + (r.all - r.cards.length).toLocaleString('en-US') + ' נוספים</small></button></li>' : '') : '');
     html($('qNote'), L.findNote({ r: r, link: fnd.link, q: L.clean(fq.value), st: packSt, day: whenOf(fg && packs[fg] ? fg : GAMES.filter(function (g) { return packs[g]; })[0]), today: S.today, rate: S.list.data && S.list.data.rate, pick: pl ? pl.name : '' }));
   }
   function whenOf(g) { var P = packs[g]; if (!P || !P.asOf) return ''; var w = L.wall(Date.parse(P.asOf)); return w.iso + ' ' + w.hm; }
@@ -772,7 +779,7 @@
       if (r.links) { addLinks(r.links); return; }
       if (r.ask.only === 'qty') { var ll = lastLine(); if (ll) { snap('שינוי כמות'); setLine(ll.id, plus(ll, { qty: r.ask.qty })); S.ui.last = ll.id; } fq.value = ''; look(); draw(true); }   // x4 alone: the quantity of the last card
       else if (n) take(fnd.at, Fd.first(r.cards[fnd.at], r.ask.fin));
-      else if (allPacks().length) handOpen(q);
+      else if (allPacks().length && !onWay()) handOpen(q);
     }
   });
   fq.addEventListener('paste', function (e) {                                         // a whole list is pasted into the same field

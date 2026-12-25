@@ -511,9 +511,10 @@
   }
   function finHe(f) { return kindHe(finish(f)); }
   var LANG_HE = { ja: 'יפנית', en: 'אנגלית' };
-  /** the cards that were found, as pictures. r = what cards-find.js found, at = the one that Enter takes, firstOf = which of its prices a press takes */
-  function tilesHtml(r, at, firstOf) {
+  /** the cards that were found, as pictures. r = what cards-find.js found, at = the one that Enter takes, wait = more cards are on their way, firstOf = which of its prices a press takes */
+  function tilesHtml(r, at, firstOf, wait) {
     if (!r.cards.length) return r.total ? '<li class="tile none"><button type="button" class="tb" data-clear="1"><span class="tn">אין קלף כזה עם הסינון הזה</span><small>לחיצה מנקה את הסינון (' + num(r.total) + ' קלפים)</small></button></li>'
+      : wait ? '<li class="tile none"><button type="button" class="tb" disabled><span class="tn">עוד טוען קלפים, רגע</span><small class="ts">קלף שיימצא יופיע כאן</small></button></li>'
       : '<li class="tile none"><button type="button" class="tb" data-hand="1"><span class="tn">לא נמצא קלף כזה</span><small>Enter מוסיף אותו כשורה ביד</small></button></li>';
     return r.cards.map(function (c, i) {
       var k = firstOf(c, r.fin || r.ask.fin), p = c.prices[k], j = p ? jump(p.usd, p.was) : '', has = p && p.usd > 0, m = has && r.pay ? r.pay(p.usd) : null;
@@ -531,7 +532,7 @@
   function filled(f) { return ['lang', 'fin', 'rar', 'price', 'lo', 'hi'].filter(function (k) { return !!f[k]; }).length; }
   /** one row under the field: the game, the set, the other filters, the order. o = { game, st, f, sort, open: 'set' | 'more' | '', set: the chosen set } */
   function toolsHtml(o) {
-    var opts = '<option value="">כל המשחקים</option>' + GAMES.filter(function (g) { return g.id !== 'other' && o.st[g.id] !== 'none'; }).map(function (g) { return '<option value="' + g.id + '"' + (o.game === g.id ? ' selected' : '') + (o.st[g.id] === 'ok' ? '' : ' disabled') + '>' + esc(g.he) + '</option>'; }).join('');
+    var opts = '<option value="">כל המשחקים</option>' + GAMES.filter(function (g) { return g.id !== 'other' && o.st[g.id] !== 'none'; }).map(function (g) { return '<option value="' + g.id + '"' + (o.game === g.id ? ' selected' : '') + (o.st[g.id] === 'bad' ? ' disabled' : '') + '>' + esc(g.he) + '</option>'; }).join('');
     var n = filled(o.f), but = function (k, text, on) { return '<button type="button" class="tool' + (on ? ' on' : '') + '" data-panel="' + k + '" aria-expanded="' + (o.open === k) + '" aria-controls="' + k + 'Panel">' + text + '</button>'; };
     return '<select id="gameSel" class="tool' + (o.game ? ' on' : '') + '" aria-label="באיזה משחק לחפש">' + opts + '</select>' + but('set', o.set ? '<bdi>' + esc(o.set.name) + '</bdi>' : 'כל הסטים', !!o.set) + but('more', 'סינון' + (n ? ' <b class="cnt">' + n + '</b>' : ''), !!n) +
       '<select id="sortSel" class="tool" aria-label="סדר הקלפים">' + SORTS.map(function (x) { return '<option value="' + x[0] + '"' + (o.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';
@@ -559,6 +560,8 @@
     if (f.lo || f.hi) chip('range', f.lo && f.hi ? '<bdi>$' + f.lo + '</bdi> עד <bdi>$' + f.hi + '</bdi>' : f.lo ? 'מ-<bdi>$' + f.lo + '</bdi>' : 'עד <bdi>$' + f.hi + '</bdi>');
     return a.length ? a.join('') + (a.length > 1 ? '<button type="button" class="act all" data-off="all">לנקות הכול</button>' : '') : '';
   }
+  /** the prices are of more than a day ago: said in a line that stands out. day = when they are from */
+  function staleNote(day, today) { return day ? '<b>המחירים לא עודכנו בלילה האחרון. הם מ-' + esc(stamp(day, today)) + '.</b> לפני שמציעים על קלף יקר, לוחצים "באתר" ובודקים את המחיר של עכשיו.' : ''; }
   /** the line under the search field. o = { r, q, st, on, day, today, pick, n } */
   function findNote(o) {
     var st = o.st, ids = GAMES.map(function (g) { return g.id; }).filter(function (g) { return g !== 'other'; }), wait = ids.filter(function (g) { return !st[g] || st[g] === 'load'; }), ok = ids.filter(function (g) { return st[g] === 'ok'; }), bad = ids.filter(function (g) { return st[g] === 'bad'; }), h = [];
@@ -710,7 +713,7 @@
 
   var api = { ODD: ODD, GAMES: GAMES, CONDS: CONDS, FINISHES: FINISHES, SOURCES: SOURCES, NOTE: N, LET: LET, STRANGE: STRANGE,
     esc: esc, wall: wall, dow: dow, dm: dm, dmy: dmy, stamp: stamp, ago: ago, tag: tag, clean: clean, game: game, decode: decode, readList: readList, cond: cond, finish: finish, kindHe: kindHe,
-    hasPrice: hasPrice, usdOf: usdOf, pct: pct, srcDay: srcDay, isOld: isOld, undated: undated, graded: graded, shopSearch: shopSearch, auto: auto, OTHER: OTHER, markText: markText, byNm: byNm, unmark: unmark, withCond: withCond, withCard: withCard, only: only, wants: wants, jump: jump, offerSums: offerSums, sticker: sticker, hitHtml: hitHtml, liveHtml: liveHtml, monthStep: monthStep, badLine: badLine, counts: counts,
+    staleNote: staleNote, hasPrice: hasPrice, usdOf: usdOf, pct: pct, srcDay: srcDay, isOld: isOld, undated: undated, graded: graded, shopSearch: shopSearch, auto: auto, OTHER: OTHER, markText: markText, byNm: byNm, unmark: unmark, withCond: withCond, withCard: withCard, only: only, wants: wants, jump: jump, offerSums: offerSums, sticker: sticker, hitHtml: hitHtml, liveHtml: liveHtml, monthStep: monthStep, badLine: badLine, counts: counts,
     done: done, shown: shown, bar: bar, render: render, pic: pic, tilesHtml: tilesHtml, toolsHtml: toolsHtml, setsHtml: setsHtml, moreHtml: moreHtml, activeHtml: activeHtml, findNote: findNote, dealBar: dealBar, deal: deal, dealOf: dealOf, dealOut: dealOut, terms: terms, payWord: payWord, payHe: payHe, shekels: shekels, middle: middle, lastLook: lastLook, nmPrice: nmPrice, errHe: errHe, passing: passing };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FreakCards = api;
 })(typeof window !== 'undefined' ? window : this);
