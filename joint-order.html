@@ -1033,7 +1033,7 @@ function summary(confirmedOnly){
 }
 function renderSummary(){
   const S = summary(false), admin = who === 'admin', busy = queue.length > 0;
-  let h = (state.open ? '<div class="bs">הדף לא שולח לספק: מעתיקים את הרשימה, שולחים לו ורק אז סוגרים.</div>' : '') + '<div class="acts"><button data-act="copy">העתק כטקסט</button><button data-act="csv">הורד CSV</button></div>' +
+  let h = (state.open ? '<div class="bs">הדף לא שולח לספק: סוגרים את ההזמנה, מורידים כאן את הקובץ לגלאסטאף ושולחים אותו.</div>' : '') + '<div class="acts"><button data-act="copy">העתק כטקסט</button><button data-act="csv">הורד CSV</button></div>' +
     (admin ? '<div class="acts">' + (state.open ? '<button class="danger" data-act="close" id="closeBtn"'+(busy ? ' disabled' : '')+'>סגור הזמנה</button>' : '<button class="ok" data-act="open" id="openBtn">פתח מחדש</button>') + '</div>' : '');
   if (admin && !state.open && gsOrder().lines.length) h += gsBannerHtml();   // jo1.6 (B-CAT-16): the file for Glassstaff and what to do with it
   if (S.pending || busy) h += '<div class="banner amber">יש כמויות שעוד לא נשמרו: הן מופיעות כאן, אבל הטקסט וה-CSV כוללים רק מה שכבר נשמר' + (admin && busy && state.open ? '; אפשר לסגור כשהכול נשמר' : '') + '.</div>';
@@ -1114,11 +1114,11 @@ function downloadCsv(){
 }
 async function setOpen(open){
   if (!open){ settleAll(); if (queue.length || Object.keys(mdeb).length){ toast('יש כמויות שעוד נשמרות — אפשר לסגור כשהן נשמרו (בעוד רגע)', 'warn', 4000); sync(); return; } }
-  const msg = open ? 'לפתוח מחדש את ההזמנה? כולם יוכלו שוב לשנות כמויות.' : 'לסגור את ההזמנה? הסגירה לא שולחת כלום לספק: קודם מעתיקים את הרשימה ושולחים לו. אחרי הסגירה אי אפשר לשנות כמויות (אפשר לפתוח מחדש).';
+  const msg = open ? 'לפתוח מחדש את ההזמנה? כולם יוכלו שוב לשנות כמויות.' : 'לסגור את ההזמנה? הסגירה לא שולחת כלום לספק: אחריה מורידים כאן את הקובץ ושולחים אותו. אחרי הסגירה אי אפשר לשנות כמויות (אפשר לפתוח מחדש).';
   if (!confirm(msg)) return;
   const btn = $(open ? 'openBtn' : 'closeBtn'); if (btn) btn.disabled = true;
   try{ const js = await post({ action: open ? 'jo_open' : 'jo_close', uuid: uuid() }, 60000);
-    if (js && js.ok){ const s = js.state || {}; state = { open: s.open !== false, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') }; toast(open ? 'ההזמנה נפתחה מחדש' : 'ההזמנה נסגרה כאן. לספק היא לא נשלחת מהדף הזה.'); render(); load(false); }
+    if (js && js.ok){ const s = js.state || {}; state = { open: s.open !== false, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') }; toast(open ? 'ההזמנה נפתחה מחדש' : 'ההזמנה נסגרה. עכשיו מורידים את הקובץ ושולחים אותו לספק.'); render(); load(false); }
     else { toast(js && js.error === 'NOT_ADMIN' ? 'רק המנהל סוגר את ההזמנה' : 'לא הצלחתי. ' + heErr(js), 'err', 5000); if (btn) btn.disabled = false; } }
   catch(e){ toast('אין חיבור — נסה שוב', 'err'); if (btn) btn.disabled = false; }
 }
