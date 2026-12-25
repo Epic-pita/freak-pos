@@ -52,10 +52,10 @@
   }
   function listHtml(S) {
     var L = S.list || {}, h = '<section class="pick">';
-    if (!L.data) return h + (L.err ? '<p class="late">רשימת האירועים לא נקראה: ' + esc(L.err) + '.</p><div class="acts"><button type="button" data-act="reload">לנסות שוב</button></div>' : '<p class="wait">הרשימה נטענת…</p>') + '</section>';
+    if (!L.data) return h + (L.err ? '<p class="late">רשימת האירועים לא נקראה: ' + esc(L.err) + '.</p><div class="acts"><button type="button" class="quiet" data-act="reload">לנסות שוב</button></div>' : '<p class="wait">הרשימה נטענת…</p>') + '</section>';
     var p = pick(L.data.list, S.ui.q, S.ui.all, S.today), row = function (e) {
       return '<li><a class="ev" href="#' + esc(e.id) + '"><b>' + esc(e.name) + '</b><span class="dim">' + esc(range(e, S.today)) + (e.place ? ' · ' + esc(e.place) : '') + (e.kind ? ' · ' + esc(e.kind) : '') +
-        ' · ' + esc(e.id) + '</span>' + (e.closed ? '<span class="chip">נסגר</span>' : e.card ? '<span class="chip on">יש כרטיס</span>' : '') + '</a></li>';
+        ' · <span class="nb">' + esc(e.id) + '</span></span>' + (e.closed ? '<span class="chip">נסגר</span>' : e.card ? '<span class="chip on">יש כרטיס</span>' : '') + '</a></li>';
     };
     if (L.err) h += '<p class="late">' + esc(L.err) + '. מוצגת הרשימה מ-' + esc(whenAt(L.at, S.now)) + '.</p>';
     if (!p.coming.length && !p.past.length) h += '<p class="dim">' + (norm(S.ui.q) ? 'לא נמצא אירוע בשם הזה.' : 'אין ברשימה דוכנים או אירועים גדולים. אפשר להראות את כל האירועים.') + '</p>';
@@ -75,20 +75,19 @@
   }
   /** the "new event" part of the list, for whoever may add one (the server says who): what waits for the events list, and the form */
   function newHtml(S) {
-    var d = S.list.data, n = d.canNew, f = d.fresh, u = S.ui.nev || {}, h = '<h3>אירוע חדש</h3>';
+    var d = S.list.data, n = d.canNew, f = d.fresh, u = S.ui.nev || {}, q = '<button type="button" class="help-q" data-help="new" aria-label="עזרה: אירוע חדש">?</button>', h = '<div class="ui-t"><h3>אירוע חדש</h3>' + q + '</div>';
     if (f && f.error) h += '<p class="late">לשונית האירועים החדשים בגיליון השתנתה ולכן האירועים שמחכים לא מוצגים.</p>';
     else if (f && f.length) h += '<p class="dim">מחכים שרשימת האירועים תקלוט אותם:</p><ul class="lines">' + f.map(function (e) {
       return '<li><span><b>' + esc(e.name) + '</b> · ' + esc(range(e, S.today)) + ' · ' + esc(e.place) + ' · ' + esc(e.kind) + '</span><button type="button" class="quiet small" data-act="dropNew" data-id="' + esc(e.tapId) + '">לבטל</button></li>';
     }).join('') + '</ul>';
-    var q = '<button type="button" class="help-q" data-help="new" aria-label="עזרה: אירוע חדש">?</button>';
-    if (!S.ui.newOpen) return h + '<div class="acts"><button type="button" class="quiet" data-act="newOpen">להוסיף אירוע חדש</button>' + q + '</div>';
+    if (!S.ui.newOpen) return h + '<div class="acts"><button type="button" class="quiet" data-act="newOpen">להוסיף אירוע חדש</button></div>';
     var sel = function (k, list) { return '<select data-new="' + k + '"><option value="">לבחור</option>' + list.map(function (v) { return '<option' + (u[k] === v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select>'; };
     return h + '<label class="in col">שם האירוע<input type="text" data-new="name" maxlength="80" autocomplete="off" value="' + esc(u.name || '') + '"></label>' +
       '<label class="in col">היום הראשון<input type="date" data-new="date" value="' + esc(u.date || '') + '"></label>' +
       '<label class="in col">היום האחרון, רק אם האירוע נמשך יותר מיום<input type="date" data-new="toDate" value="' + esc(u.toDate || '') + '"></label>' +
       '<label class="in col">מקום' + sel('place', n.places) + '</label><label class="in col">סוג' + sel('kind', n.kinds) + '</label>' +
       '<p class="err" id="nErr" role="alert">' + esc(S.ui.newErr || '') + '</p><div class="acts"><button type="button" data-act="newSave"' + (S.busy.nev ? ' disabled' : '') + '>' + (S.busy.nev ? 'נשמר…' : 'לשמור אירוע חדש') + '</button>' +
-      '<button type="button" class="quiet" data-act="newOpen">לסגור</button>' + q + '</div><p class="dim">רשימת האירועים קולטת את האירוע בריצה הבאה שלה ונותנת לו מספר. מאז הוא מופיע ברשימה למעלה ואפשר לפתוח לו כרטיס.</p>';
+      '<button type="button" class="quiet" data-act="newOpen">לסגור</button></div><p class="dim">רשימת האירועים קולטת את האירוע בריצה הבאה שלה ונותנת לו מספר. מאז הוא מופיע ברשימה למעלה ואפשר לפתוח לו כרטיס.</p>';
   }
 
   // ---------- the event's sales ----------
@@ -495,16 +494,16 @@
   }
   function cardHtml(S) {
     var C = S.card || {}, c = C.data;
-    if (!c) return '<section class="head"><p><a class="link back" href="#">לרשימת האירועים</a></p>' + (C.err ? '<p class="late">' + esc(C.err) + '.</p><div class="acts"><button type="button" data-act="reload">לנסות שוב</button></div>' : '<p class="wait">הכרטיס נטען…</p>') + '</section>';
+    if (!c) return '<section class="head"><p><a class="link back" href="#">לרשימת האירועים</a></p>' + (C.err ? '<p class="late">' + esc(C.err) + '.</p><div class="acts"><button type="button" class="quiet" data-act="reload">לנסות שוב</button></div>' : '<p class="wait">הכרטיס נטען…</p>') + '</section>';
     var e = c.ev, o = S.ui.open, stall = c.features.indexOf('stall') >= 0;
     var h = '<section class="head"><p><a class="link back" href="#">לרשימת האירועים</a></p><h2>' + esc(e.name) + '</h2><p class="dim">' + esc(range(e, c.today)) + (e.from ? ', ' + esc(e.from) + (e.to ? ' עד ' + esc(e.to) : '') : '') +
-      (e.place ? ' · ' + esc(e.place) : '') + (e.kind ? ' · ' + esc(e.kind) : '') + ' · ' + esc(e.id) + '</p><p><span class="chip' + (c.closed ? '' : ' on') + '">' + (c.closed ? 'נסגר ב-' + stamp(c.closed.at) : near(e, S.today)) + '</span></p>';
+      (e.place ? ' · ' + esc(e.place) : '') + (e.kind ? ' · ' + esc(e.kind) : '') + ' · <span class="nb">' + esc(e.id) + '</span></p><p><span class="chip' + (c.closed ? '' : ' on') + '">' + (c.closed ? 'נסגר ב-' + stamp(c.closed.at) : near(e, S.today)) + '</span></p>';
     if (C.err) h += '<p class="late">' + esc(C.err) + '. מוצג המצב מ-' + esc(whenAt(C.at, S.now)) + '.</p>';
     if (e.nameless && c.can.edit && !c.closed) {
       var pn = S.pending.name, val = S.ui.name === undefined ? (e.named ? e.name : '') : S.ui.name;
-      h += '<div class="t" id="nameBox"><p>' + (e.named ? 'השם הזה נכתב כאן, כי ברשימת האירועים אין לאירוע שם.' : 'האירוע הגיע מהיומן בלי שם. כותבים לו שם כאן.') + '</p>' +
+      h += '<div class="t" id="nameBox"><div class="ui-t"><h3>שם לאירוע</h3><button type="button" class="help-q" data-help="name" aria-label="עזרה: שם לאירוע">?</button></div><p>' + (e.named ? 'השם הזה נכתב כאן, כי ברשימת האירועים אין לאירוע שם.' : 'האירוע הגיע מהיומן בלי שם. כותבים לו שם כאן.') + '</p>' +
         '<label class="in col">שם האירוע<input type="text" data-name maxlength="80" autocomplete="off" value="' + esc(val) + '"></label><div class="acts"><button type="button" data-act="saveName">לשמור שם</button>' +
-        (pn ? '<span class="wait">' + (pn.refused ? 'לא נשמר: ' + esc(pn.refused) : 'עוד לא נשמר, יישלח כשתהיה קליטה') + '</span>' : '') + '<button type="button" class="help-q" data-help="name" aria-label="עזרה: שם לאירוע">?</button></div></div>';
+        (pn ? '<span class="wait">' + (pn.refused ? 'לא נשמר: ' + esc(pn.refused) : 'עוד לא נשמר, יישלח כשתהיה קליטה') + '</span>' : '') + '</div></div>';
     }
     if (e.dupOf) h += '<p class="late">ברשימת האירועים האירוע הזה אוחד עם ' + esc(e.dupOf) + '.</p><p><a class="link" href="#' + esc(e.dupOf) + '">לפתוח את ' + esc(e.dupOf) + '</a></p>';
     h += nextHtml(c, S) + '</section><div class="rows">';

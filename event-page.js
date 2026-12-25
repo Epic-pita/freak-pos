@@ -105,7 +105,8 @@
     $('help-new').hidden = !(S.list.data && S.list.data.canNew);     // the help names only what this person has on the screen
     $('addBox').hidden = !(S.id && c && c.can.box && Array.isArray(c.boxes));
     $('when').className = cur.err ? 'bad' : '';
-    $('when').textContent = cur.err ? cur.err : 'יום ' + L.LET[L.dow(S.today)] + ' ' + L.dm(S.today) + (cur.at ? ', עודכן ' + L.whenAt(cur.at, S.now) : '');
+    if (cur.err || !cur.at) $('when').textContent = cur.err ? (cur.data ? cur.err : '') : 'יום ' + L.LET[L.dow(S.today)] + ' ' + L.dm(S.today);     // with nothing to show yet the reason stands in the page itself, once
+    else { $('when').textContent = 'עודכן ' + L.whenAt(cur.at, S.now); var wd = document.createElement('span'); wd.className = 'wd'; wd.textContent = 'יום ' + L.LET[L.dow(S.today)] + ' ' + L.dm(S.today) + ', '; $('when').prepend(wd); }
     $('refresh').disabled = !!(busy.list || busy.card);
   }
   function say(text, link) {
@@ -474,7 +475,7 @@
   function boxSend(e) {
     e.preventDefault(); if (whoSync()) return;
     var qty = +$('bQty').value.trim(), name = $('bBox').value;
-    if (!box.item) { $('bErr').textContent = 'לבחור פריט מהרשימה או לכתוב שם.'; return; }
+    if (!box.item) { $('bErr').textContent = $('bQ').value.trim().length > 1 ? 'עוד לא נבחר פריט. לוחצים על הפריט ברשימה או על השורה "להוסיף בשם שנכתב".' : 'לבחור פריט מהרשימה או לכתוב שם.'; return; }
     if (!/^\d{1,4}$/.test($('bQty').value.trim()) || qty < 1) { $('bErr').textContent = 'כמות במספר שלם, 1 לפחות.'; return; }
     box.last = name;
     pressBox({ tapId: tapId(), box: name, dir: box.dir, code: box.item.code || '', barcode: box.item.barcode || '', name: box.item.name, qty: qty, deviceAt: stampNow() });
@@ -593,7 +594,7 @@
     box.extra.push('ארגז ' + n); box.last = 'ארגז ' + n; boxOptions();
   });
   $('bBox').addEventListener('change', function () { box.last = this.value; });
-  $('bQ').addEventListener('input', function () { box.item = null; box.wait = ''; $('bItem').hidden = true; found(); });
+  $('bQ').addEventListener('input', function () { box.item = null; box.wait = ''; $('bItem').hidden = true; $('bErr').textContent = ''; found(); });
   $('bScan').addEventListener('click', function () { if ($('reader').hidden) scanStart(); else scanStop(); });
   $('bLess').addEventListener('click', function () { $('bQty').value = String(Math.max(1, (+$('bQty').value || 1) - 1)); });
   $('bMore').addEventListener('click', function () { $('bQty').value = String(Math.min(9999, (+$('bQty').value || 0) + 1)); });

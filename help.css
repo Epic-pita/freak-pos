@@ -28,5 +28,6 @@
 #help p{margin:6px 0}
 #help .help-dim{color:#94a3b8;font-size:13.5px}
 #help b{color:#fff}
+@media (max-width:879.9px){#help{inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;max-height:92dvh;border-radius:16px 16px 0 0}#help .help-in{padding-bottom:calc(18px + env(safe-area-inset-bottom))}}   /* a phone: every pop-up stands at the foot */
 @media (min-width:880px){.help-q{width:32px;height:32px;min-width:32px;min-height:32px;font-size:14px}}
 @media print{.help-open,.help-q,.help-at,#help{display:none !important}}
