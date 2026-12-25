@@ -653,7 +653,7 @@ function setF(patch){ F = { ...F, ...patch }; saveLS(LS.filters, F); shown = PAG
 /* ================= RENDER ================= */
 function render(){
   if (blocked) return;
-  if (!data){ $('list').innerHTML = '<div class="empty">' + (noAnswer ? esc(noAnswer) + '<br><button data-again="1" style="margin-top:12px">לנסות שוב</button>' : 'נטען…') + '</div>'; return; }
+  if (!data){ $('list').innerHTML = '<div class="empty">' + (noAnswer ? esc(noAnswer) + '<br><button class="ui-btn" data-again="1" style="margin-top:12px">לנסות שוב</button>' : 'נטען…') + '</div>'; return; }
   const age = Date.now() - (lastOk || new Date(data.at).getTime());
   $('upd').innerHTML = 'עודכן ' + esc(hhmm(data.at)) + (data.built ? '<span class="sep"> · </span><br>הרשימה נבנתה ' + esc(hhmm(data.built)) : '');
   $('upd').classList.toggle('stale', age > 10*60000);

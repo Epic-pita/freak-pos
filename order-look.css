@@ -97,7 +97,7 @@ body[data-ui=order] :is(#gate, #names, #nosup, #pick) h1{color:var(--ui-text)}
 #gate .ui-card,#names .ui-card,#nosup .ui-card{max-width:760px}
 [data-ui=order] :is(#gate, #names, #nosup, #pick){max-width:1760px; margin:0 auto; padding:16px var(--ui-edge) 32px}
 [data-ui=order] :is(#gate, #names, #nosup, #pick) p{margin:0 0 12px; color:var(--ui-quiet); font-size:15px} [data-ui=order] :is(#gateMsg, #namesMsg):empty{display:none}
-[data-ui=order] #gateMsg{color:var(--ui-warn)}
+[data-ui=order] #gateMsg{color:var(--ui-warn)} [data-ui=order] #namesMsg:has([data-again]){color:var(--ui-bad)}
 [data-ui=order] #gate summary{display:flex; align-items:center; min-height:44px; margin-top:12px; color:var(--ui-link); font-size:14.5px; cursor:pointer}
 [data-ui=order] #gate input{margin-bottom:8px}
 #pickList,#nameList{display:grid; gap:12px}

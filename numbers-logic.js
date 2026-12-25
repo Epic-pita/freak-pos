@@ -44,7 +44,7 @@
     return m ? m[3] + '/' + m[2] + ' ' + m[4] : '';
   }
   /** hours: at most two decimals, no trailing zeros */
-  function hrs(n) { return num(n) ? ltr(String(Math.round(n * 100) / 100)) : '—'; }
+  function hrs(n) { return num(n) ? ltr(String(Math.round(n * 100) / 100).replace(/^(-?\d+)/, function (x) { return x.replace(/\B(?=(\d{3})+(?!\d))/g, ','); })) : '—'; }
   function ils(n) {
     if (!num(n)) return '—';
     return ltr((n < 0 ? '-' : '') + '₪' + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ','));

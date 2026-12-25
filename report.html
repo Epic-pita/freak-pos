@@ -115,6 +115,8 @@
   #fix input[type=checkbox] { width: 24px; height: 24px; accent-color: var(--ok); }
   #who { min-height: 40px; padding: 0 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--surface); width: 180px; }
   .empty { text-align: center; color: var(--muted); padding: 28px 10px; }
+  .sum1 { white-space: nowrap; }
+  #fxHist [data-undo] { display: flex; width: fit-content; margin: 6px 0 4px; }   /* the button under the line of the return, never inside it */
 
   /* correction sheet */
   .sheet { position: fixed; inset: 0; z-index: 40; background: rgba(12,10,9,.55); display: flex; align-items: flex-end; }
@@ -639,8 +641,8 @@ async function load(eventName, day, opts) {
       netMsg(`הסיכום לא התעדכן: ${why}. מוצג המצב מ-${hhmm(lastAt)}.${again ? ' מנסה שוב בעוד רגע.' : ''}`, 'bad', true);
       if (again) { autoRetries++; retryTimer = setTimeout(() => load(report.event, view.day, { keep: true }), 40000); }
     } else {
-      $('status').textContent = `הטעינה לא הצליחה: ${why}.`;
-      netMsg('אפשר לנסות שוב. בזמן עומס בדוכן התשובה מגוגל יכולה לקחת עד דקה.', 'bad', true);
+      $('status').classList.add('hide');
+      netMsg(`הטעינה לא הצליחה: ${why}. אפשר לנסות שוב. בזמן עומס בדוכן התשובה יכולה לקחת עד דקה.`, 'bad', true);
     }
   } finally {
     loading = false; $('reload').disabled = false;
@@ -991,7 +993,7 @@ function showFx(mode) {
   const h = $('fxHist');
   h.classList.toggle('hide', !rets.length && !s.tender_changed);
   h.innerHTML = (s.tender_changed ? `<div>אמצעי התשלום שונה על ידי ${esc(s.tender_changed.by || '—')} · היה: ${esc(s.tender_changed.was)}</div>` : '') +
-    rets.map(r => `<div>${r.cancelled ? '<s>' : ''}<b>${esc(r.reason || 'החזרה')}</b> ${money(r.total)} · ${shortDay(r.day)} ${esc(r.time)} · ${esc(r.by || '—')} · ${esc(refundText(r))}${r.cancelled ? '</s> <span class="flag">בוטל</span>' : ` <button class="btn ghost tiny" data-undo="${esc(r.id)}">בטל את ההחזרה הזו</button>`}</div>`).join('');
+    rets.map(r => `<div>${r.cancelled ? '<s>' : ''}<b>${esc(r.reason || 'החזרה')}</b> <span class="sum1">${money(r.total)}</span> · ${shortDay(r.day)} ${esc(r.time)} · ${esc(r.by || '—')} · ${esc(refundText(r))}${r.cancelled ? '</s> <span class="flag">בוטל</span>' : ` <button class="btn ghost tiny" data-undo="${esc(r.id)}">בטל את ההחזרה הזו</button>`}</div>`).join('');
   h.querySelectorAll('[data-undo]').forEach(b => { b.onclick = () => undoReturn(b.dataset.undo, b); });
 }
 

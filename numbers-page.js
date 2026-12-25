@@ -12,7 +12,7 @@
   var SCHED_API = G + 'AKfycbyBpSBlk-Z8R3cU4g9ADhW1JxRz0RG1c6CqEiOBTVD0_Ud27UWEE3s9tEoDpmeFMJznuw/exec';
   var APP_PAGE = 'https://epic-pita.github.io/freak-app/' + (TEST ? 't1/' : ''), IN = [APP_PAGE, 'ל-FREAK צוות'];
   var KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', SCHED_KEY = 'freak_schedule_key', VIEW = TEST ? 'freak_numbers_view_t' : 'freak_numbers_view';
-  var SIGN_IN = 'למסך הניהול נכנסים פעם אחת דרך FREAK צוות עם חשבון הגוגל ואז חוזרים לכאן.';
+  var SIGN_IN = 'למסך המספרים נכנסים פעם אחת דרך FREAK צוות עם חשבון הגוגל ואז חוזרים לכאן.';
   var MIN = 60000, REFRESH = 5 * MIN;
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg');
   var S = { who: '', trnOn: L.TRN_ON === true, refused: false, refusedWhy: '', now: Date.now(), today: '', schedKey: false, ui: { hr: 'month', tr: 'month', open: {} }, hw: null, trn: null };
@@ -151,7 +151,7 @@
           if (d) S.trn = { state: 'ok', data: d, at: Date.now(), asText: d.at, err: '' };
           else S.trn = { state: 'fail', data: null, at: 0, asText: '', err: 'התשובה לא הייתה שלמה' };
         } else if (e === 'BAD_ACTION' || e === 'UNKNOWN_ACTION') S.trn = { state: 'off', data: null, at: 0, asText: '', err: '' };
-        else if (e === 'NOT_ALLOWED' || e === 'BOARD_ONLY') { shut('מסך הניהול פתוח רק למנהלים.'); return; }
+        else if (e === 'NOT_ALLOWED' || e === 'BOARD_ONLY') { shut('מסך המספרים פתוח רק למנהלים.'); return; }
         else if (e === 'BAD_KEY') { shut('הקוד השמור בדפדפן הזה לא התקבל. אפשר להיכנס דרך FREAK צוות.'); return; }
         else if (e === 'SIGNED_OUT' || e === 'BAD_PASS' || e === 'HTTP_401' || e === 'HTTP_403') { shut(SIGN_IN); return; }
         else if (j && (j.retry === true || TEMP[e])) S.trn = { state: 'fail', data: o.data || null, at: o.at || 0, asText: o.asText || '', err: 'השרת לא ענה' };
