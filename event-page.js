@@ -119,6 +119,8 @@
     var by = function (id) { return rows.filter(function (r) { return r.dataset.row === id; })[0]; }, next = host.querySelector('.next [data-act="go"]'), bar = document.createElement('div');
     var now = by(S.ui.part) || rows.filter(function (r) { return r.open; })[0] || by(next && next.dataset.id) || rows[0];
     bar.className = 'parts'; box.classList.add('dk');
+    var ORDER = ['feat', 'tasks', 'boxes', 'sales', 'goods', 'close', 'prev'];     // always the same places; what is open or late is said under the name
+    rows.sort(function (a, b) { return ORDER.indexOf(a.dataset.row) - ORDER.indexOf(b.dataset.row); });
     rows.forEach(function (r) {
       var b = document.createElement('button'), v = document.createElement('small');
       b.type = 'button'; b.className = 'part'; b.dataset.part = r.dataset.row; b.setAttribute('aria-pressed', r === now); b.textContent = r.querySelector('.k').textContent;
@@ -352,7 +354,7 @@
     var c = S.card.data, list = [];
     L.tasksOf(c).forEach(function (t) { if (L.askable(t) && S.ui.pick[t.key] !== false) list.push({ key: t.key, to: L.toOf(t, S) }); });
     if (!list.length) return;
-    if (list.some(function (x) { return !x.to; })) { S.ui.taskErr = 'לבחור "למי" לכל משימה מסומנת.'; draw(true); return; }
+    if (list.some(function (x) { return !x.to; })) { S.ui.taskErr = 'לבחור "למי" לכל משימה מסומנת.'; draw(true); var miss = host.querySelector('.miss select'); if (miss) { miss.closest('.t').scrollIntoView({ block: 'center' }); miss.focus({ preventScroll: true }); } return; }
     S.ui.taskErr = ''; var id = S.id;
     once('tasks', function () {
       return server({ action: 'event.tasks', e: id, tasks: list }).then(function (j) {
@@ -386,6 +388,7 @@
           var list = $('cList'), sel = $('cTo'), day = L.add(c.today, 1);
           if (L.dow(day) === 6) day = L.add(day, 1);
           list.textContent = '';
+          $('cOther').hidden = (j.open || []).indexOf('other') < 0;
           (j.open || []).forEach(function (k) { var li = document.createElement('li'), x = (c.checks || []).filter(function (q) { return q.id === k; })[0]; li.textContent = (j.names && j.names[k]) || (x ? x.name : k); list.appendChild(li); });
           sel.textContent = ''; opt(sel, '', 'לבחור');
           ['משמרת', 'פתיחה', 'סגירה'].forEach(function (r) { opt(sel, r + ':' + day, L.toLabel(r + ':' + day, S)); });
@@ -491,13 +494,19 @@
   }
   function boxSend(e) {
     e.preventDefault(); if (whoSync()) return;
+    var shot = box.item && /^\d{8,14}$/.test($('bQty').value.trim()) ? $('bQty').value.trim() : '';        // the gun shot the next item over the quantity: the open one goes in with 1
+    if (shot) $('bQty').value = '1';
     var qty = +$('bQty').value.trim(), name = $('bBox').value;
-    if (!box.item) { $('bErr').textContent = $('bQ').value.trim().length > 1 ? 'עוד לא נבחר פריט. לוחצים על הפריט ברשימה או על השורה "להוסיף בשם שנכתב".' : 'לבחור פריט מהרשימה או לכתוב שם.'; return; }
+    if (!box.item) {
+      var typed = $('bQ').value.replace(/\s+/g, ' ').trim(), hits = L.find(cat.rows, typed, 8), exact = hits.filter(function (r) { return String(r[0]) === typed || String(r[1]) === typed; });
+      if (exact.length === 1) { choose({ name: String(exact[0][2]), code: String(exact[0][1] || ''), barcode: String(exact[0][0] || '') }); return; }
+      if (typed.length > 1 && !hits.length && cat.rows && !/^\d+$/.test(typed)) { choose({ name: typed, code: '', barcode: box.code || '' }); return; } $('bErr').textContent = $('bQ').value.trim().length > 1 ? 'עוד לא נבחר פריט. לוחצים על הפריט ברשימה או על השורה "להוסיף בשם שנכתב".' : 'לבחור פריט מהרשימה או לכתוב שם.'; return; }
     if (!/^\d{1,4}$/.test($('bQty').value.trim()) || qty < 1) { $('bErr').textContent = 'כמות במספר שלם, 1 לפחות.'; return; }
     box.last = name;
     pressBox({ tapId: tapId(), box: name, dir: box.dir, code: box.item.code || '', barcode: box.item.barcode || '', name: box.item.name, qty: qty, deviceAt: stampNow() });
     $('bDone').textContent = 'נוסף: ' + L.num(qty) + ' × ' + box.item.name + (box.dir === 'out' ? ', יוצא ב' : ', חוזר ב') + name;
     box.item = null; box.code = ''; $('bItem').hidden = true; $('bErr').textContent = ''; $('bQty').value = '1'; boxOptions(); found(); $('bQ').focus();
+    if (shot) { $('bQ').value = shot; boxSend({ preventDefault: function () {} }); }
   }
   // the camera: the same library and settings as the till (loaded only when "לסרוק" is pressed)
   function scanLib() {
@@ -581,7 +590,7 @@
     else if (a === 'newSave') newSave();
     else if (a === 'dropNew') { $('aH').textContent = 'לבטל את האירוע החדש?'; $('aText').textContent = b.parentNode.querySelector('span').textContent; $('aNote').textContent = 'האירוע יירד מהרשימה של מה שמחכה. השורה שלו נשארת בגיליון, מסומנת כמבוטלת.'; $('aGo').textContent = 'לבטל את האירוע'; $('askDlg').dataset.kind = 'new'; $('askDlg').dataset.id = id; $('askDlg').showModal(); }
     else if (!c) return;
-    else if (a === 'go') { S.ui.open[id] = true; S.ui.part = id; draw(true); var to = $('r-' + id); if (to) { window.scrollTo(0, to.getBoundingClientRect().top + window.scrollY - $('top').offsetHeight - 6); to.querySelector('summary').focus({ preventScroll: true }); } }
+    else if (a === 'go') { S.ui.open[id] = true; S.ui.part = id; draw(true); var to = $('r-' + id); if (to && WIDE.matches) { to.classList.add('lit'); setTimeout(function () { to.classList.remove('lit'); }, 1200); to.scrollIntoView({ block: 'nearest' }); var first = to.querySelector('.more :is(select, input, button:not(:disabled, .help-q))'); if (first) first.focus({ preventScroll: true }); } else if (to) { window.scrollTo(0, to.getBoundingClientRect().top + window.scrollY - $('top').offsetHeight - 6); to.querySelector('summary').focus({ preventScroll: true }); } }
     else if (a === 'addBox') { box.dir = id; boxOpen(); }
     else if (a === 'feat') { var f = (S.ui.feat || c.features).slice(), i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.push(id); S.ui.feat = f; draw(true); }
     else if (a === 'saveFeat') { pressSet('features', (S.ui.feat || c.features).slice()); }

@@ -60,7 +60,9 @@
         ' · <span class="nb">' + esc(e.id) + '</span></span>' + (e.closed ? '<span class="chip">נסגר</span>' : e.card ? '<span class="chip on">יש כרטיס</span>' : '') + '</a></li>';
     };
     if (L.err) h += '<p class="late">' + esc(L.err) + '. מוצגת הרשימה מ-' + esc(whenAt(L.at, S.now)) + '.</p>';
-    if (!p.coming.length && !p.past.length) h += '<p class="dim">' + (norm(S.ui.q) ? 'לא נמצא אירוע בשם הזה.' : 'אין ברשימה דוכנים או אירועים גדולים. אפשר להראות את כל האירועים.') + '</p>';
+    var nq = norm(S.ui.q), wait = nq && Array.isArray(L.data.fresh) ? L.data.fresh.filter(function (e) { return norm(e.name).indexOf(nq) >= 0; }) : [];
+    if (wait.length) h += '<p class="wait">כבר נרשם ומחכה שרשימת האירועים תקלוט אותו: ' + wait.map(function (e) { return '<b>' + esc(e.name) + '</b> ' + esc(range(e, S.today)); }).join(', ') + '. לא צריך להוסיף שוב.</p>';
+    if (!p.coming.length && !p.past.length && !wait.length) h += '<p class="dim">' + (norm(S.ui.q) ? 'לא נמצא אירוע בשם הזה.' : 'אין ברשימה דוכנים או אירועים גדולים. אפשר להראות את כל האירועים.') + '</p>';
     if (p.coming.length) h += col('<h3>מתקרבים</h3>', '<ul>' + p.coming.map(row).join('') + '</ul>');
     if (p.past.length) h += col('<h3>עברו</h3>', '<ul>' + p.past.map(row).join('') + '</ul>');
     if (!norm(S.ui.q)) h += '<div class="acts"><button type="button" class="quiet" data-act="all">' + (S.ui.all ? 'רק דוכנים ואירועים גדולים' : 'להראות את כל האירועים') + '</button></div>';
@@ -141,7 +143,7 @@
     if (!f.rows.length) return h + '<p class="dim">' + (f.none ? 'עוד לא נמכר דבר בדוכן, אז' : 'כל מה שנמכר חזר למדף, אז') + ' אין מה להוריד בכספית.</p>';
     var open = f.rows.filter(function (r) { return r.left || r.over; }), done = f.rows.filter(function (r) { return !r.left && !r.over; });
     h += '<p>' + (f.left ? 'נמכרו בדוכן ועוד לא סומנו כהורדו בכספית: <b>' + goodsLeft(f) + '</b>.' : f.over ? 'אין מה להוריד בכספית.' : '<span class="ok">כל מה שנמכר בדוכן כבר סומן כהורד בכספית.</span>') + '</p>';
-    if (f.left) h += '<ol class="how"><li>מורידים כל מוצר בכספית ביד. המסך הזה לא משנה שם כלום.</li><li>מסמנים אותו ברשימה שבסיכום האירוע בקופת הדוכן.</li><li>חוזרים לכאן ולוחצים "רענון".</li></ol>';
+    if (f.left) h += '<ol class="how"><li>מורידים כל מוצר בכספית ביד. המסך הזה לא משנה שם כלום.</li><li>מסמנים אותו <a class="link" href="' + tillLink(c, 'off') + '">ברשימת ההורדה בקופת הדוכן</a>.</li><li>חוזרים לכאן ולוחצים "רענון".</li></ol>';
     if (open.length) h += goodsTable(open);
     if (f.over) h += '<p class="late">"להחזיר": המוצר כבר הורד בכספית ואז הקונה החזיר אותו. מחזירים את הכמות בכספית ביד. אחר כך מבטלים את הסימון בקופת הדוכן ומסמנים שוב.</p>';
     if (done.length) h += open.length ? '<details class="sub" data-row="gdone"' + (S.ui.open.gdone ? ' open' : '') + '><summary>' + (done.length === 1 ? 'מוצר אחד שכבר סומן' : done.length + ' מוצרים שכבר סומנו') + '</summary>' + goodsTable(done) + '</details>' : goodsTable(done);
@@ -275,7 +277,7 @@
         if (on) n++;
         h += '<div class="t" data-task="' + esc(t.key) + '">' + (can ? '<label class="tick"><input type="checkbox" data-pick="' + esc(t.key) + '"' + (on ? ' checked' : '') + '><span>' + esc(t.text) + '</span></label>' : '<p>' + esc(t.text) + '</p>') +
           '<p class="dim">' + (can ? 'עד ' + dm(t.due) + '. ' : '') + taskState(t, S) + '</p>' +
-          (can ? '<label class="in">למי<select data-to="' + esc(t.key) + '">' + toOptions(t, S, to) + '</select></label>' : '') + '</div>';
+          (can ? '<label class="in' + (on && !to && S.ui.taskErr ? ' miss' : '') + '">למי<select data-to="' + esc(t.key) + '">' + toOptions(t, S, to) + '</select></label>' : '') + '</div>';
       });
     });
     if (edit && c.saved) {
@@ -300,6 +302,8 @@
     return h;
   }
 
+  /** the till's report, open on this event; at = 'off' goes to the list of what to take off */
+  function tillLink(c, at) { return './report.html#event=' + encodeURIComponent(c.ev.tillName) + (at ? '&at=' + at : ''); }
   function boxesLine(c, S) {
     if (c.boxes && c.boxes.error) return '<span class="late">' + esc(c.boxes.error) + '</span>';
     var b = boxSums(c.boxes, S.pendingBox, known(S)), t = b.total, wait = (S.pendingBox || []).length;
@@ -399,7 +403,7 @@
     else {
       if (S.repErr) h += '<p class="late">' + esc(S.repErr) + '. מוצג הסיכום האחרון שנקרא.</p>';
       h += '<p>' + salesLine(r, m) + '</p>';
-      h += '<p class="dim">נקרא מקופת הדוכן ב-' + esc(whenAt(S.repAt, S.now)) + '. "רענון" קורא שוב.</p>' + (m ? '<p><a class="link" href="./report.html">לסיכום המלא בקופת הדוכן</a></p>' : '');
+      h += '<p class="dim">נקרא מקופת הדוכן ב-' + esc(whenAt(S.repAt, S.now)) + '. "רענון" קורא שוב.</p>' + (m ? '<p><a class="link" href="' + tillLink(c, '') + '">לסיכום המלא בקופת הדוכן</a></p>' : '');
       if (m && r.pay && known(S)) h += payHtml(r);
       if (m) {
         h += '<h3>אשראי לסגירת החודש</h3>';
@@ -424,7 +428,7 @@
         (c.can.edit && (!x.wait || x.refused) ? '<div class="acts">' + (x.due ? '<button type="button" class="quiet" data-act="go" data-id="goods">לרשימה</button>' : '') +   // a tick closes nothing while units are left: the way to the list stands in its place
           (x.due && !x.on ? '' : '<button type="button" class="quiet" data-act="check" data-id="' + esc(x.id) + '" data-on="' + (x.on ? '0' : '1') + '">' + (x.on ? 'לבטל סימון' : 'לסמן') + '</button>') + '</div>' : '') + '</div>';
     }).join('');
-    if (c.closed) h += '<p class="ok">האירוע נסגר ב-' + stamp(c.closed.at) + '.' + (open.length ? ' נשארו ' + open.length + ' בדיקות פתוחות. הן ממשיכות להופיע כאן.' : '') + '</p>' + (c.can.close ? '<div class="acts"><button type="button" class="quiet" data-act="reopen"' + (S.busy.close ? ' disabled' : '') + '>לפתוח מחדש</button></div>' : '');
+    if (c.closed) h += '<p class="ok">האירוע נסגר ב-' + stamp(c.closed.at) + '.' + (open.length === 1 ? ' נשארה בדיקה פתוחה אחת. היא ממשיכה להופיע כאן.' : open.length ? ' נשארו ' + open.length + ' בדיקות פתוחות. הן ממשיכות להופיע כאן.' : '') + '</p>' + (c.can.close ? '<div class="acts"><button type="button" class="quiet" data-act="reopen"' + (S.busy.close ? ' disabled' : '') + '>לפתוח מחדש</button></div>' : '');
     else if (c.can.close) h += '<p class="err" id="cErr" role="alert">' + esc(S.ui.closeErr || '') + '</p><div class="acts"><button type="button" data-act="close"' + (S.busy.close ? ' disabled' : '') + '>' + (S.busy.close ? 'נסגר…' : 'לסגור את האירוע') + '</button></div>';
     else h += '<p class="dim">סגירת אירוע פתוחה רק לבעלים.</p>';
     return h;
@@ -483,7 +487,7 @@
   function nextHtml(c, S) {
     if (!c.can.box || (c.checks && c.checks.error)) return '';
     var l = steps(c, S), s = l[0];
-    if (!s) return c.closed ? '' : '<div class="next"><p class="dim">כרגע אין מה לעשות באירוע הזה.</p></div>';
+    if (!s) return c.closed ? '' : '<div class="next"><h3>המצב</h3><p>אין כאן צעד חדש שמחכה. מה שכבר רשום:</p><ul><li>משימות: ' + tasksLine(c) + '</li>' + (Array.isArray(c.boxes) ? '<li>ארגזים: ' + boxesLine(c, S) + '</li>' : '') + '</ul></div>';
     if (s.wait) return '<div class="next"><p class="wait">' + esc(s.text) + '</p></div>';
     var btn = (s.act ? '<button type="button" data-act="' + s.act + '"' + (s.id ? ' data-id="' + s.id + '"' : '') + (s.act === 'close' && S.busy.close ? ' disabled' : '') + '>' + s.label + '</button>' : '') + (s.check ? '<button type="button"' + (s.act ? ' class="quiet"' : '') + ' data-act="check" data-id="' + s.check + '" data-on="1">בוצע</button>' : '');
     return '<div class="next"><h3>' + (c.closed ? 'האירוע נסגר. מה עוד נשאר' : 'עכשיו') + '</h3><p class="now">' + esc(s.text) + '</p>' + (btn ? '<div class="acts">' + btn + '</div>' : '') +

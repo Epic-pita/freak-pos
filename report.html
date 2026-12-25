@@ -519,7 +519,7 @@ let showAllSales = false, showAllItems = false;
 
 let lastAt = 0;                   // when the report on screen was fetched
 let loading = false, retryTimer = null, autoRetries = 0;
-let wantFixScroll = /[#&]fix=1/.test(location.hash);
+let wantFixScroll = /[#&]fix=1/.test(location.hash) ? 'salesCard' : /[#&]at=off/.test(location.hash) ? 'fixCard' : '';
 
 const CACHE_KEY = 'pos_report_cache_v1';
 function cacheLoad() { try { return JSON.parse(localStorage.getItem(CACHE_KEY)) || null; } catch (e) { return null; } }
@@ -595,8 +595,8 @@ function applyReport(rep, day, keep) {
   $('status').classList.add('hide'); $('rep').classList.remove('hide');   // visible first: the hour chart measures its card
   render();
   if (wantFixScroll) {
-    wantFixScroll = false;
-    const r = $('salesCard').getBoundingClientRect();
+    const r = $(wantFixScroll).getBoundingClientRect();
+    wantFixScroll = '';
     window.scrollTo(0, window.scrollY + r.top - document.querySelector('header').offsetHeight - 6);
   }
 }

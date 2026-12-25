@@ -220,7 +220,7 @@
       <li>התקשרת ולא ענו? לוחצים "אין מענה". הבקשה חוזרת לרשימה של מחר. אחרי 3 שיחות מחליטים: "לנסות שוב" או "לבטל את הבקשה".</li>
       <li>דיברת עם הלקוח? "הודענו ללקוח". אם לא בא לאסוף ודיברת איתו שוב, לוחצים "הודענו שוב".</li>
       <li>בסוף "נאסף". אם הלקוח ויתר והמוצר חזר למכירה, "חזר למדף".</li></ol>
-    <p>הכפתור הגדול הוא הצעד הבא. אחרי כל לחיצה נפתחים כמה שדות. נשמר רק אחרי "אישור".</p>
+    <p>הכפתור הגדול הוא הצעד הבא. אחרי כל לחיצה נפתחים כמה שדות ונשמר רק אחרי "אישור". ב"הודענו ללקוח" לוחצים איך הודענו וזה נשמר.</p>
     <p>עוד לקוחות מחכים לאותו מוצר? לפני "אישור" בוחרים אם התשובה רק לבקשה הזאת או לכולן.</p>
     <p>בקשה פתוחה יותר משנה? שואלים את הלקוח ולוחצים "כן, עדיין רלוונטי" או "לא, לבטל".</p>
     <p>ספק, הערה, קישור לכספית, קישור מהאינטרנט וביטול נמצאים תחת "עוד".</p>
@@ -399,6 +399,7 @@ async function start(){
   if(r.env==='TEST' && MODE==='live'){ $('env').textContent='ניסיון'; $('env').classList.remove('hide'); }   // a TEST backend always says so
   $('me').innerHTML = esc(r.me.name) + '<span class="more1">' + (r.me.role==='manager' ? ' · ניהול' : r.me.role==='viewer' ? ' · צפייה' : '') + (r.shopPhone ? ' · טלפון החנות' : '') + '</span>';   // on a phone the name alone
   $('newBtn').classList.toggle('hide', !canWrite());
+  $('menuBtn').classList.toggle('hide', r.me.role !== 'manager' && !KEY);   // nothing in it for a worker
   $('supSearchBtn').classList.toggle('hide', !r.supplierSearch);
   tab = lsGet(LS.tab) || 'today';
   show('home');
@@ -476,7 +477,7 @@ function card(x){
   const why = x.today ? '<div class="why">'+esc(x.today)+'</div>' : '';
   return '<div class="card" data-id="'+esc(x.id)+'"><div class="l1"><span class="item">'+esc(x.item)+(x.qty>1?' ×'+x.qty:'')+'</span>'
     +'<span class="chip st-'+esc(x.state)+'">'+esc(st)+'</span></div>'
-    +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · <bdi>'+esc(x.id)+'</bdi> · <bdi>'+ddmm(x.created)+'</bdi>'+(x.supplier?' · <bdi>'+esc(x.supplier)+'</bdi>':'')+(x.free?' <span class="chip free">נכתב ביד</span>':'')+(x.triage && tab!=='triage'?' · <span class="chip">מחכה למיון</span>':'')+'</div>'+(lastCall(x)?'<div class="who">'+lastCall(x)+'</div>':'')+cardLink(x)+why
+    +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · <bdi>'+esc(x.id)+'</bdi> · <bdi>'+ddmm(x.created)+'</bdi>'+(x.supplier?' · <bdi>'+esc(x.supplier)+'</bdi>':'')+(x.free?' <span class="chip free">לא מקושר לכספית</span>':'')+(x.triage && tab!=='triage'?' · <span class="chip">מחכה למיון</span>':'')+'</div>'+(lastCall(x)?'<div class="who">'+lastCall(x)+'</div>':'')+cardLink(x)+why
     +(x.triage && tab==='triage' ? '<div class="actions"><button type="button" class="green" data-tri="keep">עדיין רלוונטי</button><button type="button" class="red" data-tri="cancel">כבר לא</button></div>' : '')
     +'</div>';
 }
@@ -533,7 +534,7 @@ function renderOrder(){
     if(!n) h += '<div class="muted">פותחים בקשה ובוחרים לה ספק ("עוד" ואז "ספק").</div>';
     h += groups[n].map(x=>'<div class="card" data-id="'+esc(x.id)+'"><div class="l1">'+(n && canWrite()?'<label class="sel"><input type="checkbox" class="osel" data-id="'+esc(x.id)+'" aria-label="נכנס להזמנה: '+esc(x.item)+'"></label>':'')
       +'<span class="item">'+esc(x.item)+(x.qty>1?' ×'+x.qty:'')+'</span><span class="chip st-'+esc(x.state)+'">'+esc(L().states[x.state]||x.state)+'</span></div>'
-      +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · <bdi>'+esc(x.id)+'</bdi> · מחכה '+(daysAgo(x.created)===0 ? 'מהיום' : daysHe(daysAgo(x.created)))+(x.free?' <span class="chip free">נכתב ביד</span>':'')+'</div>'+cardLink(x)
+      +'<div class="who">'+esc(x.first)+' <bdi dir="ltr">'+esc(x.phone4)+'</bdi> · <bdi>'+esc(x.id)+'</bdi> · מחכה '+(daysAgo(x.created)===0 ? 'מהיום' : daysHe(daysAgo(x.created)))+(x.free?' <span class="chip free">לא מקושר לכספית</span>':'')+'</div>'+cardLink(x)
       +(x.today?'<div class="why">'+esc(x.today)+'</div>':'')+'</div>').join('');
     const listed = (BOOT.suppliers||[]).some(s=>s.name===n);
     if(n && !listed && canWrite()) h += '<label>"'+esc(n)+'" לא ברשימת הספקים. בוחרים ספק מהרשימה</label><select class="osup" data-sup="'+esc(n)+'"><option value="">בוחרים…</option>'+(BOOT.suppliers||[]).map(s=>'<option>'+esc(s.name)+'</option>').join('')+'</select>';
@@ -603,7 +604,7 @@ function renderReq(){
   const x = CUR, l = L();
   const tel = x.phone ? '<a href="tel:'+esc(x.phone)+'" dir="ltr">'+esc(x.phone)+'</a>' : x.phoneTyped ? '<bdi>'+esc(x.phoneTyped)+'</bdi> <span class="muted">(כמו שנכתב, לבדוק)</span>' : '<span class="muted">אין טלפון</span>';
   let h = '<div class="kv">'
-    +'<span>מוצר</span><span><b>'+esc(x.item)+'</b>'+(x.qty>1?' ×'+x.qty:'')+(x.code?' <span class="muted">('+esc(x.code)+')</span>':'')+(x.free?' <span class="chip free">נכתב ביד</span>':'')+'</span>'
+    +'<span>מוצר</span><span><b>'+esc(x.item)+'</b>'+(x.qty>1?' ×'+x.qty:'')+(x.code?' <span class="muted">('+esc(x.code)+')</span>':'')+(x.free?' <span class="chip free">לא מקושר לכספית</span>':'')+'</span>'
     +(x.asked?'<span>הלקוח ביקש</span><span>'+esc(x.asked)+'</span>':'')
     +(x.link?'<span>קישור למוצר</span><span>'+webLink(x.link)+'</span>':'')
     +'<span>לקוח</span><span>'+esc(x.name)+'</span>'
@@ -679,9 +680,9 @@ function actForm(a){
   }
   if(a==='LINK') h+='<label for="fLinkQ">הפריט בכספית</label><input id="fLinkQ" placeholder="שם או ברקוד" autocomplete="off"><div id="fLinkPicks"></div><input type="hidden" id="fCode">';
   if(a==='WEBLINK') h+='<label for="fWeb">הכתובת של דף המוצר</label><input id="fWeb" type="url" dir="ltr" autocomplete="off" placeholder="https://">';
-  if(a==='TOLD') h+='<label for="fMethod">איך הודענו</label><select id="fMethod"><option value="">בוחרים…</option>'+opts(l.toldMethods)+'</select>';
   h+=peersHtml(a);
   h+='<label for="fNote">הערה'+(a==='NOTE'?'':' (לא חובה)')+'</label><input id="fNote" maxlength="2000" autocomplete="off"><div id="fMsg"></div>';
+  if(a==='TOLD') h+='<label>איך הודענו? לחיצה שומרת</label><div class="actions" id="fHow">'+Object.keys(l.toldMethods).map(k=>'<button type="button" data-how="'+k+'">'+esc(l.toldMethods[k])+'</button>').join('')+'</div><input type="hidden" id="fMethod">';
   h+='<div class="actions"><button type="button" class="primary" id="fGo">אישור</button><button type="button" class="ghost" id="fNo">ביטול</button></div></div>';
   f.innerHTML=h;
   f.querySelectorAll('select,input').forEach(el=>el.addEventListener('input', ()=>{ actUuid = uuid(); }));
@@ -697,7 +698,12 @@ function actForm(a){
     $('fLinkQ').oninput = ()=>{ $('fCode').value=''; draw(); }; draw();
   }
   $('fGo').onclick=()=>doAct(a);
-  if(a==='TOLD' && sessionStorage.getItem('g1_wa_'+CUR.id)) $('fMethod').value='WHATSAPP';
+  if(a==='TOLD'){
+    $('fGo').classList.add('hide');
+    const how = [...f.querySelectorAll('[data-how]')];
+    how.forEach(b=>b.onclick=async ()=>{ if($('fMethod').value && $('fMethod').value!==b.dataset.how) actUuid = uuid(); $('fMethod').value=b.dataset.how; how.forEach(x=>x.disabled=true); await doAct(a); how.forEach(x=>x.disabled=false); });
+  }
+  if(a==='TOLD' && sessionStorage.getItem('g1_wa_'+CUR.id)){ const w=f.querySelector('[data-how=WHATSAPP]'); if(w) w.classList.add('primary'); }
   f.scrollIntoView({behavior:'smooth', block:'center'});
 }
 async function doAct(a){
@@ -719,7 +725,7 @@ async function doAct(a){
     loadList(); if(here()) await openReq(id);
     return;
   }
-  if(r.code==='NET' || r.code==='ERROR') return say('אין תשובה מהשרת, אולי זה לא נשמר. לוחצים שוב '+(form ? '"אישור"' : 'על אותו כפתור')+' (לא יירשם פעמיים).');
+  if(r.code==='NET' || r.code==='ERROR') return say('אין תשובה מהשרת, אולי זה לא נשמר. לוחצים שוב '+(form && a!=='TOLD' ? '"אישור"' : 'על אותו כפתור')+' (לא יירשם פעמיים).');
   pending.delete(id);
   if(r.code!=='CHANGED') return say(r.error||'שגיאה');
   loadList(); if(!here()) return toast(id+': מישהו עדכן את הבקשה בינתיים, לפתוח ולבדוק','warn',6000);
@@ -727,7 +733,7 @@ async function doAct(a){
   if(here() && form && a!=='LINK' && (CUR.actions||[]).includes(a)){
     actForm(a);
     [['fReason','reason'],['fSup','supplier'],['fExp','expected'],['fMethod','method'],['fWeb','link'],['fNote','note']].forEach(x=>{ if($(x[0])) $(x[0]).value = body[x[1]]; });
-    say('מישהו עדכן את הבקשה בינתיים. למעלה רואים את המצב החדש. עדיין צריך? לוחצים "אישור".');
+    say('מישהו עדכן את הבקשה בינתיים. למעלה רואים את המצב החדש. עדיין צריך? '+(a==='TOLD' ? 'לוחצים שוב איך הודענו.' : 'לוחצים "אישור".'));
   } else toast('מישהו עדכן את הבקשה בינתיים. זה המצב החדש.','warn',5000);
 }
 async function openWa(){
@@ -824,7 +830,7 @@ function resetNew(keepCustomer){
   newUuid = null;
   chosen=null; $('chosen').classList.add('hide'); $('pickArea').classList.remove('hide'); $('itemQ').value=''; $('picks').innerHTML=''; $('cWeb').value=''; webShow();
   $('qty').value='1'; $('cNote').value=''; $('preChk').checked=false; $('preDate').classList.add('hide'); $('preDate').value=''; $('newMsg').innerHTML='';
-  $('saveNew').classList.remove('hide'); $('more').open = false;
+  $('saveNew').classList.remove('hide'); $('newSheet').classList.remove('saved'); $('more').open = false;
   if(!keepCustomer){ $('cName').value=''; $('cPhone').value=''; }
 }
 $('newBtn').onclick = ()=>{ resetNew(false); sheet('newSheet', true); $('itemQ').focus(); if(!CAT) loadCatalog(); };
@@ -861,6 +867,7 @@ $('saveNew').onclick = async ()=>{
   newUuid = null;
   if(!r.ok) return msg(r.error||'שגיאה');
   $('saveNew').classList.add('hide');   // saved: a second tap must not make a second request
+  $('newSheet').classList.add('saved');   // and what is typed now would be lost: only the message and its two buttons are left
   const extra = (r.inStock ? ' · יש במלאי ('+r.inStock+'), לבדוק על המדף' : '')
     + (r.samePhone ? ' · לטלפון הזה יש כבר '+(r.samePhone===1 ? 'בקשה פתוחה' : r.samePhone+' בקשות פתוחות') : '');
   $('newMsg').innerHTML = '<div class="banner green">נשמר: '+esc(r.id)+extra+'. הבקשה מחכה בלשונית "להזמנה".</div><div class="actions"><button type="button" id="another">עוד מוצר לאותו לקוח</button><button type="button" class="primary" id="doneNew">סיום</button></div>';
