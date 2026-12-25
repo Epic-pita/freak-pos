@@ -117,7 +117,7 @@
         app = doc.createElement('a'); app.id = 'g-door-app'; app.className = 'quiet'; app.href = '/freak-app/'; app.textContent = T.app;
         st.line.parentNode.insertBefore(other, st.line.nextSibling); st.line.parentNode.insertBefore(app, other.nextSibling);
       }
-      app.textContent = signedIn() ? T.back : T.app;
+      app.textContent = signedIn() ? T.back : T.app; app.style.display = signedIn() && $('app-link') ? 'none' : '';      // signed in: the way back stands in the bar
       st.line.textContent = text; st.line.hidden = !text;
     }
     function fire() {

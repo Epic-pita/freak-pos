@@ -730,6 +730,7 @@ window.addEventListener('load', async () => {
   // saved session and enterMain(), so zombie wifi held the whole app on
   // "טוען קטלוג…" while a day-old catalog sat right there in localStorage.
   if (session && session.staff && session.event) enterMain();
+  backLink(); window.addEventListener('freak-pass-out', backLink);
   renderPill(); renderStuck();
   setInterval(flush, 20000);
   window.addEventListener('online', flush);
@@ -799,10 +800,11 @@ $('g-go').onclick = () => {
   enterMain();
 };
 
+const backLink = () => $('app-link').classList.toggle('hide', !(window.FreakPass && FreakPass.tag()));   // signed in: the way back to the staff app, in the bar of both screens
 function enterMain() {
   $('h-event').textContent = session.event;
   $('h-staff').textContent = session.staff;
-  $('app-link').classList.toggle('hide', !(window.FreakPass && FreakPass.tag()));   // signed in: the way back to the staff app
+  backLink();
   $('gate').classList.add('hide');
   $('main').classList.remove('hide');
   // corrections live on the report page; it opens on today's sales of this event, signed by this seller
@@ -1520,6 +1522,7 @@ function renderHeld() {
 
 function renderStuck() {
   renderHeld();
+  const waits = lastFlushErr === 'BAD_TOKEN' || unsavedIn(LS.queue, queue) > 0 ? queue.length : 0;   // as renderHeld counts them
   $('stuck-list').innerHTML = stuck.length ? stuck.map((s, i) => `
     <div class="line">
       <div class="info">
@@ -1529,7 +1532,9 @@ function renderStuck() {
       </div>
       <button class="x" data-copy="${i}" aria-label="העתק פרטים" style="color:var(--ink);font-size:17px">⧉</button>
       <button class="x" data-del="${i}" aria-label="מחק">×</button>
-    </div>`).join('') : '<div class="empty">אין מכירות שהשרת דחה.</div>';
+    </div>`).join('') : waits ? '' : '<div class="empty">אין מכירות שהשרת דחה.</div>';
+  // sales that wait on this phone alone: said here too, for the button and the red bar count them
+  if (waits) $('stuck-list').insertAdjacentHTML('beforeend', `<div class="empty">${waits === 1 ? 'מכירה אחת עוד לא נשלחה. מעתיקים אותה ושולחים למנהל.' : waits + ' מכירות עוד לא נשלחו. מעתיקים אותן ושולחים למנהל.'}</div>`);
   $('stuck-list').querySelectorAll('[data-copy]').forEach(b => {
     b.onclick = async () => {
       try { await navigator.clipboard.writeText(JSON.stringify(stuck[+b.dataset.copy], null, 2)); toast('הועתק'); }
@@ -1545,7 +1550,7 @@ function renderStuck() {
     };
   });
 }
-$('stuck-btn').onclick = () => $('sh-stuck').classList.remove('hide');
+$('stuck-btn').onclick = () => { renderStuck(); $('sh-stuck').classList.remove('hide'); };
 $('q-copy').onclick = async () => {
   const text = JSON.stringify(queue, null, 2);
   try { await navigator.clipboard.writeText(text); toast('הועתק. להדביק בהודעה למנהל.'); }
