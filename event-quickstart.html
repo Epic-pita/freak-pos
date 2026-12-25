@@ -12,8 +12,13 @@
   :root{ --bg:#090d16; --surface:#151d30; --line:#23304c; --teal:#a5b4fc; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8 }
   *{box-sizing:border-box}
   body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:18px; line-height:1.5; overflow-wrap:anywhere}
-  main{max-width:640px; margin:0 auto; padding:18px 16px 50px}
-  h1{color:var(--teal); font-size:24px; margin:0 0 4px}
+  /* the head of every guide page: one bar over the window, the title and the links on the line of the text */
+  html{scroll-padding-top:128px}
+  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid #23304c; padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
+  header h1{margin:0; font-size:20px; font-weight:700; line-height:1.4; color:#a5b4fc}
+  header p{margin:0; color:#94a3b8; font-size:15px; line-height:1.5}
+  header p a{display:inline-flex; align-items:center; min-height:40px; color:#38bdf8}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 50px}
   .sub{color:var(--dim); font-size:15px; margin-bottom:14px}
   ol{padding-inline-start:26px; margin:0}
   li{margin:10px 0}
@@ -22,14 +27,16 @@
   .ghost ul{padding-inline-start:22px; margin:0}
   .foot{color:var(--dim); font-size:15px; margin-top:16px}
   a{color:#38bdf8}
-  header p a, .sub a, .foot a{display:inline-flex; align-items:center; min-height:44px}
-  @media print{ body{background:#fff; color:#000} .ghost{background:#f3f3f3; border-color:#ccc} h1,a{color:#1a4f66} .ghost h2{color:#7a4f00} .sub,.foot{color:#333} }
+  .sub a, .foot a{display:inline-flex; align-items:center; min-height:44px}
+  @media print{ body{background:#fff; color:#000} header{position:static; background:#fff; border-color:#ccc; padding-inline:16px} header p{color:#333} .ghost{background:#f3f3f3; border-color:#ccc} h1,header h1,a,header p a{color:#1a4f66} .ghost h2{color:#7a4f00} .sub,.foot{color:#333} }
 </style>
 </head>
 <body>
-<main>
+<header>
   <h1>כרטיס אירוע בדקה</h1>
-  <div class="sub">לצוות החנות ולמנהלים · <a href="./event.html">לכרטיס האירוע</a> · <a href="./event-guide.html">המדריך המלא</a></div>
+  <p>לצוות החנות ולמנהלים · <a href="./event.html">לכרטיס האירוע</a> · <a href="./event-guide.html">המדריך המלא</a></p>
+</header>
+<main>
   <ol>
     <li>נכנסים פעם אחת ל-<a href="https://epic-pita.github.io/freak-app/">FREAK צוות</a> עם חשבון הגוגל. אחר כך פותחים את כרטיס האירוע ולוחצים על האירוע ברשימה.</li>
     <li>בראש הכרטיס כתוב "עכשיו": הדבר הראשון שצריך לעשות באירוע, עם הכפתור שלו.</li>

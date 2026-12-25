@@ -16,13 +16,16 @@
   :root{ --bg:#090d16; --surface:#151d30; --surface2:#1f2c48; --line:#23304c; --teal:#6366f1; --teal-hi:#a5b4fc; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8; --mono:inherit}
   *{box-sizing:border-box}
   body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:18px; line-height:1.55}
-  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid var(--line); padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
-  header h1{margin:0; font-size:20px; color:var(--teal-hi)}
-  header p{margin:4px 0 0; color:var(--dim); font-size:15px}
+  /* the head of every guide page: one bar over the window, the title and the links on the line of the text */
+  html{scroll-padding-top:128px}
+  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid #23304c; padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
+  header h1{margin:0; font-size:20px; font-weight:700; line-height:1.4; color:#a5b4fc}
+  header p{margin:0; color:#94a3b8; font-size:15px; line-height:1.5}
+  header p a{display:inline-flex; align-items:center; min-height:40px; color:#38bdf8}
   main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
   nav{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:10px 16px; margin-bottom:14px; font-size:16px}
   nav a{color:var(--teal-hi); text-decoration:none; display:inline-flex; align-items:center; min-height:40px; margin:0 0 0 14px}
-  section{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; scroll-margin-top:84px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px}
   h2{font-size:19px; color:var(--teal-hi); margin:0 0 10px; display:flex; align-items:center; gap:10px}
   h2 .n{background:var(--teal); color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
   h3{font-size:17px; margin:12px 0 4px; color:var(--ink)}

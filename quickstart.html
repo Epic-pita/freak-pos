@@ -17,12 +17,14 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); color: var(--ink);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 17px; line-height: 1.45; }
-  #app { max-width: 720px; margin: 0 auto; }
-  header { position: sticky; top: 0; z-index: 20; background: #0f172a; border-bottom: 1px solid var(--line);
-    padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
-  header h1 { font-size: 18px; margin: 0; flex: 1; }
-  header a { display: inline-flex; align-items: center; min-height: 44px; color: #38bdf8; font-size: 15px; white-space: nowrap; text-decoration: none; }
-  main { padding: 14px; }
+  #app { max-width: 760px; margin: 0 auto; }
+  /* the head of every guide page: one bar over the window, the title and the links on the line of the text */
+  html{scroll-padding-top:128px}
+  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid #23304c; padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
+  header h1{margin:0; font-size:20px; font-weight:700; line-height:1.4; color:#a5b4fc}
+  header p{margin:0; color:#94a3b8; font-size:15px; line-height:1.5}
+  header p a{display:inline-flex; align-items:center; min-height:40px; color:#38bdf8}
+  main { padding: 14px 16px; }
   .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
   ol.steps { padding-inline-start: 0; margin: 0; list-style: none; counter-reset: s; }
   ol.steps li { position: relative; padding-inline-start: 44px; margin: 10px 0; min-height: 32px; }
@@ -53,13 +55,11 @@
 </head>
 
 <body>
+<header>
+  <h1>דוכן FREAK · התחלה מהירה</h1>
+  <p><a href="./index.html">לקופה</a> · <a href="./guide.html">המדריך המלא</a></p>
+</header>
 <div id="app">
-  <header>
-    <h1>דוכן FREAK · התחלה מהירה</h1>
-    <a href="./guide.html">המדריך המלא</a>
-    <a href="./index.html">לקופה</a>
-  </header>
-
   <main>
     <div class="card">
       <div class="pics">
@@ -71,11 +71,11 @@
 
     <div class="card">
       <ol class="steps">
-        <li><b>מתחילים.</b> נכנסתם דרך FREAK צוות? השם כבר כתוב ובוחרים רק אירוע. לא נכנסתם? בוחרים את השם שלכם ואת האירוע → <kbd>התחל מכירה</kbd>. אין אתכם ברשימה? למנהל.</li>
+        <li><b>מתחילים.</b> נכנסתם דרך FREAK צוות? השם כבר כתוב ובוחרים רק אירוע. לא נכנסתם? בוחרים את השם שלכם ואת האירוע ← <kbd>התחל מכירה</kbd>. אין אתכם ברשימה? למנהל.</li>
         <li><b>סורקים.</b> אקדח: לוחצים פעם אחת בשדה החיפוש, ומאז רק סורקים. מצלמה: <kbd>הפעל מצלמה</kbd>, הברקוד לרוחב בתוך המסגרת. מטושטש? <kbd>החלף מצלמה</kbd>. קטן? להתרחק ל-20 ס״מ ולזום. אפשר גם להקליד שם.</li>
-        <li><b>פריט.</b> כמות, מחיר אם צריך לשנות → <kbd>הוסף לסל</kbd>. "פריט לא מזוהה": חפשו לפי שם; אם אין, הקלידו את המחיר מהמדבקה ותוסיפו.</li>
+        <li><b>פריט.</b> כמות, מחיר אם צריך לשנות ← <kbd>הוסף לסל</kbd>. "פריט לא מזוהה": חפשו לפי שם; אם אין, הקלידו את המחיר מהמדבקה ותוסיפו.</li>
         <li><b>סל.</b> <b>×</b> מוחק שורה. <kbd>לתשלום</kbd> כשסיימתם.</li>
-        <li><b>תשלום.</b> <kbd>השלם</kbd> ליד מזומן או אשראי ממלא את היתרה. חייב להיות <b class="ok">מאוזן</b> → <kbd>סיים מכירה</kbd>. "אחר" (ביט, החלפה) מחייב פירוט. האשראי נסלק במסופון כרגיל.</li>
+        <li><b>תשלום.</b> <kbd>השלם</kbd> ליד מזומן או אשראי ממלא את היתרה. חייב להיות <b class="ok">מאוזן</b> ← <kbd>סיים מכירה</kbd>. "אחר" (ביט, החלפה) מחייב פירוט. האשראי נסלק במסופון כרגיל.</li>
         <li><b>הכפתור למעלה.</b> ראו למטה. כשיש עליו מספר: לא מוחקים את האפליקציה ולא מנקים את הדפדפן.</li>
         <li><b>מחליפים משמרת?</b> לוחצים על שם האירוע למעלה ובוחרים שם מחדש.</li>
         <li><b>טעות במכירה שנסגרה?</b> הלקוח שילם אחרת, החזיר מוצר, או שהוקלד פעמיים: <kbd>מכירות אחרונות · תיקון תשלום · החזרה</kbd> מתחת לסל. לא מקלידים מכירה חדשה.</li>

@@ -16,13 +16,16 @@
   :root{ --bg:#090d16; --surface:#151d30; --surface2:#1f2c48; --line:#23304c; --teal:#a5b4fc; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8 }
   *{box-sizing:border-box}
   body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
-  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid var(--line); padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
-  header h1{margin:0; font-size:20px; color:var(--teal)}
-  header p{margin:4px 0 0; color:var(--dim); font-size:15px}
+  /* the head of every guide page: one bar over the window, the title and the links on the line of the text */
+  html{scroll-padding-top:128px}
+  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid #23304c; padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
+  header h1{margin:0; font-size:20px; font-weight:700; line-height:1.4; color:#a5b4fc}
+  header p{margin:0; color:#94a3b8; font-size:15px; line-height:1.5}
+  header p a{display:inline-flex; align-items:center; min-height:40px; color:#38bdf8}
   main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
   nav{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:14px; font-size:16px}
   nav a{color:var(--teal); text-decoration:none; display:inline-flex; align-items:center; min-height:44px; margin:3px 0 3px 14px}
-  section{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px; scroll-margin-top:90px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px}
   h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
   h2 .n{background:#4f46e5; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
   h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
@@ -37,7 +40,7 @@
   .tip{background:#10303a; color:#9fd8ea; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
   .warn{background:#3a2c10; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
   a{color:#38bdf8}
-  header p a, .sub a, .foot a{display:inline-flex; align-items:center; min-height:44px}
+  .sub a, .foot a{display:inline-flex; align-items:center; min-height:44px}
   @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} header{position:static} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
 </style>
 </head>
@@ -59,10 +62,10 @@
     <li>פותחים את <a href="./event.html">כרטיס האירוע</a>.</li>
     <li>מנהלים נכנסים פעם אחת גם לסידור באותו טלפון. בלי זה אפשר לתת משימה למשמרת, אבל לא לעובד בשם.</li>
   </ol>
-  <figure><img src="./guide/ev13-signin.jpg" alt="המסך בלי כניסה: משפט וקישור ל-FREAK צוות"><figcaption>בלי כניסה ל-FREAK צוות</figcaption></figure>
+  <figure><img src="./guide/ev13-signin.jpg" alt="המסך בלי כניסה: משפט וכפתור ל-FREAK צוות"><figcaption>בלי כניסה ל-FREAK צוות</figcaption></figure>
   <h3>כשזה לא עובד</h3>
   <ul>
-    <li><b class="mark">1</b>כתוב "לכרטיס האירוע נכנסים פעם אחת דרך FREAK צוות". לוחצים על הקישור "ל-FREAK צוות", נכנסים וחוזרים. מה שנרשם ולא נשמר נשאר בטלפון ונשלח אחרי הכניסה.</li>
+    <li><b class="mark">1</b>כתוב "לכרטיס האירוע נכנסים פעם אחת דרך FREAK צוות". לוחצים על הכפתור "ל-FREAK צוות", נכנסים וחוזרים. מה שנרשם ולא נשמר נשאר בטלפון ונשלח אחרי הכניסה.</li>
     <li>כתוב "כרטיס האירוע פתוח לצוות החנות, למנחים ולמנהלים": החשבון שלכם לא מסומן באחד התפקידים האלה. פונים למנהל.</li>
     <li>כתוב "הקוד השמור בדפדפן הזה לא התקבל": נכנסים דרך FREAK צוות.</li>
   </ul>
