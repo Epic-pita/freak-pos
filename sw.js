@@ -46,17 +46,17 @@ const SHELL = [
   './guide.html',
   './quickstart.html',
   './app-pass.js',
-  './till-door.js',
+  './till-door.js?v=25',
   './html5-qrcode.min.js',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
   // the managers' numbers screen (its guides and pictures are not here: they come from the network like every other page)
   './numbers.html',
-  './numbers.css',
-  './numbers-logic.js',
+  './numbers.css?v=25',       // with the number: a page of this version never gets the older file of the saved copies
+  './numbers-logic.js?v=25',
   './numbers-help.js',
-  './numbers-page.js'
+  './numbers-page.js?v=25'
 ];
 
 // The till's own paths: the shell, and the staff guide's pictures
@@ -73,9 +73,27 @@ self.addEventListener('install', e => {
       // cache:'reload' forces past the HTTP cache. GitHub Pages serves assets
       // with a max-age, so a plain add() can install a copy that's already old.
       .then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })))))
-      .then(() => self.skipWaiting())
+      .then(take)
   );
 });
+
+/* A new version takes over by itself only when no till is in the middle of something (APP-92). Taking over makes an open till load again, and a
+   till of the version before this one asks only about its basket: a price that was being typed for the first item would be lost. So every open
+   till is asked first. One that does not answer (the older version) or says it is busy keeps its version until it is closed; the till of this
+   version asks again when it is free (index.html). Every other page is not loaded again by a new version. */
+const isTillPage = url => { const p = new URL(url).pathname; return p === BASE || p === BASE + 'index.html'; };
+function askTill(c) {
+  return new Promise(done => {
+    const ch = new MessageChannel(), t = setTimeout(() => done(false), 1500);
+    ch.port1.onmessage = e => { clearTimeout(t); done(e.data === 'free'); };
+    c.postMessage('freak-pos-free?', [ch.port2]);
+  });
+}
+async function take() {
+  const tills = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).filter(c => isTillPage(c.url));
+  if ((await Promise.all(tills.map(askTill))).every(Boolean)) await self.skipWaiting();
+}
+self.addEventListener('message', e => { if (e.data === 'freak-pos-take') e.waitUntil(take()); });
 
 // A release in the middle of a count (APP-87): the saved copies of the count's own pages move to the new cache, so a phone that is
 // counting opens the count with no signal exactly as before the release. A copy the new version already holds is never replaced.

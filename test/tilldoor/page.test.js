@@ -3,7 +3,7 @@
 // The till's server is answered here (no network leaves the PC). Invented names only. Run through the gate:
 //   python -X utf8 "<project>\v4\features\ERP-FINISH\second\gate.py" --dir "<clone>" -- node test/tilldoor/run.js page
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
-const TAG = '<script src="./till-door.js" defer></script>';
+const TAG = '<script src="./till-door.js?v=25" defer></script>';
 const PW = process.env.PLAYWRIGHT_CORE || 'C:/Users/Chris/AppData/Local/Programs/Python/Python313/Lib/site-packages/playwright/driver/package';
 const { chromium } = require(PW);
 const ROOT = path.join(__dirname, '..', '..');

@@ -711,6 +711,11 @@ function toast(msg, ms) {
    ================================================================== */
 const BUILD = 'v15';
 
+/** Nothing is in the middle here: no basket, no open window, nothing typed, every sale is on the phone. */
+function tillFree() {
+  return !cart.length && !unsavedSales() && !catalogDropped && !$('q').value.trim() && !document.querySelector('.sheet:not(.hide)');
+}
+
 window.addEventListener('load', async () => {
   if ('serviceWorker' in navigator) {
     // Was this page already under a worker? If so, a controller change means an
@@ -726,10 +731,16 @@ window.addEventListener('load', async () => {
       // the catalog copy out, "close and open" may open a till with no catalog.
       // The toast comes when both are over (renderUnsaved).
       if (unsavedSales() || catalogDropped) { updateHeld = true; return; }
-      if (cart.length) { toast('יש עדכון. סוגרים ופותחים את האפליקציה.'); return; }
+      if (!tillFree()) { toast('יש עדכון. סוגרים ופותחים את האפליקציה.'); return; }
       location.reload();
     });
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    // The new version asks before it takes over (sw.js, take()): nothing that is being typed is lost.
+    navigator.serviceWorker.addEventListener('message', e => {
+      if (e.data === 'freak-pos-free?' && e.ports[0]) e.ports[0].postMessage(tillFree() ? 'free' : 'busy');
+    });
+    navigator.serviceWorker.register('./sw.js').then(reg => {
+      setInterval(() => { if (reg.waiting && tillFree()) reg.waiting.postMessage('freak-pos-take'); }, 20000);
+    }).catch(() => {});
   }
 
   // Queued sales are money. Ask the browser not to evict this origin's storage
@@ -1620,7 +1631,7 @@ window.addEventListener('beforeunload', e => {
   if (queue.length || unsavedSales() || catalogDropped) { e.preventDefault(); e.returnValue = ''; }
 });
 </script>
-<script src="./till-door.js" defer></script>
+<script src="./till-door.js?v=25" defer></script>
 <script src="./help.js" defer></script>
 <script src="./ui.js" defer></script>
 </body>

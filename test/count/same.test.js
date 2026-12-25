@@ -21,16 +21,16 @@ test('a page of the new look does not load the old "?"', () => {
 });
 
 // the worker itself, with the browser's cache faked
-function worker(old) {
+function worker(old, tills) {
   const B = 'https://x.test/freak-pos/', on = {}, all = new Map(Object.entries(old).map(([k, v]) => [k, new Map(Object.entries(v).map(([p, t]) => [B + p, { text: t }]))])), gone = [];
   const key = r => typeof r === 'string' ? new URL(r, B).href : r.url;
   const box = n => { if (!all.has(n)) all.set(n, new Map()); const m = all.get(n); return { add: async r => { m.set(key(r), { text: 'new' }); }, put: async (r, v) => { m.set(key(r), v); }, match: async r => m.get(key(r)), keys: async () => [...m.keys()].map(url => ({ url })) }; };
-  const ctx = { URL, Promise, Set, console, setTimeout, Request: class { constructor(u) { this.url = new URL(u, B).href; } }, fetch: async () => { throw new Error('no signal'); },
+  const took = { n: 0 }, ctx = { URL, Promise, Set, console, setTimeout, clearTimeout, MessageChannel: class { constructor() { const a = {}; this.port1 = a; this.port2 = { postMessage: d => a.onmessage({ data: d }) }; } }, Request: class { constructor(u) { this.url = new URL(u, B).href; } }, fetch: async () => { throw new Error('no signal'); },
     caches: { open: async n => box(n), keys: async () => [...all.keys()], delete: async n => { gone.push(n); return all.delete(n); }, match: async r => { for (const m of all.values()) if (m.has(key(r))) return m.get(key(r)); } } };
-  ctx.self = { location: new URL('sw.js', B), addEventListener: (n, f) => { on[n] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {} } };
+  ctx.self = { location: new URL('sw.js', B), addEventListener: (n, f) => { on[n] = f; }, skipWaiting: async () => { took.n++; }, clients: { claim: async () => {}, matchAll: async () => tills || [] } };
   vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), ctx);
   const fire = async n => { let p; on[n]({ waitUntil: x => { p = x; } }); await p; };
-  return { all, gone, fire, get: async p => { let a; on.fetch({ request: { method: 'GET', url: B + p, mode: 'navigate' }, respondWith: x => { a = x; } }); return a; } };
+  return { all, gone, fire, took, say: async d => { let p; on.message({ data: d, waitUntil: x => { p = x; } }); await p; }, get: async p => { let a; on.fetch({ request: { method: 'GET', url: B + p, mode: 'navigate' }, respondWith: x => { a = x; } }); return a; } };
 }
 test('a new version keeps the count\'s saved copies, drops the rest, and leaves the other apps alone', async () => {
   const w = worker({ 'freak-pos-v24': { 'count.html': 'live count', 'count-year.js': 'live year', 'barcode.js': 'live bars', 'guide/c02-scan.jpg': 'pic', 'manage.html': 'old look', 'index.html': 'old till' }, 'freak-schedule-p50': { 'x': 'keep' } });
@@ -49,4 +49,13 @@ test('a copy the new version already saved is not replaced by an older one', asy
   const now = [...w.all.keys()].find(k => k !== 'freak-pos-v24'); w.all.get(now).set('https://x.test/freak-pos/count.html', { text: 'newer' });
   await w.fire('activate');
   assert.equal((await w.get('count.html')).text, 'newer');
+});
+test('an open till is asked first: a busy one, or the older version that does not answer, keeps its page (APP-92)', async () => {
+  const page = (p, a) => ({ url: 'https://x.test/freak-pos/' + p, postMessage: (m, ports) => { if (a.now) ports[0].postMessage(a.now); } });
+  const took = async (...L) => { const w = worker({}, L); await w.fire('install'); return w.took.n; }, st = { now: 'busy' };
+  assert.equal(await took(), 1);
+  assert.equal(await took(page('', { now: 'free' }), page('count.html', {}), page('cards.html', {})), 1);
+  assert.equal(await took(page('index.html', {})), 0);
+  const w = worker({}, [page('', st)]); await w.fire('install'); assert.equal(w.took.n, 0);
+  st.now = 'free'; await w.say('freak-pos-take'); assert.equal(w.took.n, 1);
 });
