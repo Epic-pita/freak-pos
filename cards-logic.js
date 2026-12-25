@@ -511,9 +511,10 @@
   }
   function finHe(f) { return kindHe(finish(f)); }
   var LANG_HE = { ja: 'יפנית', en: 'אנגלית' };
-  /** the cards that were found, as pictures. r = what cards-find.js found, at = the one that Enter takes, firstOf = which of its prices a press takes */
-  function tilesHtml(r, at, firstOf) {
+  /** the cards that were found, as pictures. r = what cards-find.js found, at = the one that Enter takes, wait = more cards are on their way, firstOf = which of its prices a press takes */
+  function tilesHtml(r, at, firstOf, wait) {
     if (!r.cards.length) return r.total ? '<li class="tile none"><button type="button" class="tb" data-clear="1"><span class="tn">אין קלף כזה עם הסינון הזה</span><small>לחיצה מנקה את הסינון (' + num(r.total) + ' קלפים)</small></button></li>'
+      : wait ? '<li class="tile none"><button type="button" class="tb" disabled><span class="tn">עוד טוען קלפים, רגע</span><small class="ts">קלף שיימצא יופיע כאן</small></button></li>'
       : '<li class="tile none"><button type="button" class="tb" data-hand="1"><span class="tn">לא נמצא קלף כזה</span><small>Enter מוסיף אותו כשורה ביד</small></button></li>';
     return r.cards.map(function (c, i) {
       var k = firstOf(c, r.fin || r.ask.fin), p = c.prices[k], j = p ? jump(p.usd, p.was) : '', has = p && p.usd > 0, m = has && r.pay ? r.pay(p.usd) : null;
@@ -531,7 +532,7 @@
   function filled(f) { return ['lang', 'fin', 'rar', 'price', 'lo', 'hi'].filter(function (k) { return !!f[k]; }).length; }
   /** one row under the field: the game, the set, the other filters, the order. o = { game, st, f, sort, open: 'set' | 'more' | '', set: the chosen set } */
   function toolsHtml(o) {
-    var opts = '<option value="">כל המשחקים</option>' + GAMES.filter(function (g) { return g.id !== 'other' && o.st[g.id] !== 'none'; }).map(function (g) { return '<option value="' + g.id + '"' + (o.game === g.id ? ' selected' : '') + (o.st[g.id] === 'ok' ? '' : ' disabled') + '>' + esc(g.he) + '</option>'; }).join('');
+    var opts = '<option value="">כל המשחקים</option>' + GAMES.filter(function (g) { return g.id !== 'other' && o.st[g.id] !== 'none'; }).map(function (g) { return '<option value="' + g.id + '"' + (o.game === g.id ? ' selected' : '') + (o.st[g.id] === 'bad' ? ' disabled' : '') + '>' + esc(g.he) + '</option>'; }).join('');
     var n = filled(o.f), but = function (k, text, on) { return '<button type="button" class="tool' + (on ? ' on' : '') + '" data-panel="' + k + '" aria-expanded="' + (o.open === k) + '" aria-controls="' + k + 'Panel">' + text + '</button>'; };
     return '<select id="gameSel" class="tool' + (o.game ? ' on' : '') + '" aria-label="באיזה משחק לחפש">' + opts + '</select>' + but('set', o.set ? '<bdi>' + esc(o.set.name) + '</bdi>' : 'כל הסטים', !!o.set) + but('more', 'סינון' + (n ? ' <b class="cnt">' + n + '</b>' : ''), !!n) +
       '<select id="sortSel" class="tool" aria-label="סדר הקלפים">' + SORTS.map(function (x) { return '<option value="' + x[0] + '"' + (o.sort === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>';

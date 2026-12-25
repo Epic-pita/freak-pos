@@ -474,8 +474,10 @@
   function settled() { S.packsOk = GAMES.every(function (g) { return packSt[g] && packSt[g] !== 'load'; }); if (S.packsOk) { draw(); setTimeout(function () { allPacks().forEach(function (P) { Fd.near(P, 'warmup'); }); }, 300); } drawFind(); }
   function loadPacks() {
     if (packOn) return; packOn = true;
-    [fg].concat(GAMES).filter(function (g, i, a) { return GAMES.indexOf(g) >= 0 && a.indexOf(g) === i; }).reduce(function (p, g) { return p.then(function () { return closed ? null : loadPack(g); }); }, Promise.resolve());
+    (function next() { var left = GAMES.filter(function (g) { return !packSt[g]; }); if (!closed && left.length) loadPack(left.indexOf(fg) >= 0 ? fg : left[0]).then(next); })();   // the game that is chosen comes before the others, also when it is chosen in the middle
   }
+  /** are cards that the search looks in still on their way? Until they are here, "not found" is not said and Enter opens no line by hand */
+  function onWay() { return (fg ? [fg] : GAMES).some(function (g) { return !packs[g] && (!packSt[g] || packSt[g] === 'load'); }); }
   /** a page that stays open: a list older than a day is asked for again, at most twice an hour */
   var askedAt = Date.now();
   function packsAgain() {
@@ -484,7 +486,7 @@
     askedAt = Date.now(); old.reduce(function (p, g) { return p.then(function () { return closed ? null : loadPack(g); }); }, Promise.resolve());
   }
   function allPacks() { return GAMES.map(function (g) { return packs[g]; }).filter(Boolean); }
-  function inPacks() { return fg && packs[fg] ? [packs[fg]] : allPacks(); }
+  function inPacks() { return fg && packs[fg] ? [packs[fg]] : fg && onWay() ? [] : allPacks(); }
   function dayOf(g) { var P = packs[g]; return P && P.asOf ? L.wall(Date.parse(P.asOf)).iso : ''; }
   /** the game of an offer is the game most of its cards are of */
   function major(d) {
@@ -556,7 +558,7 @@
     if (fnd.open === 'set') html($('setList'), hits && r.facets ? L.setsHtml(r.facets.set, fnd.f.set, $('setQ').value) : L.setsHtml(setsAll(), fnd.f.set, $('setQ').value));
     if (fnd.open === 'more') { html($('moreList'), L.moreHtml(hits ? r.facets : null, fnd.f)); if (back) Array.prototype.some.call($('moreList').querySelectorAll('[data-fk]'), function (b) { if (b.dataset.fk === back[0] && b.dataset.fv === back[1]) { b.focus(); return true; } return false; }); }
     if (document.activeElement !== $('bulkOn')) $('bulkOn').checked = bulk.on; if (document.activeElement !== $('bulkUsd')) $('bulkUsd').value = bulk.usd;
-    html(tiles, r && (r.links ? r.cards.length : r.ask.words.length && !r.ask.only) ? L.tilesHtml(r, fnd.at, Fd.first) + (r.all > r.cards.length ? '<li class="tile none"><button type="button" class="tb" data-morecards="1"><span class="tn">עוד קלפים</span><small>' + (r.all - r.cards.length).toLocaleString('en-US') + ' נוספים</small></button></li>' : '') : '');
+    html(tiles, r && (r.links ? r.cards.length : r.ask.words.length && !r.ask.only) ? L.tilesHtml(r, fnd.at, Fd.first, onWay()) + (r.all > r.cards.length ? '<li class="tile none"><button type="button" class="tb" data-morecards="1"><span class="tn">עוד קלפים</span><small>' + (r.all - r.cards.length).toLocaleString('en-US') + ' נוספים</small></button></li>' : '') : '');
     html($('qNote'), L.findNote({ r: r, link: fnd.link, q: L.clean(fq.value), st: packSt, day: whenOf(fg && packs[fg] ? fg : GAMES.filter(function (g) { return packs[g]; })[0]), today: S.today, rate: S.list.data && S.list.data.rate, pick: pl ? pl.name : '' }));
   }
   function whenOf(g) { var P = packs[g]; if (!P || !P.asOf) return ''; var w = L.wall(Date.parse(P.asOf)); return w.iso + ' ' + w.hm; }
@@ -772,7 +774,7 @@
       if (r.links) { addLinks(r.links); return; }
       if (r.ask.only === 'qty') { var ll = lastLine(); if (ll) { snap('שינוי כמות'); setLine(ll.id, plus(ll, { qty: r.ask.qty })); S.ui.last = ll.id; } fq.value = ''; look(); draw(true); }   // x4 alone: the quantity of the last card
       else if (n) take(fnd.at, Fd.first(r.cards[fnd.at], r.ask.fin));
-      else if (allPacks().length) handOpen(q);
+      else if (allPacks().length && !onWay()) handOpen(q);
     }
   });
   fq.addEventListener('paste', function (e) {                                         // a whole list is pasted into the same field
