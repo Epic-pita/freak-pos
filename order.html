@@ -2739,7 +2739,7 @@ function summary(confirmedOnly){
 }
 function renderSummary(){
   const S0 = summary(false), admin = who === 'admin', busy = queue.length > 0, hasMin = S.minimum.kind !== 'none';
-  let h = exportBtns() + (admin ? '<div class="acts">' + (state.open ? '<button class="danger" data-act="close" id="closeBtn"'+(busy ? ' disabled' : '')+'>סגור הזמנה</button>' : '<button class="ok" data-act="open" id="openBtn">פתח מחדש</button>') + '</div>' : '');
+  let h = (state.open ? '<div class="bs">הדף לא שולח לספק: מעתיקים את הרשימה, שולחים לו ורק אז סוגרים.</div>' : '') + exportBtns() + (admin ? '<div class="acts">' + (state.open ? '<button class="danger" data-act="close" id="closeBtn"'+(busy ? ' disabled' : '')+'>סגור הזמנה</button>' : '<button class="ok" data-act="open" id="openBtn">פתח מחדש</button>') + '</div>' : '');
   if (S0.pending || busy) h += '<div class="banner amber">יש כמויות שלך שעוד לא נשמרו: הן מופיעות כאן, אבל הטקסט, ה-CSV והרשימות כוללים רק מה שכבר נשמר' + (admin && busy && state.open ? '; אפשר לסגור כשהכול נשמר' : '') + '.</div>';
   if (!S0.items.length){ $('view').innerHTML = h + '<div class="empty">' + (ready() ? 'עוד אין כמויות בהזמנה.' : firstLoadDone ? 'אין חיבור — הסיכום יופיע כשהחיבור יחזור.' : 'נטען…') + '</div>'; return; }
   h += '<div class="tot-box">סה״כ להזמנה: <b>'+S0.grand.lines+'</b> פריטים · <b>'+num(S0.grand.units)+'</b> יחידות · <b>'+esc(money(S0.grand.sum))+'</b> ב'+esc(S.price.box_he || S.price.dealer_he)+noPriceNote(S0.items.map(x => x.r))+brainTakenHtml(true)+'</div>';
@@ -2832,11 +2832,11 @@ function downloadCsv(){ download('order-' + SUP + '-' + new Date().toISOString()
 function downloadList(){ const ls = listLines(); if (!ls.length){ toast('אין עדיין כמויות שנשמרו', 'warn'); return; } download('list-' + SUP + '-' + new Date().toISOString().slice(0, 10) + '.tsv', ls.join('\r\n') + '\r\n', 'text/tab-separated-values;charset=utf-8'); }
 async function setOpen(open){
   if (!open){ settleAll(); if (queue.length || Object.keys(mdeb).length){ toast('יש כמויות שעוד נשמרות — אפשר לסגור כשהן נשמרו (בעוד רגע)', 'warn', 4000); sync(); return; } }   // or1.5: a close never leaves a change of yours unsent
-  const msg = open ? 'לפתוח מחדש את ההזמנה? כולם יוכלו שוב לשנות כמויות.' : 'לסגור את ההזמנה? אחרי הסגירה אי אפשר לשנות כמויות (אפשר לפתוח מחדש).';
+  const msg = open ? 'לפתוח מחדש את ההזמנה? כולם יוכלו שוב לשנות כמויות.' : 'לסגור את ההזמנה? הסגירה לא שולחת כלום לספק: קודם מעתיקים את הרשימה ושולחים לו. אחרי הסגירה אי אפשר לשנות כמויות (אפשר לפתוח מחדש).';
   if (!confirm(msg)) return;
   const btn = $(open ? 'openBtn' : 'closeBtn'); if (btn) btn.disabled = true;
   try{ const js = await post({ action: open ? 'jo_open' : 'jo_close', uuid: uuid() }, 60000);
-    if (js && js.ok){ const s = js.state || {}; state = { open: s.open !== false, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') }; toast(state.open === open ? (open ? 'ההזמנה נפתחה מחדש' : 'ההזמנה נסגרה') : 'הקבלה הקודמת הושלמה, וההזמנה החדשה פתוחה'); render(); load(false); }
+    if (js && js.ok){ const s = js.state || {}; state = { open: s.open !== false, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') }; toast(state.open === open ? (open ? 'ההזמנה נפתחה מחדש' : 'ההזמנה נסגרה כאן. לספק היא לא נשלחת מהדף הזה.') : 'הקבלה הקודמת הושלמה, וההזמנה החדשה פתוחה'); render(); load(false); }
     else { toast(js && js.error === 'NOT_ADMIN' ? 'רק המנהל סוגר את ההזמנה' : 'לא הצלחתי. ' + heErr(js), 'err', 5000); if (btn) btn.disabled = false; } }
   catch(e){ toast('אין חיבור — נסה שוב', 'err'); if (btn) btn.disabled = false; }
 }

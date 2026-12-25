@@ -344,7 +344,7 @@
     else if (p) acts = '<b>' + esc(p.word) + '</b>' + (p.undo ? btn('undo', 'ביטול', { id: p.tapId, quiet: true }) : p.wait ? late('עוד לא נשמר, יישלח שוב כשתהיה קליטה') : dim('נשלח…'));
     else if (k && (r.gone || closedHere(s, t.id))) acts = '<b>' + esc(k.word) + '</b>' + dim('נשמר');
     else if (over) acts = dim('נסגרה בינתיים');
-    else acts = (t.canDone && !(t.need && t.need.length) ? btn('done', 'בוצע', { id: t.id }) : '') + (t.canNotNeeded ? btn('skip', 'לא צריך', { id: t.id, quiet: true }) : '') + (t.canCancel ? btn('cancel', 'לבטל', { id: t.id, quiet: true }) : '');
+    else acts = (t.canDone && !(t.need && t.need.length) ? btn('done', 'בוצע', { id: t.id }) : '') + (t.canNotNeeded ? btn('skip', 'לא צריך', { id: t.id, quiet: true }) : '') + (t.canCancel && !t.canNotNeeded ? btn('cancel', 'לבטל', { id: t.id, quiet: true }) : '');
     return '<div class="t"' + (given ? '' : ' data-task="' + esc(t.id) + '"') + '>' + para(esc(t.text)) + para(esc(who) + (t.stateAt ? ', ' + esc(t.state) + ' ' + ltr(t.stateAt) + (t.stateBy ? ' על ידי ' + esc(first(t.stateBy)) : '') :
       t.overdue ? ', ' + late('באיחור, ' + esc(t.dueLabel)) : t.dueLabel ? ', ' + esc(t.dueLabel) : ', בלי תאריך') + (t.src === 'REP' ? '. משימה קבועה, נפתחה ' + ltr(t.at) : '. ניתנה ' + ltr(t.at) + ' על ידי ' + esc(/^SYS-/.test(str(t.byId)) ? t.by : first(t.by))) + (age > 0 ? ', פתוחה כבר ' + days(age) : ''), 'dim') + picsHtml(t, s) + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
   }
