@@ -259,6 +259,7 @@
     <div id="locRows"></div>
     <button class="btn-secondary" style="width:100%; margin-top:8px" onclick="locTouched=true;addLocRow('',null,true)">+ מיקום נוסף</button>
     <div id="yearTill" class="yearonly" style="margin-top:10px; font-size:18px; font-weight:700">בכספית: <span id="yearTillQty">—</span></div>
+    <div id="yearTwin" class="yearonly" style="font-size:14px; line-height:1.5; color:#fde68a"></div>
     <div id="totalBox">
       <span id="totalLabel" style="font-size:14px;color:var(--dim)">סה"כ בפועל</span>
       <button id="eqBtn" onclick="setEq()">= כספית</button>
@@ -476,7 +477,7 @@
 <script src="./count-year.js"></script>
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.8.1';
+const BUILD = 'v3.8.3';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -501,6 +502,7 @@ const NO_PHOTO_REASONS = ['פריט גנרי (קלף בודד, קובייה, מ�
 /* ================= STATE ================= */
 let items = new Map();                       // code → item
 let byBarcode = new Map(), byBc0 = new Map();
+let bcCards = new Map();   // v3.8.3 (STK-19): a barcode → every card that has it; the list puts the card that was received last first
 let latest = {};                             // code → { at, by, counted, locations, photo, noPhoto, uuid }
 let lookups = {};
 let teamTasks = {};                          // code → { block, todo, caspit, kind } — the first open row of each code on לצוות (phase B)
@@ -729,7 +731,7 @@ function clearFailed(){ localStorage.removeItem(LS.failed); renderFailed(); }
 /* ================= CATALOG ================= */
 /* row: [code, barcode, name, dept, price, caspitQty, caspitAt, computed, status, location, supplier, photo, createdAt] */
 function buildCatalog(rows){
-  items = new Map(); byBarcode = new Map(); byBc0 = new Map();
+  items = new Map(); byBarcode = new Map(); byBc0 = new Map(); bcCards = new Map();
   for(const r of rows){
     const code = String(r[0]||''); if(!code) continue;
     let it = items.get(code);
@@ -745,6 +747,7 @@ function buildCatalog(rows){
       it.barcodes.push(bc);
       if(!byBarcode.has(bc)) byBarcode.set(bc, it);
       const z = stripZ(bc); if(z && !byBc0.has(z)) byBc0.set(z, it);
+      if(z){ const l = bcCards.get(z); if(!l) bcCards.set(z, [it]); else if(!l.includes(it)) l.push(it); }
     }
   }
   updateProgress();
@@ -1176,7 +1179,7 @@ function onScan(text){
   handleCode(text);
 }
 function handleCode(code){
-  const it = byBarcode.get(code) || byBc0.get(stripZ(code)) || items.get(code);
+  const it = (bcCards.get(stripZ(code))||[])[0] || byBarcode.get(code) || items.get(code);
   if(it) openItem(it, code);
   else openPending(code);
 }
@@ -1974,8 +1977,17 @@ async function saveYear(){
   };
   step(0);
 }
+/** v3.8.3 (STK-19): the other cards of this product's barcode, so that a unit of the old card is not forgotten. A tap opens the other card, never over a number that was not saved */
+function yearTwin(){
+  const box = $('yearTwin'); box.textContent = '';
+  if(!yearOn() || !currentItem) return;
+  const me = currentItem, others = new Set(); (me.barcodes||[]).forEach(b=>(bcCards.get(stripZ(b))||[]).forEach(x=>{ if(x!==me && x.code!==me.code) others.add(x); }));
+  others.forEach(x=>{ const d = document.createElement('div'); d.style.cssText = 'margin-top:6px; text-decoration:underline; cursor:pointer';
+    d.textContent = 'יש עוד כרטיס לאותו ברקוד: '+x.name+', קוד '+x.code+', '+x.price+' ₪, בכספית '+(x.caspitQty==null ? '—' : x.caspitQty);
+    d.onclick = ()=>{ if(activeLocs().length){ toast('קודם לשמור את המספר שהקלדת','warn'); return; } openItem(x); }; box.appendChild(d); });
+}
 function renderYearItem(){
-  const box = $('yearPieces'); box.innerHTML = '';
+  const box = $('yearPieces'); box.innerHTML = ''; yearTwin();
   if(!yearOn() || !currentItem) return;
   const it = currentItem, f = yearSum[it.code];
   if(!$('yCond').options.length || $('yCond').dataset.code!==it.code){ $('yCond').innerHTML = '<option value="">תקין</option>'+sorted('מצב פריט').filter(x=>x!=='תקין').map(x=>'<option>'+esc(x)+'</option>').join(''); $('yCond').dataset.code = it.code; }
