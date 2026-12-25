@@ -477,7 +477,7 @@
 <script src="./count-year.js"></script>
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.8.3';
+const BUILD = 'v3.8.4';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -950,6 +950,7 @@ let cams = [], zoomFeat = null, torchFeat = null, torchOn = false;
 let nativeDecoder = null;
 let lastHit = { code:'', at:0 };
 let candCode = '', candCount = 0;
+let camTurn = Promise.resolve();  // v3.8.4 (STK-20): opening and closing the camera wait for each other, so there is never a second one
 
 async function probeDecoder(){
   if(nativeDecoder !== null) return nativeDecoder;
@@ -1032,22 +1033,54 @@ function camConfig(source){
     videoConstraints: { ...source, width:{ideal:1920}, height:{ideal:1080} }
   };
 }
-async function startCam(){
-  scanner = scanner || new Html5Qrcode('reader', { formatsToSupport: CAM_FORMATS, experimentalFeatures:{ useBarCodeDetectorIfSupported:true }, verbose:false });
+/* v3.8.4 (STK-20). The fault of 25/12: the screen went dark and came back while the camera was still opening, a second opening
+   was refused ("Cannot clear while scan is ongoing"), the page wrote down "no camera" although it was filming, and from then on opening a product did not stop the scan: every 1.5 seconds the same barcode opened the product again and wiped
+   the number that was being typed. Three things hold now: one opening at a time, a closing that leaves no picture running, and a scan that is
+   taken only on the scan screen (mayScan). */
+const camAlive = ()=> !!(scanner && [...document.querySelectorAll('#reader video')].some(v=>v.srcObject && v.srcObject.getVideoTracks().some(t=>t.readyState==='live')));
+function inTurn(fn){ const run = camTurn.then(fn, fn); camTurn = run.catch(()=>{}); return run; }
+/** closes whatever is open, also a camera that is only half open: the library cannot close that one by itself */
+async function dropCam(){
+  const old = scanner, vids = [...document.querySelectorAll('#reader video')];
+  scanner = null; scanning = false; paused = false;
+  if(!old) return;
+  vids.forEach(v=>{ try{ v.srcObject && v.srcObject.getTracks().forEach(t=>{ t.onended = null; }); }catch(e){} });
+  try{ if(old.isScanning) await old.stop(); }catch(e){}
+  old.shouldScan = false;
+  vids.forEach(v=>{ try{ v.srcObject && v.srcObject.getTracks().forEach(t=>t.stop()); }catch(e){} });
+  $('reader').innerHTML = '';
+}
+window.addEventListener('unhandledrejection', e=>{ if(/play\(\) request was interrupted/.test(String((e.reason||{}).message||''))) e.preventDefault(); });   // a picture that was closed before it began to move: nothing is wrong
+function startCam(){ watchDark(); return inTurn(async ()=>{
+  if(document.hidden || !wantScanning) return;                       // the screen went dark, or the person closed it, while this one waited: it opens on the way back
+  if(scanning && camAlive()){                                        // it is open already
+    if(!paused || !onScanScreen()) return;
+    try{ scanner.resume(); paused=false; return; }catch(e){}
+  }
+  await dropCam();
+  await openCam();
+  if(document.hidden) return dropCam();
+  if(!onScanScreen()) pauseScan();                                   // a product was opened meanwhile
+}); }
+async function openCam(){
+  scanner = new Html5Qrcode('reader', { formatsToSupport: CAM_FORMATS, experimentalFeatures:{ useBarCodeDetectorIfSupported:true }, verbose:false });
   const id = pickCamId();
   const source = id ? { deviceId:{exact:id} } : { facingMode:'environment' };
   try{
-    await scanner.start(source, camConfig(source), onScan, ()=>{});
+    const mine = scanner, hit = text => { if(scanner===mine) onScan(text); };
+    await scanner.start(source, camConfig(source), hit, ()=>{});
   }catch(e){
     // a remembered lens can vanish (ids rotate when permission is reset) — forget it, let the phone pick its back camera, once
     const msg = String((e && (e.name||e.message)) || e);
     if(id && /Overconstrained|NotFound|not found|Could not start|AbortError/i.test(msg)){
       localStorage.removeItem(LS.cam);
       const fb = { facingMode:'environment' };
-      await scanner.start(fb, camConfig(fb), onScan, ()=>{});
+      await dropCam();
+      const mine = scanner = new Html5Qrcode('reader', { formatsToSupport: CAM_FORMATS, experimentalFeatures:{ useBarCodeDetectorIfSupported:true }, verbose:false });
+      await scanner.start(fb, camConfig(fb), text => { if(scanner===mine) onScan(text); }, ()=>{});
     } else throw e;
   }
-  scanning = true; paused = false; wantScanning = true;
+  scanning = true; paused = false;
   $('cam-btn').textContent = 'כבה מצלמה';
   $('scanHint').textContent = 'מכוונים את הברקוד לתוך המסגרת. ברקוד קטן? לא מתקרבים — מגדילים זום.';
   await tuneFocus();
@@ -1068,15 +1101,18 @@ function onScanScreen(){
   return $('screen-scan').classList.contains('active') && $('shotOverlay').style.display!=='flex'
       && $('searchOverlay').style.display!=='block' && $('helpOverlay').style.display!=='block';
 }
-let trackWatched = false;
+let darkWatched = false;
 function watchTrack(){
   const t = activeTrack();
-  if(t) t.onended = ()=>{ scanning=false; paused=false; if(wantScanning && !document.hidden && onScanScreen()) restartCam(); };
-  if(trackWatched) return;
-  trackWatched = true;
+  if(t) t.onended = async ()=>{ await inTurn(dropCam); if(wantScanning && !document.hidden && onScanScreen()) restartCam(); };
+}
+/** the screen goes dark: the camera closes, also one that is still opening. The screen is back: it opens once, only on the scan screen */
+function watchDark(){
+  if(darkWatched) return;
+  darkWatched = true;
   document.addEventListener('visibilitychange', async ()=>{
-    if(document.hidden){ if(scanning) await stopCam(true); }
-    else if(wantScanning && !scanning && onScanScreen()) restartCam();
+    if(document.hidden) await stopCam(true);
+    else if(wantScanning && onScanScreen()) ensureScanning();
   });
 }
 async function restartCam(){ try{ if(!cams.length) await listCams(); await startCam(); }catch(e){ camFailed(e); } }
@@ -1127,6 +1163,7 @@ async function renderCamInfo(){
   $('cam-copy').onclick = async ()=>{ try{ await navigator.clipboard.writeText('FREAK Count '+BUILD+' · '+detail+' · '+navigator.userAgent); toast('הועתק'); }catch(e){ toast('העתקה נכשלה'); } };
 }
 function camFailed(e){
+  if(document.hidden){ inTurn(dropCam); return; }                    // it failed because the screen is dark: nothing to tell, it opens again on the way back
   const name = String((e && e.name)||''), msg = String((e && e.message)||e||'');
   let text;
   if(/NotAllowed|Permission|denied/i.test(name+msg)) text = 'אין הרשאה למצלמה. בכרום: לחץ על המנעול ליד הכתובת → הרשאות → מצלמה → אפשר, ואז "הפעל מצלמה".';
@@ -1135,7 +1172,8 @@ function camFailed(e){
   else if(/NotSupported|Not supported|insecure|secure context/i.test(name+msg)) text = 'הדפדפן הזה לא מאפשר מצלמה בדף. פתח את הכתובת המלאה בכרום או בספארי מעודכנים.';
   else text = 'המצלמה לא נפתחה: '+(msg||name||'שגיאה')+'. נסה "החלף מצלמה" או חיפוש לפי שם.';
   if(navigator.standalone===true) text += ' באייפון, אם זה לא עובד מהאייקון במסך הבית — פתח את הכתובת בספארי.';
-  scanning=false; paused=false; wantScanning=false;
+  inTurn(dropCam);                                                   // "no camera" is written only when no camera is running
+  wantScanning=false;
   $('cam-btn').textContent='הפעל מצלמה';
   $('scanHint').textContent = text;
   toast(text, 'warn', 6000);
@@ -1144,12 +1182,13 @@ $('cam-btn').onclick = async ()=>{
   if(scanning){ wantScanning=false; await stopCam(); return; }
   wantScanning=true; await startCamSafe();
 };
-async function startCamSafe(){ try{ if(!cams.length) await listCams(); await startCam(); }catch(e){ camFailed(e); } }
+async function startCamSafe(){ wantScanning=true; try{ if(!cams.length) await listCams(); await startCam(); }catch(e){ camFailed(e); } }
 async function stopCam(keepIntent){
-  try{ if(torchOn && torchFeat) await torchFeat.apply(false); }catch(e){}
-  try{ if(scanner && scanner.isScanning) await scanner.stop(); }catch(e){}
-  torchOn=false; scanning=false; paused=false;
   if(!keepIntent){ wantScanning=false; $('cam-btn').textContent='הפעל מצלמה'; }
+  return inTurn(async ()=>{
+    try{ if(torchOn && torchFeat) await torchFeat.apply(false); }catch(e){}
+    torchOn=false; await dropCam();
+  });
 }
 /* the item screen pauses the stream (cheap to resume); a long pause or a dead track restarts it */
 function pauseScan(){
@@ -1164,7 +1203,10 @@ async function ensureScanning(){
   }
   if(!scanning) return startCamSafe();
 }
+/** a scan is taken only on the scan screen: never over a product that is open, a question or a list. What was typed stays */
+const mayScan = ()=> onScanScreen() && $('yearAsk').style.display!=='block' && $('nameGate').style.display!=='flex';
 function onScan(text){
+  if(!mayScan()){ pauseScan(); return; }
   text = String(text||'').trim();
   const now = Date.now();
   if(text === lastHit.code && now - lastHit.at < 1500) return;       // one barcode, one hit
