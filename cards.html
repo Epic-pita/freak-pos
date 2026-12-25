@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#16262e">
+<!-- connect-src: the board's server only. img-src: the pictures of the cards come straight from TCGplayer's picture server, by the card's id -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https://tcgplayer-cdn.tcgplayer.com; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>FREAK הצעות קלפים</title>
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./cards.css">
+<link rel="stylesheet" href="./help.css">
+</head>
+<body>
+<header id="top"><div>
+  <h1>הצעות קלפים</h1>
+  <span id="when"></span>
+  <button type="button" class="help-open" data-help="" aria-label="עזרה: איך עובד המסך">?</button>
+  <button id="refresh" type="button">רענון</button>
+</div></header>
+<main>
+  <p id="net" role="status" hidden>אין קליטה. מה שהוקלד נשמר על הטלפון ויישלח כשתחזור הקליטה.</p>
+  <div id="msg" role="status" hidden></div>
+  <div id="work">
+    <section id="fast" aria-label="חיפוש קלף" hidden>
+      <div class="qw"><input id="q" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" dir="auto" placeholder="שם, סט ומספר, או קישור TCGplayer" aria-label="חיפוש קלף: שם, או סט ומספר כמו שמודפס על הקלף"></div>
+      <div id="tools" class="tools" role="group" aria-label="סינון וסדר"></div>
+      <div id="setPanel" class="panel" hidden><div class="ph"><input id="setQ" type="text" autocomplete="off" spellcheck="false" dir="auto" placeholder="שם הסט או הקוד שלו" aria-label="חיפוש סט"><button type="button" class="quiet small" data-shut>סגירה</button></div><ul id="setList" class="opts"></ul></div>
+      <div id="morePanel" class="panel" hidden><div class="grp"><h3>מחיר בדולרים</h3><div class="rng"><label>מ-<input id="lo" type="text" inputmode="decimal" autocomplete="off" dir="ltr"></label><label>עד<input id="hi" type="text" inputmode="decimal" autocomplete="off" dir="ltr"></label></div></div>
+        <div id="moreList"></div>
+        <div class="acts"><button type="button" class="small" data-shut>להראות את הקלפים</button></div></div>
+      <div class="nb"><p id="qNote" class="dim" role="status"></p><div class="bulk"><label class="sw"><input id="bulkOn" type="checkbox" role="switch"><span>להסתיר בולק</span></label><label class="bu">עד <span dir="ltr">$<input id="bulkUsd" type="text" inputmode="decimal" autocomplete="off" aria-label="סף הבולק בדולרים"></span></label></div></div>
+      <div id="active" aria-label="הסינון שנבחר"></div>
+      <ul id="tiles"></ul>
+    </section>
+    <div id="screen"></div>
+  </div>
+</main>
+<div id="bar" hidden role="region" aria-label="סגירת העסקה"><div class="d-sum" data-part="sum"></div><div class="d-how" data-part="how" role="group" aria-label="איך משלמים"></div><div class="d-pct" data-part="pct"></div><div class="d-fin" data-part="fin"></div><div class="d-go" data-part="go"></div><div class="d-note" data-part="note" role="status"></div></div>
+<input id="file" type="file" accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values" aria-label="קובץ מהמוכר" hidden>
+
+<dialog id="lineDlg" aria-labelledby="lH"><form id="lineForm" novalidate>
+  <h2 id="lH">שורה ביד</h2>
+  <div class="two"><div style="flex:0 0 84px"><label for="lQty">כמות</label><input id="lQty" type="text" inputmode="numeric" autocomplete="off" dir="ltr"></div>
+    <div style="flex:1;min-width:0"><label for="lName">שם הקלף</label><input id="lName" type="text" autocomplete="off" dir="auto"></div></div>
+  <div class="two"><label class="in col">סט<input id="lSet" type="text" autocomplete="off" dir="auto"></label><label class="in col">מספר<input id="lNum" type="text" autocomplete="off" dir="ltr"></label></div>
+  <div class="two"><label class="in col">מצב<select id="lCond"></select></label><label class="in col">גימור<select id="lFin"></select></label></div>
+  <label class="tick" style="margin-top:12px"><input id="lGraded" type="checkbox"><span>מדורג</span></label>
+  <div class="two"><label class="in col">מחיר לקלף בדולרים<input id="lUsd" type="text" inputmode="decimal" autocomplete="off" dir="ltr"></label><label class="in col">מקור המחיר<select id="lSrc"></select></label></div>
+  <p class="dim" id="lNow"></p>
+  <p><a class="link" id="lFind" href="https://www.tcgplayer.com/" target="_blank" rel="noopener noreferrer">חיפוש ב-TCGplayer</a></p>
+  <p class="err" id="lErr" role="alert"></p>
+  <div class="acts"><button type="submit">שמירת השורה</button><button type="button" class="quiet" id="lDrop">הסרת השורה</button><button type="button" class="quiet" data-close>ביטול</button><button type="button" class="help-q" data-help="line" aria-label="עזרה: שורה ומחיר ביד">?</button></div>
+</form></dialog>
+
+<dialog id="pasteDlg" aria-labelledby="pH"><form id="pasteForm" novalidate>
+  <h2 id="pH">הדבקת רשימה</h2>
+  <label for="pText">קלף בכל שורה, למשל 4 Lightning Bolt (M10) 146</label><textarea id="pText" dir="auto" autocomplete="off" spellcheck="false"></textarea>
+  <p class="err" id="pErr" role="alert"></p>
+  <div class="acts"><button type="submit">קריאת הרשימה</button><button type="button" class="quiet" data-close>ביטול</button></div>
+</form></dialog>
+
+<dialog id="payDlg" aria-labelledby="yH">
+  <h2 id="yH" tabindex="-1">סוגרים את העסקה?</h2>
+  <div id="yBody"></div>
+  <div class="acts col"><button type="button" id="yGo"></button><button type="button" class="quiet" data-close>חזרה להצעה</button></div>
+  <p class="dim">אחרי הסגירה המוכר ממלא את טופס קניית הקלפים ואז מקבל את הכסף. טעות אפשר לבטל.</p>
+</dialog>
+
+<dialog id="whyDlg" aria-labelledby="wH"><form id="whyForm" novalidate>
+  <h2 id="wH"></h2>
+  <p id="wText"></p>
+  <fieldset id="why"><legend class="dim">למה מבטלים?</legend><div id="whyList"></div>
+    <label class="in col">פירוט<input id="wMore" type="text" autocomplete="off" dir="auto"></label></fieldset>
+  <p class="err" id="wErr" role="alert"></p>
+  <div class="acts"><button type="submit" id="wGo" class="bad"></button><button type="button" class="quiet" data-close>להשאיר</button></div>
+</form></dialog>
+
+<dialog id="askDlg" aria-labelledby="aH"><form id="askForm" novalidate>
+  <h2 id="aH"></h2>
+  <p id="aText"></p>
+  <div class="acts"><button type="submit" id="aGo"></button><button type="button" class="quiet" data-close>ביטול</button></div>
+</form></dialog>
+
+<dialog id="setDlg" aria-labelledby="sH"><form id="setForm" novalidate autocomplete="off">
+  <h2 id="sH">הגדרות קנייה</h2>
+  <div class="two"><label class="in col">מזומן: מ-%<input data-set="cashFrom" type="text" inputmode="decimal" autocomplete="off" dir="ltr"></label><label class="in col">מזומן: עד-%<input data-set="cashTo" type="text" inputmode="decimal" autocomplete="off" dir="ltr"></label></div>
+  <div class="two"><label class="in col">קרדיט: מ-%<input data-set="creditFrom" type="text" inputmode="decimal" autocomplete="off" dir="ltr"></label><label class="in col">קרדיט: עד-%<input data-set="creditTo" type="text" inputmode="decimal" autocomplete="off" dir="ltr"></label></div>
+  <label class="in col">אישור מנהל מעל (₪)<input data-set="limit" type="text" inputmode="decimal" autocomplete="off" dir="ltr"><small class="dim">0 אומר שכל הצעה מחכה לאישור מנהל.</small></label>
+  <p class="dim">אחוז מחוץ לטווח לא נחסם. הוא מסומן לך ולמנהלים.</p>
+  <p class="err" id="sErr" role="alert"></p>
+  <div class="acts"><button type="submit" id="sGo">שמירה</button><button type="button" class="quiet" data-close>ביטול</button><button type="button" class="help-q" data-help="set" aria-label="עזרה: הגדרות קנייה">?</button></div>
+</form></dialog>
+
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">קניית קלפים מלקוחות</h2><button type="button" data-help-close>סגירה</button></div>
+  <p class="help-links"><a href="./cards-quickstart.html">הדף המהיר</a><a href="./cards-guide.html">המדריך המלא</a></p>
+  <section id="help-start" tabindex="-1"><h3>קנייה מההתחלה ועד הסוף</h3><ol>
+    <li>לוחצים "הצעה חדשה".</li>
+    <li>מחפשים קלף ולוחצים על התמונה שלו. הוא נכנס להצעה עם מחיר NM.</li>
+    <li>בשורה של הקלף משנים כמות, מצב והדפסה.</li>
+    <li>למטה בוחרים מזומן, קרדיט או פיצול. הסכום מחושב לבד ואפשר לשנות אותו.</li>
+    <li>המוכר הסכים: לוחצים "סגירת עסקה", בודקים את הסכום ומאשרים.</li>
+    <li>המוכר ממלא את טופס קניית הקלפים ואז מקבל את הכסף.</li>
+  </ol><p class="help-dim">המוכר עוד חושב? לוחצים "לשמור בלי לסגור". ההצעה מחכה ברשימה.</p></section>
+  <section id="help-add" tabindex="-1"><h3>חיפוש והוספת קלפים</h3><ol>
+    <li>כותבים שם, קוד סט או מספר. למשל: mew ex 232/091.</li>
+    <li>בסוף אפשר להוסיף x4 לכמות, lp או mp או hp למצב, f לפויל, jp ליפנית.</li>
+    <li>"כל הסטים" מצמצם לסט אחד. "סינון" מצמצם לפי הדפסה, שפה, נדירות ומחיר.</li>
+    <li>"להסתיר בולק" מסתיר קלפים שמחיר השוק שלהם נמוך מהסכום שכתוב לידו. את הסכום אפשר לשנות.</li>
+    <li>אפשר להדביק בשדה החיפוש קישור של TCGplayer או רשימה שלמה, קלף בכל שורה.</li>
+    <li>קלף שלא נמצא מוסיפים ביד בכפתור "קלף שלא נמצא".</li>
+  </ol></section>
+  <section id="help-price" tabindex="-1"><h3>מחירים</h3><ol>
+    <li>קלף NM מקבל לבד את מחיר השוק של TCGplayer. המחירים מתעדכנים פעם ביום, בערך ב-23:00. מאיזה תאריך הם כתוב מתחת לחיפוש.</li>
+    <li>"באתר" פותח את הקלף ב-TCGplayer עם ההדפסה והמצב שבחרתם. שם רואים את המחיר של עכשיו. אם הוא אחר, כותבים אותו בשורה.</li>
+    <li>קלף שהוא לא NM: בוחרים מצב, לוחצים "באתר" וכותבים את המחיר של המצב הזה.</li>
+    <li>"מחיר חריג" אומר שהמחיר רחוק מאוד ממה שמבקשים עכשיו באתר. בודקים לפני שמציעים.</li>
+    <li>קלף מדורג: לוחצים על התמונה בשורה, מסמנים "מדורג" וכותבים מחיר מ-PriceCharting או ממכירות ב-eBay.</li>
+  </ol><p class="help-dim">קלף של 1 עד 3 דולר נחשב לפי דולר שלם, כלפי מטה. קלף בלי מחיר לא נספר בסכום.</p></section>
+  <section id="help-line" tabindex="-1"><h3>פרטים של קלף</h3><p>לוחצים על התמונה בשורה כדי לשנות שם, סט או מספר, או כדי לסמן קלף מדורג.</p></section>
+  <section id="help-end" tabindex="-1"><h3>סגירה, פיצול וביטול</h3><ol>
+    <li>סכום אחר: מוחקים את הסכום בשורה למטה וכותבים את מה שסיכמתם.</li>
+    <li>פיצול: כותבים כמה במזומן. הקרדיט מחושב לבד על מה שנשאר מהשווי.</li>
+    <li>ביט והעברה נרשמים כמזומן.</li>
+    <li>ביטול הצעה: "ביטול ההצעה" למעלה, גם אם היא כבר נשמרה.</li>
+    <li>ביטול עסקה שנסגרה: פותחים אותה ולוחצים "ביטול העסקה". לוקחים בחזרה את הכסף והקרדיט ומחזירים את הקלפים. עובד מבטל באותו יום, אחר כך רק מנהל.</li>
+    <li>הקלפים הולכים לאלבומים או לתצוגה. לא מוסיפים אותם למלאי בקופה.</li>
+  </ol><p class="help-dim">כל ביטול נשמר עם השם, השעה והסיבה.</p></section>
+  <section id="help-ok" tabindex="-1"><h3>אישור מנהל</h3><ol>
+    <li>כשהסכום לתשלום, מזומן וקרדיט יחד, גבוה מהסכום שהבעלים קבע, הכפתור למטה הוא "לשלוח לאישור מנהל".</li>
+    <li>המנהל פותח את ההצעה ולוחץ "אישור ההצעה" או "לא מאשר".</li>
+    <li>העובד לוחץ "רענון" וסוגר את העסקה.</li>
+    <li>מנהל שהקליד או שינה סכומים בהצעה לא מאשר אותה בעצמו. מנהל אחר או הבעלים מאשר.</li>
+  </ol><p class="help-dim">אם משנים את ההצעה אחרי האישור, היא מחכה שוב.</p></section>
+  <section id="help-set" tabindex="-1" hidden><h3>הגדרות קנייה ומה קנינו</h3><ol>
+    <li>ב"הגדרות קנייה" כותבים את הטווח הרגיל למזומן ולקרדיט ואת הסכום שמעליו מנהל מאשר.</li>
+    <li>"מה קנינו" מראה לכל חודש כמה קלפים נקנו, באיזה משחק, זולים מול יקרים.</li>
+  </ol><p class="help-dim">רק הבעלים רואה את שני אלה.</p></section>
+  <section id="help-offline" tabindex="-1"><h3>בלי קליטה</h3><p>ממשיכים להקליד ולוחצים "לשמור בלי לסגור". ההצעה נשלחת לבד כשהקליטה חוזרת. אישור וסגירה צריכים קליטה.</p></section>
+  <p class="help-dim">המסך לא משלם, לא משנה מלאי, לא רושם בכספית ולא שולח הודעות למוכר.</p>
+</div></dialog>
+<noscript>המסך צריך JavaScript.</noscript>
+<script src="./cards-logic.js"></script>
+<script src="./cards-find.js"></script>
+<script src="./cards-page.js"></script>
+<script src="./help.js"></script>
+</body>
+</html>
