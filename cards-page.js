@@ -544,7 +544,8 @@
       fnd.link = got.length === ln.length ? 'קישור של TCGplayer. Enter מוסיף ' + (ln.length === 1 ? 'את הקלף.' : 'את ' + ln.length + ' הקלפים.') : !S.packsOk ? 'הקלפים עוד נטענים…' : 'הקלף שבקישור לא ברשימת המחירים שלנו. Enter מוסיף שורה עם הקישור ומקלידים מחיר.';
     }
     else if (/(^|\s)(https?:\/\/|www\.|[\w-]+(\.[\w-]+)*\.(com|net|org|io|co\.il)\/)/i.test(q)) { fnd.r = null; fnd.link = 'זה לא קישור לדף של קלף ב-TCGplayer. פותחים שם את הקלף עצמו ומעתיקים את הקישור שלו.'; }
-    else if (q) { var M = Fd.find(inPacks(), q); var hide = bulk.on && fnd.shown !== q ? bulk.usd : 0, most = (FINE ? 24 : 12) + fnd.max; fnd.r = Fd.view(M, plus(fnd.f, { bulk: hide }), fnd.sort, most); if (!fnd.r.cards.length && fnd.r.bulk) fnd.r = Fd.view(M, fnd.f, fnd.sort, most);   // only cheap cards answer: they are shown
+    else if (q) { var M = Fd.find(inPacks(), q); if (M.n && (M.near || M.fz.every(Boolean)) && onWay()) M = Fd.find([], q);   // only cards that are alike, while others are on their way: the search waits, so that Enter takes no wrong card
+      var hide = bulk.on && fnd.shown !== q ? bulk.usd : 0, most = (FINE ? 24 : 12) + fnd.max; fnd.r = Fd.view(M, plus(fnd.f, { bulk: hide }), fnd.sort, most); if (!fnd.r.cards.length && fnd.r.bulk) fnd.r = Fd.view(M, fnd.f, fnd.sort, most);   // only cheap cards answer: they are shown
       fnd.r.pay = function (u) { return payOf(null, u); }; fnd.r.near = M.near; fnd.r.fin = fnd.f.fin || ''; }
     else fnd.r = null;
     if (!fnd.r || fnd.at >= fnd.r.cards.length) fnd.at = 0;
