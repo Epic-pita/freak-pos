@@ -93,11 +93,12 @@
       if (o.kind === 'box') { var l = plus(o.line, {}); if (o.refused) l.refused = o.refused; S.pendingBox.push(l); }
       else S.pending[o.what === 'check' ? 'check:' + o.value.id : o.what] = { value: o.value, refused: o.refused };
     });
-    var y = window.scrollY, act = f && host.contains(f) ? f.closest('[data-act],summary,[data-to],[data-pick],[data-prev],[data-new],[data-name]') : null, sel = '';
-    if (act) sel = act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + act.dataset.id + '"]' : '') : act.dataset.to ? '[data-to="' + act.dataset.to + '"]' :
+    var y = window.scrollY, act = f && host.contains(f) ? f.closest('[data-act],summary,[data-to],[data-pick],[data-prev],[data-new],[data-name],[data-part]') : null, sel = '';
+    if (act) sel = act.dataset.part ? '[data-part="' + act.dataset.part + '"]' : act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + act.dataset.id + '"]' : '') : act.dataset.to ? '[data-to="' + act.dataset.to + '"]' :
       act.dataset.pick ? '[data-pick="' + act.dataset.pick + '"]' : act.hasAttribute('data-prev') ? '[data-prev]' : act.dataset.new ? '[data-new="' + act.dataset.new + '"]' : act.hasAttribute('data-name') ? '[data-name]' : '[data-row="' + act.parentNode.dataset.row + '"]>summary';
     host.className = S.id ? 'card' : '';
     try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא הצליח להצטייר. לרענן את הדף.'); return; }
+    parts();
     if (sel) { var back = host.querySelector(sel); if (back) back.focus({ preventScroll: true }); }
     window.scrollTo(0, y);
     var cur = S.id ? S.card : S.list, c = S.card.data;
@@ -108,6 +109,22 @@
     if (cur.err || !cur.at) $('when').textContent = cur.err ? (cur.data ? cur.err : '') : 'יום ' + L.LET[L.dow(S.today)] + ' ' + L.dm(S.today);     // with nothing to show yet the reason stands in the page itself, once
     else { $('when').textContent = 'עודכן ' + L.whenAt(cur.at, S.now); var wd = document.createElement('span'); wd.className = 'wd'; wd.textContent = 'יום ' + L.LET[L.dow(S.today)] + ' ' + L.dm(S.today) + ', '; $('when').prepend(wd); }
     $('refresh').disabled = !!(busy.list || busy.card);
+  }
+  /** On a computer the closed rows of a card are one row of parts with one of them open under it, as in "ניהול" (25/12, APP-81). A phone keeps the rows. */
+  var WIDE = window.matchMedia('(min-width: 880px)');
+  WIDE.addEventListener('change', function () { draw(true); });
+  function parts() {
+    var box = host.querySelector('.rows'), rows = box ? [].filter.call(box.children, function (r) { return r.dataset.row; }) : [];
+    if (!WIDE.matches || !rows.length) return;
+    var by = function (id) { return rows.filter(function (r) { return r.dataset.row === id; })[0]; }, next = host.querySelector('.next [data-act="go"]'), bar = document.createElement('div');
+    var now = by(S.ui.part) || rows.filter(function (r) { return r.open; })[0] || by(next && next.dataset.id) || rows[0];
+    bar.className = 'parts'; box.classList.add('dk');
+    rows.forEach(function (r) {
+      var b = document.createElement('button'), v = document.createElement('small');
+      b.type = 'button'; b.className = 'part'; b.dataset.part = r.dataset.row; b.setAttribute('aria-pressed', r === now); b.textContent = r.querySelector('.k').textContent;
+      v.innerHTML = r.querySelector('.v').innerHTML; b.appendChild(v); bar.appendChild(b); r.open = r === now; S.ui.open[r.dataset.row] = r === now;
+    });
+    box.prepend(bar);
   }
   function say(text, link) {
     msg.textContent = text || '';
@@ -197,7 +214,7 @@
     if (was && was.can.money !== j.can.money) {       // the right to see money came or went: sales read under the other right are not kept anywhere
       reps = {}; S.rep = S.prevRep = null; S.repAt = 0; Object.keys(cards).forEach(function (k) { delete cards[k].rep; delete cards[k].prevRep; });
     }
-    if (was && !was.saved && j.saved) S.ui.open.feat = false;      // confirmed: the row folds and what is next takes its place
+    if (was && !was.saved && j.saved) { S.ui.open.feat = false; S.ui.part = ''; }      // confirmed: the row folds and what is next takes its place
     if (was && was.features.join() !== j.features.join()) S.ui.feat = null;
     if (!was || was.ev.name !== j.ev.name) S.ui.name = undefined;
     if (!was || (was.prev && was.prev.id) !== (j.prev && j.prev.id)) { S.ui.prev = undefined; S.prevRep = null; S.prevErr = ''; }
@@ -552,6 +569,7 @@
     if (t.dataset.new && S.ui.newErr) { S.ui.newErr = ''; if ($('nErr')) $('nErr').textContent = ''; }        // what was missing is being typed: the complaint goes
     else if (t.hasAttribute('data-name')) S.ui.name = t.value;
   });
+  host.addEventListener('click', function (e) { var b = e.target.closest('[data-part]'); if (b) { S.ui.part = b.dataset.part; draw(true); } });
   host.addEventListener('focusout', function () { if (later) setTimeout(function () { if (later) draw(); }, 0); });
   host.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
@@ -563,7 +581,7 @@
     else if (a === 'newSave') newSave();
     else if (a === 'dropNew') { $('aH').textContent = 'לבטל את האירוע החדש?'; $('aText').textContent = b.parentNode.querySelector('span').textContent; $('aNote').textContent = 'האירוע יירד מהרשימה של מה שמחכה. השורה שלו נשארת בגיליון, מסומנת כמבוטלת.'; $('aGo').textContent = 'לבטל את האירוע'; $('askDlg').dataset.kind = 'new'; $('askDlg').dataset.id = id; $('askDlg').showModal(); }
     else if (!c) return;
-    else if (a === 'go') { S.ui.open[id] = true; draw(true); var to = $('r-' + id); if (to) { window.scrollTo(0, to.getBoundingClientRect().top + window.scrollY - $('top').offsetHeight - 6); to.querySelector('summary').focus({ preventScroll: true }); } }
+    else if (a === 'go') { S.ui.open[id] = true; S.ui.part = id; draw(true); var to = $('r-' + id); if (to) { window.scrollTo(0, to.getBoundingClientRect().top + window.scrollY - $('top').offsetHeight - 6); to.querySelector('summary').focus({ preventScroll: true }); } }
     else if (a === 'addBox') { box.dir = id; boxOpen(); }
     else if (a === 'feat') { var f = (S.ui.feat || c.features).slice(), i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.push(id); S.ui.feat = f; draw(true); }
     else if (a === 'saveFeat') { pressSet('features', (S.ui.feat || c.features).slice()); }
@@ -598,7 +616,7 @@
   $('bScan').addEventListener('click', function () { if ($('reader').hidden) scanStart(); else scanStop(); });
   $('bLess').addEventListener('click', function () { $('bQty').value = String(Math.max(1, (+$('bQty').value || 1) - 1)); });
   $('bMore').addEventListener('click', function () { $('bQty').value = String(Math.min(9999, (+$('bQty').value || 0) + 1)); });
-  $('boxDlg').addEventListener('close', function () { scanStop(); S.ui.open.boxes = true; draw(true); });
+  $('boxDlg').addEventListener('close', function () { scanStop(); S.ui.open.boxes = true; S.ui.part = 'boxes'; draw(true); });
   $('q').addEventListener('input', function () { S.ui.q = this.value; draw(true); });
   $('refresh').addEventListener('click', function () { reps = {}; loadAll(); flush(); draw(true); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });

@@ -50,6 +50,8 @@
     if (e.toDate < today) { var p = days(e.toDate, today); return p === 1 ? 'הסתיים אתמול' : 'הסתיים לפני ' + p + ' ימים'; }
     return d <= 0 ? 'היום' : d === 1 ? 'מחר' : d === 2 ? 'מחרתיים' : 'בעוד ' + d + ' ימים';
   }
+  /** a list with its title: on a computer a column beside the others, on a phone one under the other */
+  function col(head, body) { return '<section class="col">' + head + '<div class="col-in">' + body + '</div></section>'; }
   function listHtml(S) {
     var L = S.list || {}, h = '<section class="pick">';
     if (!L.data) return h + (L.err ? '<p class="late">רשימת האירועים לא נקראה: ' + esc(L.err) + '.</p><div class="acts"><button type="button" class="quiet" data-act="reload">לנסות שוב</button></div>' : '<p class="wait">הרשימה נטענת…</p>') + '</section>';
@@ -59,8 +61,8 @@
     };
     if (L.err) h += '<p class="late">' + esc(L.err) + '. מוצגת הרשימה מ-' + esc(whenAt(L.at, S.now)) + '.</p>';
     if (!p.coming.length && !p.past.length) h += '<p class="dim">' + (norm(S.ui.q) ? 'לא נמצא אירוע בשם הזה.' : 'אין ברשימה דוכנים או אירועים גדולים. אפשר להראות את כל האירועים.') + '</p>';
-    if (p.coming.length) h += '<h3>מתקרבים</h3><ul>' + p.coming.map(row).join('') + '</ul>';
-    if (p.past.length) h += '<h3>עברו</h3><ul>' + p.past.map(row).join('') + '</ul>';
+    if (p.coming.length) h += col('<h3>מתקרבים</h3>', '<ul>' + p.coming.map(row).join('') + '</ul>');
+    if (p.past.length) h += col('<h3>עברו</h3>', '<ul>' + p.past.map(row).join('') + '</ul>');
     if (!norm(S.ui.q)) h += '<div class="acts"><button type="button" class="quiet" data-act="all">' + (S.ui.all ? 'רק דוכנים ואירועים גדולים' : 'להראות את כל האירועים') + '</button></div>';
     if (L.data.canNew && !norm(S.ui.q)) h += newHtml(S);
     return h + '</section>';
@@ -75,19 +77,19 @@
   }
   /** the "new event" part of the list, for whoever may add one (the server says who): what waits for the events list, and the form */
   function newHtml(S) {
-    var d = S.list.data, n = d.canNew, f = d.fresh, u = S.ui.nev || {}, q = '<button type="button" class="help-q" data-help="new" aria-label="עזרה: אירוע חדש">?</button>', h = '<div class="ui-t"><h3>אירוע חדש</h3>' + q + '</div>';
+    var d = S.list.data, n = d.canNew, f = d.fresh, u = S.ui.nev || {}, q = '<button type="button" class="help-q" data-help="new" aria-label="עזרה: אירוע חדש">?</button>', head = '<div class="ui-t"><h3>אירוע חדש</h3>' + q + '</div>', h = '';
     if (f && f.error) h += '<p class="late">לשונית האירועים החדשים בגיליון השתנתה ולכן האירועים שמחכים לא מוצגים.</p>';
     else if (f && f.length) h += '<p class="dim">מחכים שרשימת האירועים תקלוט אותם:</p><ul class="lines">' + f.map(function (e) {
       return '<li><span><b>' + esc(e.name) + '</b> · ' + esc(range(e, S.today)) + ' · ' + esc(e.place) + ' · ' + esc(e.kind) + '</span><button type="button" class="quiet small" data-act="dropNew" data-id="' + esc(e.tapId) + '">לבטל</button></li>';
     }).join('') + '</ul>';
-    if (!S.ui.newOpen) return h + '<div class="acts"><button type="button" class="quiet" data-act="newOpen">להוסיף אירוע חדש</button></div>';
+    if (!S.ui.newOpen) return col(head, h + '<div class="acts"><button type="button" class="quiet" data-act="newOpen">להוסיף אירוע חדש</button></div>');
     var sel = function (k, list) { return '<select data-new="' + k + '"><option value="">לבחור</option>' + list.map(function (v) { return '<option' + (u[k] === v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select>'; };
-    return h + '<label class="in col">שם האירוע<input type="text" data-new="name" maxlength="80" autocomplete="off" value="' + esc(u.name || '') + '"></label>' +
+    return col(head, h + '<label class="in col">שם האירוע<input type="text" data-new="name" maxlength="80" autocomplete="off" value="' + esc(u.name || '') + '"></label>' +
       '<label class="in col">היום הראשון<input type="date" data-new="date" value="' + esc(u.date || '') + '"></label>' +
       '<label class="in col">היום האחרון, רק אם האירוע נמשך יותר מיום<input type="date" data-new="toDate" value="' + esc(u.toDate || '') + '"></label>' +
       '<label class="in col">מקום' + sel('place', n.places) + '</label><label class="in col">סוג' + sel('kind', n.kinds) + '</label>' +
       '<p class="err" id="nErr" role="alert">' + esc(S.ui.newErr || '') + '</p><div class="acts"><button type="button" data-act="newSave"' + (S.busy.nev ? ' disabled' : '') + '>' + (S.busy.nev ? 'נשמר…' : 'לשמור אירוע חדש') + '</button>' +
-      '<button type="button" class="quiet" data-act="newOpen">לסגור</button></div><p class="dim">רשימת האירועים קולטת את האירוע בריצה הבאה שלה ונותנת לו מספר. מאז הוא מופיע ברשימה למעלה ואפשר לפתוח לו כרטיס.</p>';
+      '<button type="button" class="quiet" data-act="newOpen">לסגור</button></div><p class="dim">רשימת האירועים קולטת את האירוע בריצה הבאה שלה ונותנת לו מספר. מאז הוא מופיע ברשימה "מתקרבים" ואפשר לפתוח לו כרטיס.</p>');
   }
 
   // ---------- the event's sales ----------

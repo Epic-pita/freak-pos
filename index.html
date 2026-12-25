@@ -207,22 +207,25 @@
   <div id="gate">
     <main class="ui-page">
       <div class="ui-head"><h1>דוכן FREAK</h1></div>
-      <div class="card">
+      <div class="card" id="g-form"><div class="col"><h2 class="g-h">מי מוכר</h2><div class="col-in">
         <label for="g-staff">שם עובד</label>
         <select id="g-staff" class="pick"><option value="">לבחור עובד…</option></select>
-        <div style="height:12px"></div>
+        <div class="g-gap" style="height:12px"></div>
+        </div></div><div class="col"><h2 class="g-h">באיזה אירוע</h2><div class="col-in">
         <label for="g-event">אירוע</label>
         <select id="g-event" class="pick"><option value="">לבחור אירוע…</option></select>
+        <div id="g-evs"></div>
         <p class="hint" id="g-event-hint"></p>
-        <div style="height:16px"></div>
+        <div class="g-gap" style="height:16px"></div>
         <button class="btn" id="g-go">התחל מכירה</button>
+        </div></div>
       </div>
-      <div class="card" id="g-more">
+      <div class="card col" id="g-more"><h2 class="g-h">עזרה וסיכום</h2><div class="col-in">
         <p id="g-status">הקטלוג נטען…</p>
         <a class="quiet" href="./quickstart.html">התחלה מהירה</a>
         <a class="quiet" href="./guide.html">המדריך המלא</a>
         <a class="quiet" href="./report.html">סיכום אירוע</a>
-      </div>
+      </div></div>
     </main>
   </div>
 
@@ -623,6 +626,13 @@ function dayStr(d) {
 }
 const fmtDay = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
 
+/** On a computer the events are buttons (ui.css shows them instead of the list). The list stays the one that is read. */
+function drawEvents() {
+  $('g-evs').innerHTML = [...$('g-event').options].filter(o => o.value).map(o => `<button type="button" data-ev="${esc(o.value)}" aria-pressed="${o.value === $('g-event').value}">${esc(o.textContent)}</button>`).join('');
+}
+$('g-evs').addEventListener('click', e => { const b = e.target.closest('[data-ev]'); if (!b) return; $('g-event').value = b.dataset.ev; $('g-event').dispatchEvent(new Event('change', { bubbles: true })); });
+$('g-event').addEventListener('change', drawEvents);
+
 function renderGate() {
   const staff = catalog?.staff || [], events = catalog?.events || [];
   const sSel = $('g-staff'), eSel = $('g-event');
@@ -646,6 +656,7 @@ function renderGate() {
   }).join('');
   if (keepE && !shown.some(e => e.name === keepE)) eSel.insertAdjacentHTML('beforeend', `<option value="${esc(keepE)}">${esc(keepE)}</option>`);
   eSel.value = keepE;
+  drawEvents();
 
   $('g-event-hint').textContent = !catalog
     ? (catalogFailed ? 'רשימת האירועים לא נטענה.' : 'רשימת האירועים נטענת…')
