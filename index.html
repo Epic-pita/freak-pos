@@ -1235,7 +1235,7 @@ function drawHits() {
     : `<div class="line"><div class="info"><b>לא נמצא</b><small>לוחצים Enter כדי להוסיף ידנית</small></div></div>`;
 
   box.querySelectorAll('[data-hit]').forEach(el => {
-    el.onclick = () => { $('q').value = ''; box.innerHTML = ''; openItem(flat[+el.dataset.hit]); };
+    el.onclick = () => { $('q').value = ''; box.innerHTML = ''; const item = flat[+el.dataset.hit]; openItem(item); if (item.price > 0) readyForScan(); };   // the gun goes on from here too
   });
   if ($('hitsMore')) $('hitsMore').onclick = () => { hitsShown += 100; drawHits(); };
 }
@@ -1295,12 +1295,14 @@ function closeItem() {
 $('i-cancel').onclick = closeItem;
 
 $('i-add').onclick = () => addItem();
+/** A sum of money as a person types it: up to 5 digits and 2 after the point. A barcode that the gun typed into the field, alone or after what was there, is not one. */
+const sane = v => /^\d{0,5}(\.\d{0,2})?$/.test(String(v).trim());
 /** Puts the open item into the basket. false = it stays open, with the reason. */
 function addItem() {
-  const no = (text, id) => { toast(text); if (id) { $(id).value = id === 'i-qty' ? 1 : ''; $(id).focus(); } return false; };
+  const no = (text, id) => { toast(text, id ? 4000 : undefined); if (id) { $(id).value = id === 'i-qty' ? 1 : ''; $(id).focus(); } return false; };
   if (!pending) return false;
-  if (/^\d{8,14}$/.test($('i-price').value.trim())) return no('נסרק ברקוד בשדה המחיר. קודם כותבים את המחיר מהמדבקה', 'i-price');
-  if (/^\d{8,14}$/.test($('i-qty').value.trim())) return no('נסרק ברקוד בשדה הכמות. קודם מוסיפים את הפריט הפתוח', 'i-qty');
+  if (!sane($('i-price').value)) return no('המחיר לא תקין, אולי נסרק ברקוד לתוך השדה. לכתוב את המחיר שוב ואז לסרוק את הפריט הבא', 'i-price');
+  if (!/^\d{1,3}$/.test($('i-qty').value.trim())) return no('הכמות לא תקינה, אולי נסרק ברקוד לתוך השדה. לכתוב את הכמות שוב ואז לסרוק את הפריט הבא', 'i-qty');
   const qty = parseInt($('i-qty').value, 10);
   const unit = parseFloat($('i-price').value);
   if (!(qty > 0)) return no('כמות לא תקינה');
@@ -1408,8 +1410,10 @@ function recalcTender() {
   if (balanced && !noteOk) { el.className = 'bad'; el.textContent = 'חסר פירוט ל״אחר״'; }
 
   if (negative)      { el.className = 'bad'; el.textContent = 'סכום לא יכול להיות שלילי'; }
+  const odd = !negative && ['p-cash', 'p-card', 'p-other'].some(id => !sane($(id).value));   // the gun typed into a field of the payment
+  if (odd)           { el.className = 'bad'; el.textContent = 'אחד הסכומים לא תקין, אולי נסרק לתוכו ברקוד. לכתוב אותו שוב'; }
 
-  $('p-done').disabled = !(balanced && noteOk && !negative);
+  $('p-done').disabled = !(balanced && noteOk && !negative && !odd);
 }
 
 $('p-done').onclick = () => {

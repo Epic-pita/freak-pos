@@ -54,6 +54,18 @@ test('a barcode is never a price, nor a quantity; text that was left does not jo
   await t.close();
 });
 
+test('the gun types into a field that already holds something: never a price, a quantity or a payment, and the next item is not lost in silence', async () => {
+  for (const [typed, code] of [['25.5', A], ['8.9', A], ['9.5', '96385074'], ['25', A]]) { const t = await start(); await t.gun('7299999999999'); await sleep(200); await t.p.fill('#i-price', typed); await t.gun(code);
+    assert.equal(await t.p.textContent('#t-total'), '₪0', typed); assert.equal(await t.p.isVisible('#sh-item'), true); assert.equal(await t.p.inputValue('#i-price'), ''); assert.match(await t.p.textContent('.toast'), /ברקוד/); await t.close(); }
+  const t = await start(); await t.gun(A); await t.p.fill('#i-price', '45.5'); await t.p.focus('#i-price'); await t.p.press('#i-price', 'End'); await t.gun(B); assert.equal(await t.p.textContent('#t-total'), '₪0');
+  await t.p.fill('#i-price', '45.5'); await t.p.fill('#i-qty', '12'); await t.p.press('#i-qty', 'End'); await t.gun(B); assert.equal(await t.p.textContent('#t-total'), '₪0'); await t.p.click('#i-add'); assert.equal(await t.p.textContent('#t-total'), '₪45.50');
+  await t.p.click('#pay-btn'); await t.p.fill('#p-cash', '100'); await t.p.press('#p-cash', 'End'); await t.gun(A); assert.equal(await t.p.isEnabled('#p-done'), false); assert.match(await t.p.textContent('#remain'), /ברקוד/); await t.close();
+});
+
+test('an item that was opened from the search: the gun goes on from there', async () => {
+  const t = await start(); await t.p.fill('#q', 'משחק'); await t.p.click('#results [data-hit]'); assert.equal(await t.focus(), 'q'); await sleep(300); await t.gun(B); assert.match((await t.cart())[0], /משחק דוגמה/); assert.match(await t.p.textContent('#i-name'), /קוביות/); await t.close();
+});
+
 test('an item with no price waits for one, also when the gun goes on', async () => {
   const t = await start(); await t.gun(FREE); await t.p.focus('#q'); await t.gun(A);
   assert.match(await t.p.textContent('#i-name'), /בלי מחיר/); assert.equal((await t.cart()).filter((x) => /משחק|בלי/.test(x)).length, 0); await t.close();
