@@ -43,6 +43,7 @@ const SHELL = [
   './help.js',
   './ui.css',          // one look for every page, and its signs
   './ui.js',
+  './report.js',
   './guide.html',
   './quickstart.html',
   './app-pass.js',
