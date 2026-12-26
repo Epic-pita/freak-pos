@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<link rel="icon" href="./icon-192.png">
+<title>FREAK · משלוחים שהגיעו</title>
+<style>
+  /* what this page has of its own; the rest is ui.css and ui-help.css */
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  button{cursor:pointer}
+  #lead{margin:-4px 0 12px; color:var(--ui-dim); font-size:14.5px}
+  #q{width:100%; max-width:520px; margin:0 0 12px}
+  #list{display:grid; grid-template-columns:minmax(0,1fr); gap:12px}
+  #list .ui-t{flex-wrap:wrap; gap:0 12px; overflow-wrap:anywhere}
+  #list .ui-t span{color:var(--ui-dim); font-size:13.5px; font-weight:400}
+  .ln{display:flex; align-items:center; gap:12px; min-height:48px; padding:6px 0; border-top:1px solid var(--ui-line)}
+  body[data-ui=arrived] label.ln{color:var(--ui-text); font-size:15px; font-weight:400; cursor:pointer}
+  .ln input{flex:none; width:24px; height:24px; margin:0}
+  .ln .nm{flex:1; min-width:0; overflow-wrap:anywhere}
+  .ln .qty{flex:none; font-weight:700}
+  .ln.got .nm{color:var(--ui-dim)}
+  .ln .ok{flex:none; color:var(--ui-good); font-weight:700}
+  .hint{margin:8px 0 0; color:var(--ui-dim); font-size:13.5px}
+  .ui-acts:not(:empty){margin-top:12px}
+  #toast{background:var(--ui-yes)}
+  #toast.err{background:var(--ui-red)}
+  @media (min-width:880px){ #list{grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start} }
+  @media (min-width:1400px){ #list{grid-template-columns:repeat(3,minmax(0,1fr))} }
+</style>
+<link rel="stylesheet" href="./ui-help.css">
+<link rel="stylesheet" href="./ui.css" media="screen">
+</head>
+<body data-ui="arrived">
+<header class="ui-bar">
+  <span class="ui-brand">FREAK TLV</span>
+  <a class="ui-home" href="https://epic-pita.github.io/freak-app/">ל-FREAK צוות</a>
+  <button type="button" class="help-open" data-help aria-label="עזרה: איך עובד המסך" aria-haspopup="dialog">?</button>
+</header>
+<main class="ui-page">
+  <div class="ui-head"><h1>משלוחים שהגיעו</h1><button id="refresh" type="button" class="ui-ref">↻ רענון</button></div>
+  <p id="lead">הגיע משלוח? מוצאים את הספק, מסמנים מה הגיע ולוחצים "לסמן שהגיעו".</p>
+  <input id="q" type="search" class="hide" placeholder="חיפוש לפי ספק או מוצר" aria-label="חיפוש לפי ספק או מוצר" autocomplete="off">
+  <div id="note" role="status"></div>
+  <div id="list"></div>
+</main>
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">עזרה: משלוחים שהגיעו</h2><button type="button" data-hclose>לסגור</button></div>
+  <section><h3>לסמן מה הגיע</h3><ol>
+    <li>כל כרטיס הוא הזמנה אחת שנשלחה לספק ועוד לא הגיעה כולה. המספר ליד כל מוצר הוא הכמות שהוזמנה.</li>
+    <li>מסמנים את השורות שהגיעו ולוחצים "לסמן שהגיעו". מה שלא סומן נשאר ברשימה.</li>
+    <li>יש הזמנות שאפשר לסמן רק כשהכול הגיע. בהן לוחצים "הכול הגיע" ואז שוב "בטוח? הכול הגיע".</li>
+  </ol></section>
+  <section><h3>סימנתם בטעות</h3><ol>
+    <li>במשך שעה אחרי הסימון אפשר ללחוץ "סימנתי בטעות". זה מבטל את כל הסימונים שלכם בהזמנה הזאת.</li>
+    <li>אם מישהו אחר סימן באותה הזמנה, או אם עברה שעה, פונים למנהל.</li>
+  </ol></section>
+  <section><h3>מה הסימון עושה</h3><p>הסימון נרשם על שמכם והמנהלים רואים אותו. הוא לא משנה את המלאי ולא משנה כלום בכספית.</p></section>
+  <p class="help-dim" id="foot"></p>
+</div></dialog>
+<div id="toast" class="ui-toast hide" role="status"></div>
+
+<script>
+'use strict';
+/* SUP-44, MGR-29 (26/12/2026): whoever is on shift marks what arrived from a supplier. The page asks the staff app for a short pass (audience
+   freak-suppliers) and the catalog's server for the list "arrivals": supplier, item and ordered quantity only. The server decides what the person may
+   see and mark; this page only draws its answer. The marks are the same records as those of tasks.html (transit / arrived_lines, arrived, restore). */
+const BUILD = 'a1.0';
+const G = 'https://script.google.com/macros/s/', QS = new URLSearchParams(location.search), LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+// the same addresses as tasks.html: ?api=test = the TEST copies, ?api=local = the local trial
+const MODE = QS.get('api') === 'test' ? 'test' : QS.get('api') === 'local' && LOCAL ? 'local' : 'live';
+const API = MODE === 'local' ? location.origin + '/api' : G + (MODE === 'test' ? 'AKfycbyzPhJi5UxWBqaJ7hlorCI-iiT_qprXfK8XHE3BHXWVGmNVrD7JWmMiiG5BldURbjPl8A/exec' : 'AKfycbyCy0D7QPJNjpVIPP7NkNC38rkACV0t-O1C_m-SDsBUTFysG-Q0QUjtDPjI3Go8iYUZfw/exec');
+const APP_API = MODE === 'local' ? location.origin + '/app' : G + (MODE === 'test' ? 'AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw/exec' : 'AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA/exec');
+const APP_PAGE = 'https://epic-pita.github.io/freak-app/' + (MODE === 'live' ? '' : 't1/');
+const POLL_MS = 60000;
+
+const SAY = {
+  signed_out: 'כדי לסמן משלוחים נכנסים ל-FREAK צוות עם חשבון הגוגל ואז חוזרים לכאן.',
+  not_active: 'המשתמש שלכם ב-FREAK צוות לא פעיל. אם זו טעות פונים למנהל.',
+  not_allowed: 'המסך הזה פתוח למי שעובד בחנות. אם זו טעות פונים למנהל.',
+  net: 'אין תשובה מהשרת. בודקים את הרשת ולוחצים "רענון".',
+  ALREADY_ANSWERED: 'מישהו כבר סימן את זה.',
+  NOT_ON_WAY: 'ההזמנה הזאת כבר לא ברשימה.',
+  NOT_YOURS: 'מישהו אחר סימן בהזמנה הזאת. מנהל יכול לבטל.',
+  TOO_LATE: 'עברה יותר משעה מהסימון. פונים למנהל.',
+  'bad codes': 'הרשימה השתנתה בינתיים. מסמנים שוב.'
+};
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
+let orders = null, stop = '', loading = false, sureKey = '';
+const ticks = new Map();      // order key -> the ticked line ids, kept here so that a redraw never loses a tick
+const sending = new Map();    // order key -> { what, uuid }: a mark whose answer did not come keeps its number, so a second press is never written twice
+const busy = new Set();
+
+/* ---- the sign-in and the pass (in memory only) ---- */
+const sid = () => { try{ const s = JSON.parse(localStorage.getItem('freak_app_session') || 'null'); return typeof s === 'string' && /^[A-Za-z0-9_-]{40,64}$/.test(s) ? s : ''; }catch(e){ return ''; } };
+let held = null;
+async function call(url, body){
+  for (let i = 0; i < 3; i++){       // Google now and then hands a POST over as a GET: the same request again
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 45000);
+    try{
+      const a = await (await fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: c.signal })).json();
+      if (!a || (a.error !== 'GET_NOT_POST' && a.code !== 'GET_NOT_POST')) return a || {};
+    } finally { clearTimeout(t); }
+  }
+  return {};
+}
+/** { pass } or { stop: a key of SAY } */
+async function pass(){
+  const s = sid(); if (!s) return { stop: 'signed_out' };
+  if (held && held.sid === s && held.exp - Date.now() > 60000) return held;
+  const a = await call(APP_API, { a:'pass', sid: s, aud:'freak-suppliers' });
+  if (a.ok === true && typeof a.pass === 'string' && a.pass) return held = { sid: s, pass: a.pass, exp: Number(a.exp) || 0 };
+  held = null; return { stop: /^(signed_out|not_active|not_allowed)$/.test(a.code) ? a.code : 'net' };
+}
+async function ask(body){
+  try{
+    for (let i = 0; ; i++){
+      const p = await pass(); if (p.stop) return { stop: p.stop };
+      const a = await call(API, { p: p.pass, env: MODE === 'live' ? undefined : 'test', build: BUILD, ...body });
+      if (a.error === 'BAD_PASS' && !i){ held = null; continue; }
+      // a server from before this screen, or a person whose mark was taken away
+      if (a.error === 'NOT_ALLOWED' || a.error === 'BAD_KEY') return { stop: 'not_allowed' };
+      return a;
+    }
+  }catch(e){ return { stop: 'net' }; }
+}
+
+/* ---- the list ---- */
+async function load(){
+  if (loading) return; loading = true; $('refresh').disabled = true;
+  const a = await ask({ action:'arrivals' });
+  loading = false; $('refresh').disabled = false;
+  if (a.ok && Array.isArray(a.orders)){ orders = a.orders; stop = ''; tidy(); }
+  else { stop = a.stop || 'net'; if (stop !== 'net') orders = null; }
+  draw();
+}
+/** a tick stays only while its line is still on the way */
+function tidy(){
+  for (const [k, set] of ticks){ const o = orders.find(x => x.key === k); for (const id of [...set]) if (!o || !o.lines.some(l => l.id === id && !l.got)) set.delete(id); if (!set.size) ticks.delete(k); }
+}
+const day = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '') ? s.slice(8) + '/' + s.slice(5, 7) : '';
+function draw(){
+  const note = $('note'), list = $('list'), q = $('q').value.trim().toLowerCase();
+  note.textContent = '';
+  if (stop){
+    note.append(el('p', stop === 'net' ? 'ui-bad' : 'ui-card', SAY[stop]));
+    if (stop === 'signed_out'){ const a = el('a', 'ui-btn main', 'ל-FREAK צוות'); a.href = APP_PAGE; a.style.margin = '12px 0'; note.append(a); }
+    else note.lastChild.style.marginBottom = '12px';
+  }
+  $('q').classList.toggle('hide', !orders || (orders.length < 5 && !q));
+  $('lead').classList.toggle('hide', !orders || !orders.length);
+  if (!orders){ list.replaceChildren(...(stop ? [] : [el('p', 'ui-empty', 'טוענים את הרשימה…')])); return; }
+  const show = orders.filter(o => !q || (o.sup + ' ' + o.lines.map(l => l.name).join(' ')).toLowerCase().includes(q));
+  const at = document.activeElement && document.activeElement.id;
+  list.replaceChildren(...(show.length ? show.map(card) : [el('p', 'ui-empty', q ? 'אין משלוח שמתאים לחיפוש.' : 'אין כרגע משלוחים בדרך.')]));
+  if (at && at !== document.activeElement.id && $(at)) $(at).focus();       // a redraw keeps the place of the keyboard
+}
+function card(o, n){
+  const c = el('section', 'ui-card'), t = el('h2', 'ui-t'), set = ticks.get(o.key) || new Set(), wait = busy.has(o.key);
+  t.append(el('bdi', '', o.sup)); if (day(o.sent)) t.append(el('span', '', 'נשלחה ' + day(o.sent))); c.append(t);
+  o.lines.forEach((l, i) => {
+    const can = !!l.id && !l.got, r = el(can ? 'label' : 'div', 'ln' + (l.got ? ' got' : ''));
+    if (can){ const b = el('input'); b.type = 'checkbox'; b.id = 'l' + o.key + i; b.checked = set.has(l.id); b.disabled = wait;
+      b.onchange = () => { const s = ticks.get(o.key) || new Set(); b.checked ? s.add(l.id) : s.delete(l.id); s.size ? ticks.set(o.key, s) : ticks.delete(o.key); sureKey = ''; draw(); }; r.append(b); }
+    const nm = el('span', 'nm'); nm.append(el('bdi', '', l.name)); r.append(nm);
+    if (l.qty) r.append(el('span', 'qty ui-num', '×' + l.qty));
+    if (l.got) r.append(el('span', 'ok', '✓ הגיע'));
+    c.append(r);
+  });
+  if (o.all) c.append(el('p', 'hint', o.lines.some(l => l.id && !l.got) ? 'שורה בלי תיבה מסמנים רק כשהכול הגיע.' : 'את ההזמנה הזאת מסמנים רק כשהכול הגיע.'));
+  const acts = el('div', 'ui-acts'), btn = (id, cls, text, on, off) => { const b = el('button', 'ui-btn' + cls, text); b.type = 'button'; b.id = id + o.key; b.disabled = wait || !!off; b.onclick = on; acts.append(b); };
+  if (o.lines.some(l => l.id && !l.got)) btn('m', ' main', wait ? 'שומר…' : set.size ? 'לסמן שהגיעו (' + set.size + ')' : 'לסמן שהגיעו', () => send(o, 'arrived_lines', [...set]), !set.size);
+  if (o.all) btn('w', '', sureKey === o.key ? 'בטוח? הכול הגיע' : 'הכול הגיע', () => {
+    if (sureKey === o.key){ sureKey = ''; return send(o, 'arrived'); }
+    sureKey = o.key; draw(); setTimeout(() => { if (sureKey === o.key){ sureKey = ''; draw(); } }, 5000); });
+  if (o.undo) btn('u', '', 'סימנתי בטעות', () => send(o, 'restore'));
+  c.append(acts);
+  return c;
+}
+
+/* ---- a mark ---- */
+async function send(o, answer, codes){
+  if (busy.has(o.key)) return;
+  const what = answer + '|' + (codes || []).slice().sort().join(','), was = sending.get(o.key);
+  const job = was && was.what === what ? was : { what, uuid: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14) };
+  sending.set(o.key, job); busy.add(o.key); draw();
+  const a = await ask({ action:'answer', uuid: job.uuid, kind:'transit', key: o.key, answer, value: codes ? { codes } : {} });
+  busy.delete(o.key);
+  if (a.stop === 'net' || a.error === 'FAILED' || a.error === 'BUSY_LOCK'){ draw(); toast('לא נשמר. מנסים שוב בעוד רגע.', true); return; }   // the ticks stay, and the same number is sent again
+  sending.delete(o.key);
+  if (a.ok){ ticks.delete(o.key); toast(answer === 'restore' ? 'הסימון בוטל' : answer === 'arrived' ? 'סומן שהכול הגיע' : codes.length === 1 ? 'סומנה שורה אחת שהגיעה' : 'סומנו ' + codes.length + ' שורות שהגיעו'); }
+  else if (a.stop){ stop = a.stop; orders = null; draw(); return; }
+  else toast(SAY[a.error] || 'לא נשמר. לוחצים "רענון" ומנסים שוב.', true);
+  draw(); await load();
+}
+function toast(text, bad){ const t = $('toast'); t.textContent = text; t.className = 'ui-toast' + (bad ? ' err' : ''); clearTimeout(t._h); t._h = setTimeout(() => t.classList.add('hide'), bad ? 6000 : 3500); }
+
+$('refresh').onclick = load;
+$('q').oninput = draw;
+$('foot').textContent = 'גרסה ' + BUILD;
+document.querySelector('.ui-home').href = APP_PAGE;
+document.addEventListener('click', ev => { const h = $('help'); if (ev.target.closest('[data-help]')) h.showModal(); else if (ev.target === h || ev.target.closest('[data-hclose]')) h.close(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy.size) load(); });
+setInterval(() => { if (!document.hidden && !busy.size && (!stop || stop === 'net')) load(); }, POLL_MS);
+draw(); load();
+</script>
+<script src="./ui.js" defer></script>
+</body>
+</html>
