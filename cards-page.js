@@ -14,7 +14,9 @@
   var API = G + (TEST ? 'AKfycbz1aUaR698bq3Y2y2WhX1ng77i9BYrTBIP1ahDpNezYXqYPGJect3T64HOgB85FXytW' : 'AKfycbxUnoCfolEzKVkRRD2X3iBxc1BKUc29vn-f_rfxCN3M0POOv_tY34iJFrXAHjLwFAWiuQ') + '/exec';
   var APP_API = G + (TEST ? 'AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw' : 'AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA') + '/exec';
   // the form door of the site-orders script: its address is written here on the day it is put up. Empty = not connected, and the screen does not speak of the form
-  var FORM_DOOR = window.FREAK_CARDS_FORMS || (TEST ? '' : ''), FORM_EVERY = window.FREAK_CARDS_FORM_EVERY || 20000, FORM_FOR = 45 * 60000;
+  var FORM_DOOR = window.FREAK_CARDS_FORMS || (TEST ? '' : 'https://script.google.com/macros/s/AKfycbwaPesMvNhcVo7B4NXsboUhtA5P-8ZMZVkKVmWnm16o_s_S28Vz9MQ06ollCUasQ0Y/exec'), FORM_EVERY = window.FREAK_CARDS_FORM_EVERY || 20000, FORM_FOR = 45 * 60000;
+  // where the seller's form opens: the main form of the two on the site (APP-93). It takes the deal out of the address only when it stands on a page of the site (wix/sell-form-prefill.js); this one does not
+  var FORM_PAGE = window.FREAK_CARDS_FORM_PAGE || 'https://chri5silv3r0.wixforms.com/f/7159965126781567485';
   var SCHED_API = G + 'AKfycbyBpSBlk-Z8R3cU4g9ADhW1JxRz0RG1c6CqEiOBTVD0_Ud27UWEE3s9tEoDpmeFMJznuw/exec';
   var IN = ['https://epic-pita.github.io/freak-app/' + (TEST ? 't1/' : ''), 'ל-FREAK צוות'];
   var T = TEST ? '_t' : '', KEY = TEST ? 'l1_key_test' : 'l1_key', SID = 'freak_app_session', VIEW = 'freak_cards_view' + T, DRAFT = 'freak_cards_draft' + T, ME = 'freak_cards_me' + T, SCHED_KEY = 'freak_schedule_key', FORMS = 'freak_cards_forms' + T, FG = 'freak_cards_game' + T, BULK = 'freak_cards_bulk' + T, PACKS = 'freak_cards_packs' + T;
@@ -23,7 +25,7 @@
   var GAMES = L.GAMES.map(function (g) { return g.id; }).filter(function (g) { return g !== 'other'; }), FINE = !!(window.matchMedia && matchMedia('(pointer: fine)').matches), fg = '';
   function freshUi() { return { hist: false, todo: false, more: false, fileErr: '', fileNote: '', note: '', last: '', undo: null, forms: false, back: false }; }
   function freshForm() { return { on: !!FORM_DOOR && !!cred().sid, busy: false, err: '', watch: false, forms: [], fit: 0, of: '', till: 0 }; }
-  var S = { now: Date.now(), today: '', id: '', list: { data: null, at: 0, err: '' }, offer: { data: null, at: 0, err: '' }, lines: [], draft: null, drafts: [], edit: false, fast: true, fins: function (l) { var c = l.pid ? Fd.byId(allPacks(), l.pid) : null; return c ? c.prices : []; }, cardOf: function (pid) { return Fd.byId(allPacks(), pid); }, alts: function (l) { return altsOf(l); }, payOf: function (l) { return payOf(l); }, packsOk: false, noKeep: false, all: false, nums: { open: false, month: '', data: null, err: '' }, actErr: '', busy: {}, ui: freshUi(), form: {} };
+  var S = { formPage: FORM_PAGE, now: Date.now(), today: '', id: '', list: { data: null, at: 0, err: '' }, offer: { data: null, at: 0, err: '' }, lines: [], draft: null, drafts: [], edit: false, fast: true, fins: function (l) { var c = l.pid ? Fd.byId(allPacks(), l.pid) : null; return c ? c.prices : []; }, cardOf: function (pid) { return Fd.byId(allPacks(), pid); }, alts: function (l) { return altsOf(l); }, payOf: function (l) { return payOf(l); }, packsOk: false, noKeep: false, all: false, nums: { open: false, month: '', data: null, err: '' }, actErr: '', busy: {}, ui: freshUi(), form: {} };
   var all = [], busy = {}, again = {}, whose = '', closed = false, later = false, taps = {}, tries = {}, saving = false, saveTimer = 0, putTimer = 0, down = false, tried = false, n = 0;
 
   // ---------- this browser's storage ----------
@@ -42,7 +44,7 @@
   function saveView() {
     if (!whose || closed || !S.list.data) return;
     var d = plus(S.list.data, {}); ['settings', 'range', 'limit', 'rate', 'missing'].forEach(function (k) { delete d[k]; });
-    d.offers = d.offers.map(function (o) { var x = plus(o, {}); ['market', 'cash', 'credit', 'paid', 'deal', 'paidCash', 'paidCredit', 'form', 'seller'].forEach(function (k) { delete x[k]; }); return x; });
+    d.offers = d.offers.map(function (o) { var x = plus(o, {}); ['market', 'cash', 'credit', 'paid', 'deal', 'paidCash', 'paidCredit', 'form', 'seller', 'noForm'].forEach(function (k) { delete x[k]; }); return x; });
     put(VIEW, JSON.stringify({ v: 1, who: whose, at: S.list.at, data: d }));
   }
   function loadView() { var o = json(VIEW); if (o && o.v === 1 && o.who && o.who === whose && o.data && Array.isArray(o.data.offers)) S.list = { data: o.data, at: o.at || 0, err: '' }; }
@@ -180,16 +182,25 @@
     }));
     return by.then(still(function (j) { if (j && j.ok) noteMe(j.me); return j; }), still(function (e) { throw e; }));
   }
-  /** the first names of the staff by their code, from the schedule, for whoever is signed in to it here: in memory only */
+  /** the first names of the staff by their code, from the schedule, for whoever is signed in to it here: in memory only. namesOn = they are on their way */
+  var namesOn = false;
   function loadNames() {
     var k = get(SCHED_KEY); if (S.names || !/^[0-9a-fA-F]{32}$/.test(k)) return;
-    S.names = {};
+    S.names = {}; namesOn = true;
     ask(SCHED_API, { action: 'tasksMe', k: k }, 90000).then(function (j) {
-      if (closed || !j || !j.success || !Array.isArray(j.people)) return;
+      namesOn = false; if (closed) return;
+      if (!j || !j.success || !Array.isArray(j.people)) { S.names = null; payWho(); return; }      // asked again at the next closing
       var n = {}; j.people.forEach(function (p) { var f = String(p.name || '').split(' ')[0]; n[f] = (n[f] || 0) + 1; });
       j.people.forEach(function (p) { var f = String(p.name || '').split(' ')[0]; if (f) S.names[p.id] = n[f] > 1 ? p.name : f; });
-      if (S.id) draw();
-    }, function () { S.names = null; });
+      payWho(); if (S.id) draw();
+    }, function () { namesOn = false; S.names = null; payWho(); });
+  }
+  /** the choices of a name, nobody chosen ahead but the one that is given (a shared computer is signed in as one person and used by all) */
+  function whoList(box, sel, chosen) {
+    var n = S.names || {}, ids = Object.keys(n).sort(function (a, b) { return n[a].localeCompare(n[b], 'he'); });
+    box.hidden = !ids.length;
+    sel.innerHTML = '<option value="">לבחור שם</option>' + ids.map(function (x) { return '<option value="' + L.esc(x) + '">' + L.esc(n[x]) + '</option>'; }).join('');
+    sel.value = chosen && n[chosen] ? chosen : '';
   }
   function down_() { return navigator.onLine === false ? 'אין קליטה' : 'השרת לא ענה'; }
   function signedOut(j) {
@@ -244,7 +255,7 @@
     f.busy = true; draw();
     (pick ? Promise.resolve({ ok: true }) : server({ id: o.k }, FORM_DOOR, 2 * ANSWER)).then(function (j) { return j && j.ok ? server({ action: 'card.form', id: o.k, v: o.v, pick: pick || '' }) : j; }).then(function (j) {
       if (closed || S.form !== f || signedOut(j)) return;
-      if (j && j.ok && j.offer) { f.err = ''; f.forms = j.forms || []; f.fit = j.fit || 0; f.busy = false; setOffer(j); if (j.offer.form) { say('✓ טופס המוכר הגיע'); draw(true); } }
+      if (j && j.ok && j.offer) { f.err = ''; f.forms = j.forms || []; f.fit = j.fit || 0; f.busy = false; setOffer(j); if (j.offer.form) { say('✓ הטופס של המוכר מחובר לעסקה'); draw(true); } }
       else { f.err = L.errHe(j) || 'הטפסים באתר לא נקראו.'; if (!L.passing(j)) f.watch = false; if (j && /^(NOT_PAID|CHANGED)$/.test(j.error)) loadOffer(); }
       next();
     }, function () { f.err = down_() + '.'; next(); });
@@ -316,19 +327,36 @@
   /** the one button: what was typed is saved, and what was saved is closed. Above the limit it only goes to a manager */
   function closeNow() {
     var o = S.offer.data; if (!o || !o.deal || o.state === 'waiting') { loadList(); return; }
-    act('card.state', { to: 'נסגרה', pay: L.payWord(o.deal) }, '✓ העסקה נסגרה');
+    act('card.state', plus({ to: 'נסגרה', pay: L.payWord(o.deal) }, closer ? { did: closer } : {}), '✓ העסקה נסגרה');
   }
   function dealGo() {
     afterAt = Date.now();
     if (navigator.onLine === false) { say('אין קליטה, אז העסקה לא נסגרה. כשהקליטה חוזרת לוחצים שוב "סגירת עסקה".'); return; }
     if (S.draft) { after = S.draft.id; save(); } else if (S.offer.data && !S.offer.data.deal) { edit(function () {}); after = S.draft.id; save(); } else closeNow();
   }
-  var openAt = 0;
+  // the last look: the name of whoever closes, chosen every time (APP-93). While the names are on their way the button waits for them, eight seconds at most; a device that gets none closes without one
+  var openAt = 0, step = 0, closer = '', NAMES_ON = 'רשימת השמות נטענת, עוד רגע.';      // step: 0 = just opened, 1 = after 0.6 of a second, 2 = after eight seconds
+  function payWho() {
+    if (!$('payDlg').open) return;
+    whoList($('yWhoBox'), $('yWho'), $('yWho').value); payReady();
+  }
+  function payReady() { var wait = namesOn && step < 2; $('yGo').disabled = !step || wait; if (!wait && $('yErr').textContent === NAMES_ON) $('yErr').textContent = ''; }
+  function payGo() {
+    if (!$('payDlg').open) return;
+    if (looked !== lookNow()) { payShow(); $('yErr').textContent = 'ההצעה השתנתה בינתיים. לבדוק שוב את הסכום.'; return; }       // another phone saved while this one stood open
+    closer = $('yWho').value; if (!$('yWhoBox').hidden && !closer) { $('yErr').textContent = 'לבחור מי סוגר את העסקה.'; $('yWho').focus(); return; }
+    $('payDlg').close(); dealGo();
+  }
   function dealOpen(what) {
     if (what === 'send') { if (!S.draft) edit(function () {}); save(); return; }
     if (what === 'approve') { act('card.approve', { yes: true, note: L.clean(S.ui.note) }, '✓ ההצעה אושרה'); return; }
     if (what !== 'close') return;
-    var x = L.lastLook(S); $('yBody').innerHTML = x.body; $('yGo').innerHTML = 'סגרנו: ' + x.sum; $('yGo').disabled = true; clearTimeout(openAt); openAt = setTimeout(function () { $('yGo').disabled = false; }, 600); $('payDlg').showModal(); $('yH').focus();   // not on the button: an Enter that is held or pressed twice must not close a deal
+    loadNames(); whoList($('yWhoBox'), $('yWho'), ''); $('payDlg').showModal(); payShow(); $('yErr').textContent = namesOn ? NAMES_ON : ''; $('yH').focus();   // not on the button: an Enter that is held or pressed twice must not close a deal
+  }
+  var looked = '';
+  function lookNow() { var x = L.lastLook(S); return x.sum + x.body; }
+  function payShow() {
+    var x = L.lastLook(S); looked = x.sum + x.body; $('yBody').innerHTML = x.body; $('yGo').innerHTML = 'סגרנו: ' + x.sum; $('yGo').disabled = true; step = 0; clearTimeout(openAt); openAt = setTimeout(function () { step = 1; payReady(); openAt = setTimeout(function () { step = 2; payReady(); }, 7400); }, 600);
   }
   // ---------- cancelling: a new offer, an offer that was saved, a deal that was closed ----------
   var WHY = { open: ['המחיר נמוך למוכר', 'המוכר רוצה למכור רק חלק', 'טעות בהקלדה'], closed: ['המוכר התחרט', 'טעות בקלפים או בסכום', 'בעיה בקלף: מצב או זיוף'] };
@@ -349,6 +377,18 @@
   }
   // ---------- approving, closing, opening again: one press, one press id, sent again by itself ----------
   function tapOf(k) { return taps[k] || (taps[k] = id('a')); }
+  /** the seller left with no form: a reason, and who did the deal (whoever closed it is chosen ahead; when that is not known, nobody) */
+  function noFormOpen() {
+    $('nofForm').reset(); $('nErr').textContent = ''; whoList($('nWhoBox'), $('nWho'), (S.offer.data || {}).did);
+    $('nofDlg').showModal(); $('nH').focus();
+  }
+  function noFormGo(e) {
+    e.preventDefault(); if (!$('nofDlg').open) return;
+    var why = L.clean($('nWhy').value), who = $('nWho').value;
+    if (!$('nWhoBox').hidden && !who) { $('nErr').textContent = 'לבחור מי עשה את העסקה.'; return; }
+    if (!why) { $('nErr').textContent = 'לכתוב סיבה קצרה.'; return; }
+    $('nofDlg').close(); act('card.noform', { why: why, did: who }, '✓ סומן בלי טופס. המנהלים מקבלים התראה');
+  }
   function act(what, extra, done) {
     var o = S.offer.data; if (!o || busy.act) return;
     var req = plus({ action: what, id: o.k, v: o.v }, extra), key = JSON.stringify(req), k = o.k, t = 0;
@@ -752,10 +792,15 @@
     }
     else if (a === 'form') { S.form.watch = true; S.form.till = Date.now() + FORM_FOR; formAsk(); }
     else if (a === 'formPick') formAsk(x);
+    else if (a === 'formOff') sure('זה לא הטופס הנכון?', 'הטופס משתחרר והעסקה חוזרת לחכות לטופס של המוכר.', 'לשחרר את הטופס', function () { act('card.form_off', {}, '✓ הטופס שוחרר'); });
+    else if (a === 'noForm') noFormOpen();
+    else if (a === 'noFormOk') act('card.noform_ok', {}, '✓ אושר');
+    else if (a === 'noFormOff') sure('להסיר את הסימון?', 'העסקה תחזור לחכות לטופס של המוכר. מה שסומן נשאר כתוב ב"מה קרה בהצעה".', 'להסיר', function () { act('card.noform_off', {}, '✓ הסימון הוסר'); });
     else if (a === 'reopen') act('card.state', { to: 'נפתחה מחדש' }, '✓ ההצעה פתוחה שוב');
     if (!fast.hidden && !document.querySelector('dialog[open]') && !/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) toQ();
   });
-  $('yGo').addEventListener('click', function () { if (!$('payDlg').open) return; $('payDlg').close(); dealGo(); });
+  $('yGo').addEventListener('click', payGo); $('yWho').addEventListener('change', function () { $('yErr').textContent = ''; });
+  $('nofForm').addEventListener('submit', noFormGo); $('nofForm').addEventListener('input', function () { $('nErr').textContent = ''; });
   $('whyForm').addEventListener('submit', cancelGo); $('whyForm').addEventListener('input', function () { $('wErr').textContent = ''; });
   $('lineForm').addEventListener('submit', lineSave);
   $('lDrop').addEventListener('click', function () { var x = ed.id; formDone('lineDlg'); edit(function (d) { d.lines = d.lines.filter(function (l) { return l.id !== x; }); }); draw(true); });
@@ -847,6 +892,8 @@
   window.addEventListener('pagehide', function () { if (putTimer) draftsPut(); });
 
   fg = get(FG); if (GAMES.indexOf(fg) < 0) fg = '';
+  var asked = /[?&]k=(K-\d{6,8})(&|$)/.exec(location.search);                         // the link of an alert: an address with no # in it
+  if (asked && !location.hash) history.replaceState(null, '', location.pathname + '#' + asked[1]);
   whose = cred().tag; loadView(); draftsLoad(); route(); draw(true); loadList(); flush();
   setInterval(function () { if (!document.hidden) { packsAgain(); if (loadAll()) return; flush(); } }, REFRESH);
   window.addEventListener('online', function () { all.forEach(function (d) { tries[d.id] = 0; }); if (!loadAll()) flush(); });

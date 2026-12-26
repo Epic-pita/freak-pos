@@ -298,7 +298,7 @@
   // ---------- drawing: the list ----------
   function rowHtml(o, S) {
     return '<li><a class="ev" href="#' + esc(o.k) + '"><b><bdi>' + esc(o.k) + '</bdi></b><span class="dim">' + [esc(stamp(o.at || o.day, S.today)), o.seller ? '<bdi>' + esc(o.seller) + '</bdi>' : '', esc(game(o.game).he), o.cards ? '<bdi>' + esc(o.cards) + '</bdi>' : '', many(+o.lines || 0, 'שורה אחת', 'שורות')].filter(Boolean).join(' · ') +
-      (o.state !== 'not_closed' && (o.deal || shown(o.paid)) ? ' · ' + payHe(o.deal || { cash: o.paidCash, credit: o.paidCredit }) : shown(o.market) ? ' · שוק ' + nis(o.market) : '') + '</span>' + (o.out && !done(o) ? OUT : '') + '<span class="chip ' + chip(o.state) + '">' + esc(stateHe(o)) + '</span></a></li>';
+      (o.state !== 'not_closed' && (o.deal || shown(o.paid)) ? ' · ' + payHe(o.deal || { cash: o.paidCash, credit: o.paidCredit }) : shown(o.market) ? ' · שוק ' + nis(o.market) : '') + '</span>' + (o.out && !done(o) ? OUT : '') + (noFormWaits(o) ? '<span class="chip warn">בלי טופס</span>' : '<span class="chip ' + chip(o.state) + '">' + esc(stateHe(o)) + '</span>') + '</a></li>';
   }
   var OUT = '<span class="chip warn">מחוץ לטווח הרגיל</span>';
   function band(S) {
@@ -316,8 +316,9 @@
     if (S.drafts.length) h += '<h3>בטלפון הזה, עוד לא נשמרו</h3><ul>' + S.drafts.map(function (x) {
       return '<li><a class="ev" href="#' + esc(x.k || x.id) + '"><b>' + (x.k ? '<bdi>' + esc(x.k) + '</bdi>' : 'הצעה חדשה') + '</b><span class="dim">' + [esc(game(x.game).he), x.lines.length ? '<bdi>' + esc(x.lines.slice(0, 3).map(function (l) { return String(l.name).slice(0, 40); }).join(', ')) + '</bdi>' : '', many(x.lines.length, 'שורה אחת', 'שורות')].filter(Boolean).join(' · ') + '</span><span class="chip warn">' + (x.out && !x.err ? 'ממתין לשליחה' : 'לא נשמרה') + '</span></a></li>';
     }).join('') + '</ul>';
-    var by = { wait: [], open: [], end: [] };
-    d.offers.forEach(function (o) { by[o.state === 'waiting' ? 'wait' : done(o) ? 'end' : 'open'].push(o); });
+    var by = { wait: [], open: [], end: [] }, nof = d.offers.filter(noFormWaits);
+    if (nof.length) h += '<h3>בלי טופס, מחכות לאישור מנהל</h3><ul>' + nof.map(function (o) { return rowHtml(o, S); }).join('') + '</ul>';
+    d.offers.forEach(function (o) { if (nof.indexOf(o) < 0) by[o.state === 'waiting' ? 'wait' : done(o) ? 'end' : 'open'].push(o); });
     if (by.wait.length) h += '<h3>מחכות לאישור מנהל</h3><ul>' + by.wait.map(function (o) { return rowHtml(o, S); }).join('') + '</ul>';
     h += '<h3>פתוחות</h3>' + (by.open.length ? '<ul>' + by.open.map(function (o) { return rowHtml(o, S); }).join('') + '</ul>' : '<p class="dim">' + (by.wait.length ? 'אין הצעות פתוחות אחרות.' : 'אין הצעות פתוחות.') + '</p>');
     if (by.end.length) h += '<h3>הסתיימו</h3><ul>' + by.end.map(function (o) { return rowHtml(o, S); }).join('') + '</ul>';
@@ -426,8 +427,8 @@
     }
     if ((y = o.approval) && (s === 'approved' || s === 'closed')) h += '<p class="ok">אושרה על ידי ' + (y.role === 'בעלים' || y.role === 'owner' ? 'הבעלים' : 'מנהל') + ', ' + esc(stamp(y.at, S.today)) + (y.note ? '. ' + esc(y.note) : '') + '</p>';
     if (s === 'refused') h += '<p class="late">לא אושרה' + lostWhy(o) + '</p><p class="dim">משנים סכום או מחירים ושולחים שוב.</p>';
-    if (s === 'closed') h += '<div class="big"><p>' + (o.form ? 'לתת למוכר' : 'לתשלום אחרי הטופס') + '</p><p class="k">' + payHe({ cash: o.paidCash, credit: o.paidCredit }) + '</p><p>' + (o.form && o.form.sum === o.paid ? 'טופס המוכר הגיע. עכשיו נותנים לו את הכסף.' : o.form ? 'טופס המוכר הגיע, אבל הסכום בו אחר. בודקים עם המוכר לפני שנותנים כסף.' : 'עכשיו המוכר ממלא את טופס קניית הקלפים. רק אחר כך הוא מקבל את הכסף.') + '</p></div>' + formHtml(S, o) +
-      '<p class="dim">' + (o.closedAt ? 'נסגרה ב-' + esc(stamp(o.closedAt, S.today)) + doneBy(S, o, 'נסגרה') + '. ' : '') + 'הקלפים הולכים לאלבומים או לתצוגה. לא מוסיפים אותם למלאי בקופה.</p>';
+    if (s === 'closed') h += '<div class="big"><p>' + (o.form || o.noForm ? 'לתת למוכר' : 'לתשלום אחרי הטופס') + '</p><p class="k">' + payHe({ cash: o.paidCash, credit: o.paidCredit }) + '</p><p>' + (o.form && o.form.sum === o.paid ? 'טופס המוכר הגיע. עכשיו נותנים לו את הכסף.' : o.form ? '<b class="late">הסכום בטופס שונה: בטופס ' + nis(o.form.sum) + ', סגרנו על ' + nis(o.paid) + '.</b> בודקים עם המוכר לפני שנותנים כסף.' : o.noForm ? 'נעשה בלי טופס. המוכר לא צריך לחכות למנהל.' : 'עכשיו המוכר ממלא את טופס קניית הקלפים. רק אחר כך הוא מקבל את הכסף.') + '</p></div>' + formHtml(S, o) + noFormHtml(S, o, busy) +
+      '<p class="dim">' + (o.closedAt ? 'נסגרה ב-' + esc(stamp(o.closedAt, S.today)) + (o.did ? ' · ' + whoHe(S, o.did) : doneBy(S, o, 'נסגרה')) + '. ' : '') + 'הקלפים הולכים לאלבומים או לתצוגה. לא מוסיפים אותם למלאי בקופה.</p>';
     if (s === 'not_closed') h += '<p>ההצעה בוטלה לפני סגירה' + lostWhy(o) + '</p>';
     if (s === 'cancelled') h += '<div class="big off"><p class="k">העסקה בוטלה</p><p>' + esc(o.why) + ' <span class="dim">' + esc(stamp(o.cancelledAt, S.today)) + doneBy(S, o, 'בוטלה') + '</span></p><p>מה ששולם וחוזר לחנות: <b>' + payHe({ cash: o.paidCash, credit: o.paidCredit }) + '</b></p></div>';
     if (d.can.act && done(o)) h += '<div class="acts"><button type="button" data-act="new">הצעה חדשה</button>' + (s === 'closed' ? !d.can.approve && String(o.closedAt).slice(0, 10) !== S.today ? '<span class="dim">עסקה מיום קודם רק מנהל מבטל.</span>' : '<button type="button" class="quiet bad" data-act="cancel"' + busy + '>ביטול העסקה</button>' : '<button type="button" class="quiet" data-act="copy">לעשות ממנה הצעה חדשה</button>') + '</div>';
@@ -435,25 +436,70 @@
     if (S.actErr) h += '<p class="late" role="alert">' + esc(S.actErr) + '</p>';
     return h ? '<div class="decide">' + h + '</div>' : '';
   }
+  var FORM_GAMES = ['mtg', 'pkm', 'ygo', 'op'];                   // the games the seller's form offers; any other one is 'אחר' there, with its name beside it
+  function formGame(id) { return FORM_GAMES.indexOf(id) >= 0 ? id : 'other'; }
+  function paysHe(p) { return [p.cash ? 'במזומן' : '', p.credit ? 'קרדיט חנות' : ''].filter(Boolean).join(' וגם '); }
+  /** the way to the seller's form with the deal in the address: the sum, the game, the kind of payment and the day. Nothing of the seller */
+  function formUrl(base, o) {
+    if (!base || !o || !(o.paid > 0)) return '';
+    return base + (base.indexOf('?') < 0 ? '?' : '&') + ['sum=' + o.paid, 'game=' + encodeURIComponent(o.game), 'pay=' + [o.paidCash ? 'cash' : '', o.paidCredit ? 'credit' : ''].filter(Boolean).join(','), 'd=' + String(o.closedAt).slice(0, 10)].join('&');
+  }
+  /** what in a form is not as it was agreed → ['הסכום: בטופס 480 ₪, סגרנו על 500 ₪', …] */
+  function formDiff(o, f) {
+    var a = [], cash = o.paidCash > 0, credit = o.paidCredit > 0, way = cash && credit ? '' : cash ? 'מזומן' : 'קרדיט';
+    if (f.sum !== o.paid) a.push('הסכום: בטופס ' + nis(f.sum) + ', סגרנו על ' + nis(o.paid));
+    if ((f.pay || '') !== way) a.push('התשלום: בטופס ' + (f.pay ? esc(f.pay) : 'לא סומנה דרך אחת') + ', סגרנו על ' + payWord({ cash: cash, credit: credit }));
+    if (f.game !== formGame(o.game)) a.push('המשחק: בטופס ' + esc(game(f.game).he) + ', בעסקה ' + esc(game(o.game).he));
+    return a;
+  }
+  /** the form of a seller who stands here, with a mistake in it: the last one that came after the closing, of the same game and with another sum. Older ones stay in the folded list */
+  function formNear(o, list) {
+    return list.filter(function (f) { return String(f.at) >= String(o.closedAt) && f.sum !== o.paid && f.game === formGame(o.game); }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 1);
+  }
+  /** a deal whose seller left with no form (APP-91): the way to say so, and what happened since. d = the list's rights */
+  function noFormWaits(o) { return o.state === 'closed' && !!o.noForm && !o.noForm.ok && !o.form; }
+  function noFormHtml(S, o, off) {
+    var n = o.noForm, d = S.list.data || { can: {} }, who = function (c) { return whoHe(S, c); };
+    if (o.state !== 'closed') return '';
+    if (!n) return o.form || !d.can.act ? '' : '<div class="acts"><button type="button" class="quiet small" data-act="noForm"' + off + '>המוכר הלך בלי למלא טופס</button></div>';
+    var h = '<div class="nof' + (noFormWaits(o) ? ' wait' : '') + '"><p><b>' + (o.form ? 'סומן בלי טופס, ואחר כך הטופס הגיע' : n.ok ? 'נעשה בלי טופס. אושר' : 'נעשה בלי טופס. מחכה לאישור מנהל') + '</b></p><p>הסיבה: <bdi>' + esc(n.why) + '</bdi></p><p class="dim">' +
+      (n.did ? 'עשה את העסקה: ' + who(n.did) + '. ' : '') + 'סומן ב-' + esc(stamp(n.at, S.today)) + (n.did && n.did === n.by ? '' : ' · ' + who(n.by)) + '</p>' + (n.ok ? '<p class="ok">אישר: ' + (who(n.ok.by) || esc(n.ok.role)) + ', ' + esc(stamp(n.ok.at, S.today)) + '</p>' : '');
+    if (!o.form && !n.ok) {
+      if (d.can.approve && !o.ownNoForm) h += '<button type="button" data-act="noFormOk"' + off + '>לאשר שנעשה בלי טופס</button>';
+      else if (d.can.approve) h += '<p>סימנת, עשית או סגרת את העסקה הזו, אז מנהל אחר מאשר.</p>';
+      if (d.can.approve || n.by === S.me) h += '<button type="button" class="quiet small" data-act="noFormOff"' + off + '>סומן בטעות, להסיר</button>';
+    }
+    return h + '</div>';
+  }
   /** the form the seller fills on the site. S.form = { on: the door to it is connected, busy, err, watch: it is looked for by itself, forms: what to choose from, fit: how many of
    *  them fit in day, sum, game and payment }. Of a form only its hour, game, sum and the seller's name are known here */
   function formHtml(S, o) {
-    var f = S.form || {}, list = f.forms || [], h;
+    var f = S.form || {}, list = f.forms || [], fit, near, h, off = f.busy ? ' disabled' : '';
     if (!f.on || !o || o.state === 'not_closed') return '';
-    if (o.form) return '<div class="sform"><span class="chip form on">טופס המוכר: הגיע ב-' + esc(stamp(o.form.at, S.today)) + ' · ' + nis(o.form.sum) + (o.form.hand ? ' · נבחר ביד' : '') + '</span>' + (o.seller ? '<p class="sname">שם המוכר: <b><bdi>' + esc(o.seller) + '</bdi></b></p>' : '') + '</div>';
-    if (o.state !== 'closed') return '<span class="chip form">טופס המוכר: ממלאים אחרי שהמוכר מסכים. שם המוכר יתמלא ממנו לבד.</span>';
-    h = '<div class="sform"><div class="acts"><button type="button" class="chip form" data-act="form"' + (f.busy ? ' disabled' : '') + '>טופס המוכר: ' + (f.fit ? 'לבחור איזה' : 'עוד לא הגיע') + '</button>' +
+    if (o.form) return '<div class="sform"><span class="chip form on">טופס המוכר: אושר · נשלח ב-' + esc(stamp(o.form.at, S.today)) + ' · ' + nis(o.form.sum) + '</span>' + (o.seller ? '<p class="sname">שם המוכר: <b><bdi>' + esc(o.seller) + '</bdi></b></p>' : '') + (o.formOff ? '<button type="button" class="quiet small" data-act="formOff"' + off + '>זה לא הטופס הנכון</button>' : '') + '</div>';
+    if (o.state !== 'closed') return '<span class="chip form">טופס המוכר: ממלאים אחרי שהמוכר מסכים. שם המוכר יתמלא ממנו.</span>';
+    fit = list.filter(function (x) { return x.fit; }); near = fit.length ? [] : formNear(o, list);
+    list = list.filter(function (x) { return !x.fit && near.indexOf(x) < 0; });
+    h = '<div class="sform"><div class="acts"><button type="button" class="chip form" data-act="form"' + off + '>טופס המוכר: ' + (fit.length ? 'מחכה לאישור שלך' : near.length ? 'הגיע עם סכום אחר' : 'עוד לא הגיע') + '</button>' +
       (f.err ? '<span class="late" role="alert">' + esc(f.err) + '</span>' : '<span class="dim">' + (f.watch ? 'נבדק לבד. לחיצה בודקת עכשיו.' : 'לחיצה בודקת שוב.') + '</span>') + '</div>';
-    if (list.length) {
-      var ul = '<ul>' + list.map(function (x) { return '<li><button type="button" class="quiet" data-act="formPick" data-id="' + esc(x.id) + '"' + (f.busy ? ' disabled' : '') + '>' + esc(stamp(x.at, S.today)) + ' · ' + esc(game(x.game).he) + ' · ' + nis(x.sum) + (x.name ? ' · <bdi>' + esc(x.name) + '</bdi>' : '') + '</button></li>'; }).join('') + '</ul>';
-      h += f.fit ? '<p>' + (f.fit === 1 ? 'יש היום עוד הצעה באותו סכום. אם הטופס הזה של המוכר הזה, לוחצים עליו:' : 'יש כמה טפסים שמתאימים. לוחצים על הטופס של המוכר הזה:') + '</p>' + ul
-        : '<details data-row="forms"' + (S.ui.forms ? ' open' : '') + '><summary>' + (list.length === 1 ? 'יש טופס אחד שלא מתאים בדיוק' : 'יש ' + num(list.length) + ' טפסים שלא מתאימים בדיוק') + '</summary>' + ul + '</details>';
-    }
+    if (fit.length) h += '<div class="fask"><p><b>' + (fit.length === 1 ? 'הגיע טופס עם אותו סכום. זה הטופס הנכון?' : 'הגיעו ' + num(fit.length) + ' טפסים עם אותו סכום. איזה מהם של המוכר הזה?') + '</b></p>' + fit.map(function (x) {
+      return '<div class="fone"><p class="fn1">' + (x.name ? '<bdi>' + esc(x.name) + '</bdi>' : 'בלי שם') + '</p><p>' + nis(x.sum) + ' · ' + esc(game(x.game).he) + ' · ' + (x.pay ? esc(x.pay) : 'מזומן וקרדיט') + ' · נשלח ב-' + esc(stamp(x.at, S.today)) + '</p>' +
+        formDiff(o, x).map(function (t) { return '<p class="ask">' + t + '</p>'; }).join('') + '<button type="button" data-act="formPick" data-id="' + esc(x.id) + '"' + off + '>כן, זה הטופס הנכון</button></div>';
+    }).join('') + '<p class="dim">בודקים את השם מול המוכר. עד האישור לא משלמים.</p></div>';
+    near.forEach(function (x) {
+      h += '<div class="fdiff" role="alert"><p><b>הסכום בטופס שונה מהעסקה. לא משלמים עדיין.</b></p><ul>' + formDiff(o, x).map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
+        '<p>' + (x.name ? 'מילא: <bdi>' + esc(x.name) + '</bdi>, ' : 'נשלח ב-') + esc(stamp(x.at, S.today)) + '. אם זה המוכר הזה, הוא ממלא טופס חדש עם הסכום הנכון.</p>' +
+        '<button type="button" class="quiet small" data-act="formPick" data-id="' + esc(x.id) + '"' + off + '>זה הטופס הנכון, הסכום שונה</button></div>';
+    });
+    if (!fit.length) h += '<div class="ffill"><p><b>מה המוכר ממלא בטופס</b></p><dl><div><dt>קלפי איסוף של</dt><dd>' + esc(formGame(o.game) === 'other' ? 'אחר' : game(o.game).he) + (formGame(o.game) === 'other' && o.game !== 'other' ? ' (בפירוט: ' + esc(game(o.game).he) + ')' : '') + '</dd></div><div><dt>סכום</dt><dd>' + nis(o.paid) + '</dd></div><div><dt>קיבלתי תשלום</dt><dd>' + paysHe({ cash: o.paidCash, credit: o.paidCredit }) + '</dd></div></dl>' +
+      (S.formPage ? '<a class="btn" data-formlink href="' + esc(formUrl(S.formPage, o)) + '" target="_blank" rel="noopener noreferrer">לפתוח את הטופס למוכר</a>' : '') + '</div>';
+    if (list.length) h += '<details data-row="forms"' + (S.ui.forms ? ' open' : '') + '><summary>' + (list.length === 1 ? 'יש עוד טופס אחד באתר' : 'יש עוד ' + num(list.length) + ' טפסים באתר') + '</summary><p class="dim">אם אחד מהם של המוכר הזה, לוחצים עליו.</p><ul>' +
+      list.map(function (x) { return '<li><button type="button" class="quiet" data-act="formPick" data-id="' + esc(x.id) + '"' + off + '>' + esc(stamp(x.at, S.today)) + ' · ' + esc(game(x.game).he) + ' · ' + nis(x.sum) + (x.name ? ' · <bdi>' + esc(x.name) + '</bdi>' : '') + '</button></li>'; }).join('') + '</ul></details>';
     return h + '</div>';
   }
   function histHtml(S, o) {
     var h = o && o.history || []; if (!h.length) return '';
-    return '<details class="row" data-row="hist"' + (S.ui.hist ? ' open' : '') + '><summary><span class="v">מה קרה בהצעה</span></summary><div class="more"><ul>' + h.map(function (x) { return '<li>' + esc(stamp(x.at, S.today)) + ' · ' + esc(x.what) + (x.detail ? ' · ' + esc(x.detail) : '') + (x.by ? ' <span class="dim">' + whoHe(S, x.by) + '</span>' : '') + '</li>'; }).join('') + '</ul></div></details>';
+    return '<details class="row" data-row="hist"' + (S.ui.hist ? ' open' : '') + '><summary><span class="v">מה קרה בהצעה</span></summary><div class="more"><ul>' + h.map(function (x) { return '<li>' + esc(stamp(x.at, S.today)) + ' · ' + esc(x.what) + (x.detail ? ' · ' + esc(x.detail) : '') + (x.did && x.did !== x.by ? ' · השם שנבחר: ' + whoHe(S, x.did) + ' <span class="dim">' + (x.by === S.me ? 'בכניסה שלך' : x.by === 'own-code' ? 'בקוד אישי' : 'בכניסה של ' + whoHe(S, x.by)) + '</span>' : x.by ? ' <span class="dim">' + whoHe(S, x.by) + '</span>' : '') + '</li>'; }).join('') + '</ul></div></details>';
   }
   /** somebody else saved this offer after these changes began: both are shown and a person decides */
   function clashHtml(S, o, f, c) {
@@ -701,7 +747,7 @@
 
   /** a refusal of the server in words. n = the number of the line it named */
   function errHe(j) {
-    var e = j && j.error, M = { OWN_SUMS: 'הקלדת סכומים בהצעה הזו, אז מנהל אחר מאשר אותה.', NEEDS_OK: 'ההצעה מחכה לאישור מנהל ואי אפשר לסגור אותה עדיין.', NOT_READY: 'אי אפשר לסגור הצעה לפני שהבעלים מגדיר את האחוזים.', CLOSED: 'ההצעה כבר נסגרה.', NOT_WAITING: 'ההצעה כבר לא מחכה לאישור. לרענן ולבדוק מה השתנה.',
+    var e = j && j.error, M = { NO_REASON: 'לכתוב סיבה קצרה.', BAD_WHO: 'לבחור מי עשה את העסקה.', HAS_FORM: 'הטופס של המוכר כבר מחובר לעסקה.', MARKED: 'כבר סומן בלי טופס. לרענן.', OWN_NOFORM: 'סימנת, עשית או סגרת את העסקה הזו, אז מנהל אחר מאשר.', NO_FORM: 'אין טופס שמחובר לעסקה. לרענן.', OWN_SUMS: 'הקלדת סכומים בהצעה הזו, אז מנהל אחר מאשר אותה.', NEEDS_OK: 'ההצעה מחכה לאישור מנהל ואי אפשר לסגור אותה עדיין.', NOT_READY: 'אי אפשר לסגור הצעה לפני שהבעלים מגדיר את האחוזים.', CLOSED: 'ההצעה כבר נסגרה.', NOT_WAITING: 'ההצעה כבר לא מחכה לאישור. לרענן ולבדוק מה השתנה.',
       RATE_DOWN: 'שער הדולר לא נקרא כרגע. לנסות שוב בעוד דקה.', CHANGED: 'ההצעה השתנתה בטלפון אחר. לבדוק מה נשמר שם ולנסות שוב.', NO_SUM: 'לדרך התשלום הזו אין סכום. כותבים אחוז ושומרים.', NOT_CLOSED: 'ההצעה כבר פתוחה.', NO_OFFER: 'ההצעה הזו לא נמצאה. לרענן.', BAD_GAME: 'לבחור משחק.', BAD_PAY: 'הסכום השתנה בינתיים. לרענן ולסגור שוב.', BAD_DEAL: 'סכום הוא מספר שלם בשקלים.', NO_WHY: 'לבחור למה מבטלים.', PAID: 'העסקה נסגרה. חוזרים ממנה רק עם "ביטול העסקה".', CANCEL_LATE: 'עסקה מיום קודם רק מנהל מבטל.', BAD_SET: 'הערך לא התקבל. אחוז הוא מספר מ-1 עד 100. בשדה הראשון כותבים את הקטן.', BAD_PCT: 'אחוז הוא מספר מ-1 עד 100.',
       BAD_TAP: 'הבקשה לא התקבלה. לרענן ולנסות שוב.', TAB_CHANGED: 'הגיליון של ההצעות שונה ביד ולכן לא נשמר. לפנות למנהל.', NOT_ALLOWED: 'אין לך הרשאה לזה.', BAD_ACTION: 'המסך הזה עוד לא מחובר לשרת.', PRICES_DOWN: 'המחירים לא נטענו. אפשר להקליד מחיר ביד או לנסות שוב.', NOT_PAID: 'ההצעה לא סגורה עכשיו. לרענן.', FORMS_DOWN: 'הטפסים באתר לא נקראו.', FORMS_DENIED: 'אין הרשאה לקרוא את הטפסים באתר. לפנות למנהל.', FORM_GONE: 'הטופס הזה כבר שייך להצעה אחרת.', BAD_FORMS: 'הטפסים באתר לא נקראו.', NO_PRICES: 'למשחק הזה אין מחירים אוטומטיים. מוסיפים שורה ביד.' };
     if (e === 'LONG') return (+j.line ? 'בשורה ' + j.line + ' ' : 'בהערה ') + 'יש טקסט ארוך מדי. לקצר אותו ולנסות שוב.';
@@ -713,7 +759,7 @@
 
   var api = { ODD: ODD, GAMES: GAMES, CONDS: CONDS, FINISHES: FINISHES, SOURCES: SOURCES, NOTE: N, LET: LET, STRANGE: STRANGE,
     esc: esc, wall: wall, dow: dow, dm: dm, dmy: dmy, stamp: stamp, ago: ago, tag: tag, clean: clean, game: game, decode: decode, readList: readList, cond: cond, finish: finish, kindHe: kindHe,
-    staleNote: staleNote, hasPrice: hasPrice, usdOf: usdOf, pct: pct, srcDay: srcDay, isOld: isOld, undated: undated, graded: graded, shopSearch: shopSearch, auto: auto, OTHER: OTHER, markText: markText, byNm: byNm, unmark: unmark, withCond: withCond, withCard: withCard, only: only, wants: wants, jump: jump, offerSums: offerSums, sticker: sticker, hitHtml: hitHtml, liveHtml: liveHtml, monthStep: monthStep, badLine: badLine, counts: counts,
+    staleNote: staleNote, formUrl: formUrl, formDiff: formDiff, formNear: formNear, noFormWaits: noFormWaits, hasPrice: hasPrice, usdOf: usdOf, pct: pct, srcDay: srcDay, isOld: isOld, undated: undated, graded: graded, shopSearch: shopSearch, auto: auto, OTHER: OTHER, markText: markText, byNm: byNm, unmark: unmark, withCond: withCond, withCard: withCard, only: only, wants: wants, jump: jump, offerSums: offerSums, sticker: sticker, hitHtml: hitHtml, liveHtml: liveHtml, monthStep: monthStep, badLine: badLine, counts: counts,
     done: done, shown: shown, bar: bar, render: render, pic: pic, tilesHtml: tilesHtml, toolsHtml: toolsHtml, setsHtml: setsHtml, moreHtml: moreHtml, activeHtml: activeHtml, findNote: findNote, dealBar: dealBar, deal: deal, dealOf: dealOf, dealOut: dealOut, terms: terms, payWord: payWord, payHe: payHe, shekels: shekels, middle: middle, lastLook: lastLook, nmPrice: nmPrice, errHe: errHe, passing: passing };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FreakCards = api;
 })(typeof window !== 'undefined' ? window : this);

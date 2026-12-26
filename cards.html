@@ -67,6 +67,8 @@
 <dialog id="payDlg" aria-labelledby="yH">
   <h2 id="yH" tabindex="-1">סוגרים את העסקה?</h2>
   <div id="yBody"></div>
+  <label class="in col" id="yWhoBox">מי סוגר את העסקה<select id="yWho"></select></label>
+  <p class="err" id="yErr" role="alert"></p>
   <div class="acts col"><button type="button" id="yGo"></button><button type="button" class="quiet" data-close>חזרה להצעה</button></div>
   <p class="dim">אחרי הסגירה המוכר ממלא את טופס קניית הקלפים ואז מקבל את הכסף. טעות אפשר לבטל.</p>
 </dialog>
@@ -78,6 +80,15 @@
     <label class="in col">פירוט<input id="wMore" type="text" autocomplete="off" dir="auto"></label></fieldset>
   <p class="err" id="wErr" role="alert"></p>
   <div class="acts"><button type="submit" id="wGo" class="bad"></button><button type="button" class="quiet" data-close>להשאיר</button></div>
+</form></dialog>
+
+<dialog id="nofDlg" aria-labelledby="nH"><form id="nofForm" novalidate autocomplete="off">
+  <h2 id="nH" tabindex="-1">העסקה נעשתה בלי טופס?</h2>
+  <p>מסמנים רק אם המוכר כבר קיבל את הכסף או הקרדיט והלך. המנהלים מקבלים התראה ואחד מהם מאשר. לא צריך לחכות לזה.</p>
+  <label class="in col" id="nWhoBox">מי עשה את העסקה<select id="nWho"></select></label>
+  <label class="in col">סיבה קצרה<input id="nWhy" type="text" autocomplete="off" dir="auto"></label>
+  <p class="err" id="nErr" role="alert"></p>
+  <div class="acts"><button type="submit">לסמן: נעשה בלי טופס</button><button type="button" class="quiet" data-close>ביטול</button></div>
 </form></dialog>
 
 <dialog id="askDlg" aria-labelledby="aH"><form id="askForm" novalidate>
@@ -104,8 +115,8 @@
     <li>מחפשים קלף ולוחצים על התמונה שלו. הוא נכנס להצעה עם מחיר NM.</li>
     <li>בשורה של הקלף משנים כמות, מצב והדפסה.</li>
     <li>למטה בוחרים מזומן, קרדיט או פיצול. הסכום מחושב לבד ואפשר לשנות אותו.</li>
-    <li>המוכר הסכים: לוחצים "סגירת עסקה", בודקים את הסכום ומאשרים.</li>
-    <li>המוכר ממלא את טופס קניית הקלפים ואז מקבל את הכסף.</li>
+    <li>המוכר הסכים: לוחצים "סגירת עסקה", בוחרים מי סוגר, בודקים את הסכום ומאשרים.</li>
+    <li>המוכר ממלא את טופס קניית הקלפים. כשהטופס מגיע לוחצים "כן, זה הטופס הנכון" ואז נותנים את הכסף.</li>
   </ol><p class="help-dim">המוכר עוד חושב? לוחצים "לשמור בלי לסגור". ההצעה מחכה ברשימה.</p></section>
   <section id="help-add" tabindex="-1"><h3>חיפוש והוספת קלפים</h3><ol>
     <li>כותבים שם, קוד סט או מספר. למשל: mew ex 232/091.</li>
@@ -131,6 +142,12 @@
     <li>ביטול עסקה שנסגרה: פותחים אותה ולוחצים "ביטול העסקה". לוקחים בחזרה את הכסף והקרדיט ומחזירים את הקלפים. עובד מבטל באותו יום, אחר כך רק מנהל.</li>
     <li>הקלפים הולכים לאלבומים או לתצוגה. לא מוסיפים אותם למלאי בקופה.</li>
   </ol><p class="help-dim">כל ביטול נשמר עם השם, השעה והסיבה.</p></section>
+  <section id="help-form" tabindex="-1"><h3>הטופס של המוכר</h3><ol>
+    <li>אחרי הסגירה פותחים למוכר את הטופס. על המסך כתוב מה ממלאים בו.</li>
+    <li>הגיע טופס עם אותו סכום: בודקים את השם מול המוכר ולוחצים "כן, זה הטופס הנכון".</li>
+    <li>הסכום בטופס שונה: עוד לא משלמים. המוכר ממלא טופס חדש.</li>
+    <li>המוכר כבר הלך בלי טופס: לוחצים "המוכר הלך בלי למלא טופס", בוחרים מי עשה את העסקה וכותבים סיבה. מנהל מאשר אחר כך.</li>
+  </ol></section>
   <section id="help-ok" tabindex="-1"><h3>אישור מנהל</h3><ol>
     <li>כשהסכום לתשלום, מזומן וקרדיט יחד, גבוה מהסכום שהבעלים קבע, הכפתור למטה הוא "לשלוח לאישור מנהל".</li>
     <li>המנהל פותח את ההצעה ולוחץ "אישור ההצעה" או "לא מאשר".</li>

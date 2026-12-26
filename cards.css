@@ -223,6 +223,13 @@ button.chip.sm.on::before{content:none}
 .sform summary{min-height:44px;display:flex;align-items:center;color:var(--dim);cursor:pointer}
 .lt{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 0}
 .lt h3{font-size:14px;font-weight:700;color:var(--dim);flex:1 1 150px}
+.fask{margin:12px 0;padding:12px 14px;border-radius:12px;background:#1f3d4b;border:1px solid var(--hi)}.fask p{margin:0}.fask>.dim{margin-top:10px}.fone{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}.fone .fn1{font-size:20px;font-weight:700}.fone .ask{color:#ffe7b0;margin-top:4px}.fone button{width:100%;margin-top:10px}
+.nof{margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}.nof.wait{background:#3a2c0e;border-color:#8a6a2a;color:#ffe7b0}.nof.wait .dim{color:#e6cf9a}.nof p{margin:0}.nof p+p{margin-top:6px}.nof button{margin:10px 0 0;margin-inline-end:8px}
+.fdiff{margin:12px 0;padding:12px 14px;border-radius:12px;background:#3a2c0e;border:1px solid #8a6a2a;color:#ffe7b0}
+.fdiff p{margin:0}.fdiff p+p,.fdiff ul+p{margin-top:8px}.sform .fdiff ul{display:block;margin:6px 0 0;padding-inline-start:18px;list-style:disc}.fdiff button{margin-top:10px}
+.ffill{margin:12px 0;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.ffill p{margin:0}.ffill dl{margin:8px 0 0}.ffill dl div{display:flex;gap:10px;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)}.ffill dt{color:var(--dim)}.ffill dd{margin:0;font-weight:700;text-align:end}
+.ffill .btn{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:10px;border-radius:12px;background:#33687e;color:#fff;font-weight:700;text-decoration:none}
 .sform .sname{margin:8px 0 0;font-size:16px}
 .fastOffer .lns>li{content-visibility:visible}
 .fl{display:grid;grid-template-columns:46px minmax(0,1fr) auto;grid-template-areas:"pic name qty" "ctl ctl ctl" "mk mk mk";gap:6px 10px;align-items:center;padding:8px 0}
