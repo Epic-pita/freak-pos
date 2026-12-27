@@ -26,7 +26,7 @@
   <div id="msg" role="status" hidden></div>
   <div id="work">
     <section id="fast" aria-label="חיפוש קלף" hidden>
-      <div class="qw"><input id="q" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" dir="auto" placeholder="שם, סט ומספר, או קישור TCGplayer" aria-label="חיפוש קלף: שם, או סט ומספר כמו שמודפס על הקלף"></div>
+      <div class="qw"><input id="q" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" dir="auto" placeholder="שם, סט ומספר, או קישור TCGplayer" aria-label="חיפוש קלף: שם, או סט ומספר כמו שמודפס על הקלף"><button type="button" id="qX" aria-label="לנקות את החיפוש" title="לנקות את החיפוש" hidden>✕</button><span id="qAdded" role="status"></span></div>
       <div id="tools" class="tools" role="group" aria-label="סינון וסדר"></div>
       <div id="setPanel" class="panel" hidden><div class="ph"><input id="setQ" type="text" autocomplete="off" spellcheck="false" dir="auto" placeholder="שם הסט או הקוד שלו" aria-label="חיפוש סט"><button type="button" class="quiet small" data-shut>סגירה</button></div><ul id="setList" class="opts"></ul></div>
       <div id="morePanel" class="panel" hidden><div class="grp"><h3>מחיר בדולרים</h3><div class="rng"><label>מ-<input id="lo" type="text" inputmode="decimal" autocomplete="off" dir="ltr"></label><label>עד<input id="hi" type="text" inputmode="decimal" autocomplete="off" dir="ltr"></label></div></div>
@@ -120,6 +120,7 @@
   </ol><p class="help-dim">המוכר עוד חושב? לוחצים "לשמור בלי לסגור". ההצעה מחכה ברשימה.</p></section>
   <section id="help-add" tabindex="-1"><h3>חיפוש והוספת קלפים</h3><ol>
     <li>כותבים שם, קוד סט או מספר. למשל: mew ex 232/091.</li>
+    <li>לוחצים על קלף והוא נכנס להצעה. החיפוש נשאר, כדי להוסיף עוד גרסה שלו. מנקים ב-✕ או מקלידים קלף אחר.</li>
     <li>בסוף אפשר להוסיף x4 לכמות, lp או mp או hp למצב, f לפויל, jp ליפנית.</li>
     <li>"כל הסטים" מצמצם לסט אחד. "סינון" מצמצם לפי הדפסה, שפה, נדירות ומחיר.</li>
     <li>"להסתיר בולק" מסתיר קלפים שמחיר השוק שלהם נמוך מהסכום שכתוב לידו. את הסכום אפשר לשנות.</li>

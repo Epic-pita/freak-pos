@@ -593,7 +593,7 @@
   }
   function html(e, h) { if (e.was !== h) { e.innerHTML = h; e.was = h; } }
   function drawFind() {
-    if (fast.hidden) return;
+    $('qX').hidden = !fq.value; if (fast.hidden) return;
     var pl = fnd.pick && lineOf(fnd.pick), r = fnd.r, set = fnd.f.set ? Fd.setOf(allPacks(), fnd.f.set) : null, hits = r && !r.links && !r.ask.only, act = document.activeElement, back = act && $('morePanel').contains(act) && act.dataset.fk ? [act.dataset.fk, act.dataset.fv] : null, tool = act && $('tools').contains(act) ? act.id || act.dataset.panel : '';
     html($('tools'), L.toolsHtml({ game: fg, st: packSt, f: fnd.f, sort: fnd.sort, open: fnd.open, set: set }));
     if (tool) { var tb = $(tool) || $('tools').querySelector('[data-panel="' + tool + '"]'); if (tb && tb !== document.activeElement) tb.focus({ preventScroll: true }); }
@@ -604,8 +604,10 @@
     if (fnd.open === 'more') { html($('moreList'), L.moreHtml(hits ? r.facets : null, fnd.f)); if (back) Array.prototype.some.call($('moreList').querySelectorAll('[data-fk]'), function (b) { if (b.dataset.fk === back[0] && b.dataset.fv === back[1]) { b.focus(); return true; } return false; }); }
     if (document.activeElement !== $('bulkOn')) $('bulkOn').checked = bulk.on; if (document.activeElement !== $('bulkUsd')) $('bulkUsd').value = bulk.usd;
     html(tiles, r && (r.links ? r.cards.length : r.ask.words.length && !r.ask.only) ? L.tilesHtml(r, fnd.at, Fd.first, onWay()) + (r.all > r.cards.length ? '<li class="tile none"><button type="button" class="tb" data-morecards="1"><span class="tn">עוד קלפים</span><small>' + (r.all - r.cards.length).toLocaleString('en-US') + ' נוספים</small></button></li>' : '') : '');
+    inOffer();
     html($('qNote'), L.findNote({ r: r, link: fnd.link, q: L.clean(fq.value), st: packSt, day: whenOf(fg && packs[fg] ? fg : GAMES.filter(function (g) { return packs[g]; })[0]), today: S.today, rate: S.list.data && S.list.data.rate, pick: pl ? pl.name : '' }));
   }
+  function clearQ() { fq.value = ''; fnd.pick = ''; kept = ''; fnd.at = 0; look(); fq.focus({ preventScroll: true }); }
   function whenOf(g) { var P = packs[g]; if (!P || !P.asOf) return ''; var w = L.wall(Date.parse(P.asOf)); return w.iso + ' ' + w.hm; }
   /** every set of the games that are searched, for the panel while nothing is typed */
   function setsAll() { var a = []; inPacks().forEach(function (P) { P.sets.forEach(function (x, i) { a.push(Fd.setOf([P], P.game + ':' + i)); }); }); return a.sort(function (x, y) { return x.day < y.day ? 1 : x.day > y.day ? -1 : 0; }).slice(0, $('setQ').value ? a.length : 120).map(function (x) { x.n = ''; return x; }); }
@@ -614,9 +616,11 @@
   function toQ() { if (FINE || document.activeElement === fq) fq.focus({ preventScroll: true }); }
   function toPrice(x) { var i = host.querySelector('[data-price="' + x + '"]'); if (i) { i.focus(); i.select(); } }
   /** a card of the search goes into the offer, or becomes the card of the line that asked which one it is. The very same card again raises the quantity of its line */
-  var tookAt = -1e3;
+  var tookAt = -1e3, took = '', kept = '', keptId = '';      // kept: what stood in the search when a card of it went in, until it is changed (APP-110); keptId: that card
   function take(i, k) {
     var r = fnd.r, c = r && r.cards[i]; if (!c || !S.edit) return;
+    if (!r.links && took === c.id + ':' + k && performance.now() - tookAt < 500) return;     // the results stay under the finger now: a double press is one card
+    var stay = !(fnd.pick && lineOf(fnd.pick));                                             // a line that asked which card it is wrote the search by itself: that one goes when it is answered
     if (r.links) { addLinks(r.links); return; }
     var h = hitOf(c, c.prices[k]), day = dayOf(c.g), a = r.ask, x = '';
     if (fnd.pick && lineOf(fnd.pick)) { x = fnd.pick; snap('בחירת קלף לשורה'); edit(function (d) { d.lines = d.lines.map(function (l) { return l.id === x ? plus(L.withCard(plus(l, { finish: '' }), h, day, S.today), { g: c.g, id: x }) : l; }); major(d); }); }
@@ -630,8 +634,18 @@
         major(d);
       });
     }
-    tookAt = performance.now(); fnd.pick = ''; fq.value = ''; fnd.open = ''; S.ui.last = x; look(); draw(true);
-    var l2 = lineOf(x); if (l2 && !L.hasPrice(l2) && l2.cond !== 'NM') toPrice(x); else toQ();
+    tookAt = performance.now(); took = c.id + ':' + k; fnd.pick = ''; S.ui.last = x;
+    if (stay) { fnd.at = i; kept = fq.value; keptId = c.id; $('qAdded').textContent = ''; setTimeout(function () { $('qAdded').textContent = 'נוסף להצעה: ' + c.name; }, 50); } else { fq.value = ''; fnd.open = ''; }         // the words, the results and the narrowing stay, for another version of the same card (APP-110)
+    look(); draw(true);
+    var l2 = lineOf(x); if (l2 && !L.hasPrice(l2) && l2.cond !== 'NM') toPrice(x); else { toQ(); if (stay && document.activeElement === fq) fq.select(); }   // marked: typing the next card replaces it at once
+  }
+  /** is the marked card the one that has just gone in, with nothing changed since? Not when a line asks which card it is, when the card was taken off, or when another card is marked */
+  function justIn() { var c = fnd.r && fnd.r.cards[fnd.at]; return !!(kept && kept === fq.value && !fnd.pick && c && c.id === keptId && (S.draft ? S.draft.lines : S.lines || []).some(function (l) { return String(l.pid) === String(c.id); })); }
+  function toWords() { fq.focus(); if (kept && kept === fq.value) fq.select(); }          // back to the search after an add: typing the next card replaces the words
+  /** on each card of the results: how many of it are in the offer now */
+  function inOffer() {
+    var r = fnd.r, have = {}; (S.draft ? S.draft.lines : S.lines || []).forEach(function (l) { if (l.pid) have[l.pid] = (have[l.pid] || 0) + (+l.qty || 1); });
+    Array.prototype.forEach.call(tiles.querySelectorAll('.tb[data-hit]'), function (b) { var c = r && r.cards[+b.dataset.hit], q = c && have[c.id]; if (q) b.setAttribute('data-in', 'בהצעה: ' + q); else b.removeAttribute('data-in'); });
   }
   /** links of TCGplayer that were pasted: each card by its number, from what this device already holds. A number that is not there becomes a line that keeps
    *  the link (its number), and a person types the price. → false when nothing was added */
@@ -715,7 +729,7 @@
   }, true);
   host.addEventListener('keydown', function (e) {                                     // Enter in a price goes to the next one
     if (e.key !== 'Enter' || !e.target.dataset.price) return;
-    e.preventDefault(); if (!fast.hidden) { fq.focus(); return; }                    // on the fast screen: back to the search, for the next card
+    e.preventDefault(); if (!fast.hidden) { toWords(); return; }                    // on the fast screen: back to the search, for the next card
     var all = Array.prototype.slice.call(host.querySelectorAll('[data-price]')), next = all[all.indexOf(e.target) + 1];
     if (next) { next.focus(); next.select(); } else e.target.blur();
   });
@@ -810,19 +824,22 @@
   // the search field and the cards under it
   function mark() { Array.prototype.forEach.call(tiles.children, function (li, i) { li.classList.toggle('on', i === fnd.at); if (i === fnd.at && li.scrollIntoView) li.scrollIntoView({ block: 'nearest' }); }); }
   function handOpen(q) { if (!S.edit) return; fq.value = ''; look(); lineOpen(plus(newLine({ name: q }), { id: '' })); }
-  fq.addEventListener('input', function () { fnd.at = 0; look(); });
+  fq.addEventListener('input', function () { kept = ''; fnd.at = 0; look(); });
+  $('qX').addEventListener('mousedown', function (e) { e.preventDefault(); });
+  $('qX').addEventListener('click', clearQ);
   fq.addEventListener('keydown', function (e) {
     var r = fnd.r, n = r ? r.cards.length : 0;
-    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) { e.preventDefault(); fnd.at = (fnd.at + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; mark(); }
-    else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z' || e.key === 'ז') && !fq.value && S.ui.undo) { e.preventDefault(); undo(); }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) { e.preventDefault(); fnd.at = (fnd.at + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; kept = ''; mark(); }
+    else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z' || e.key === 'ז') && (!fq.value || fq.value === kept) && S.ui.undo) { e.preventDefault(); undo(); }
     else if (e.key === 'Escape' && fnd.open) { e.preventDefault(); panel(fnd.open); }
-    else if (e.key === 'Escape' && (fq.value || fnd.pick)) { e.preventDefault(); fq.value = ''; fnd.pick = ''; look(); }
+    else if (e.key === 'Escape' && (fq.value || fnd.pick)) { e.preventDefault(); clearQ(); }
     else if (e.key === 'Enter') {
       e.preventDefault();
       if (e.ctrlKey || e.metaKey) { var gd = $('goDeal'); if (gd && !gd.disabled) dealOpen(gd.dataset.go); return; }
       var q = L.clean(fq.value); if (!q || !S.edit || !r) return;
       if (r.links) { addLinks(r.links); return; }
       if (r.ask.only === 'qty') { var ll = lastLine(); if (ll) { snap('שינוי כמות'); setLine(ll.id, plus(ll, { qty: r.ask.qty })); S.ui.last = ll.id; } fq.value = ''; look(); draw(true); }   // x4 alone: the quantity of the last card
+      else if (n && justIn()) say('הקלף כבר בהצעה. לעוד אחד לוחצים עליו. לגרסה אחרת חיצים ו-Enter.');      // Enter again, with nothing changed since: never a second card by mistake
       else if (n) take(fnd.at, Fd.first(r.cards[fnd.at], r.ask.fin));
       else if (allPacks().length && !onWay()) handOpen(q);
     }

@@ -188,6 +188,13 @@ body.fastOn #top{position:static}
 #fast{padding-top:4px}
 .qw{position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0 6px}
 #q{font-size:19px;min-height:54px;padding:12px 14px;border:2px solid var(--hi);border-radius:12px}
+#q{padding-left:58px}
+#qX{position:absolute;left:5px;top:13px;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--ink);font-size:19px}
+#qX[hidden]{display:none}
+#qAdded{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#qX:focus-visible{outline:3px solid var(--hi)}
+.tb[data-in]{position:relative;border-color:#3f9b62}
+.tb[data-in]::after{content:'✓ ' attr(data-in);position:absolute;top:6px;left:6px;right:6px;direction:rtl;text-align:center;padding:4px;border-radius:8px;background:#17382a;color:#c9f0d6;font-size:13.5px;font-weight:700}
 #q:focus{outline:none;box-shadow:0 0 0 3px #5aa3c24d}
 #games{margin:2px 0 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 #games::-webkit-scrollbar{display:none}
