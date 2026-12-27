@@ -19,6 +19,11 @@
   body[data-ui=arrived] label.ln{color:var(--ui-text); font-size:15px; font-weight:400; cursor:pointer}
   .ln input{flex:none; width:24px; height:24px; margin:0}
   .ln .nm{flex:1; min-width:0; overflow-wrap:anywhere}
+  .ln .aside{display:block; color:var(--ui-good); font-weight:700}
+  #reminders{position:sticky; top:var(--ui-top); z-index:1; max-height:40vh; overflow-y:auto}
+  #reminders .ui-card{display:flex; align-items:center; justify-content:space-between; gap:12px; overflow-wrap:anywhere}
+  #reminders .ui-btn{flex:none; white-space:nowrap}
+  #reminders:not(:empty){margin-bottom:12px}
   .ln .qty{flex:none; font-weight:700}
   .ln.got .nm{color:var(--ui-dim)}
   .ln .ok{flex:none; color:var(--ui-good); font-weight:700}
@@ -40,6 +45,7 @@
 </header>
 <main class="ui-page">
   <div class="ui-head"><h1>משלוחים שהגיעו</h1><button id="refresh" type="button" class="ui-ref">↻ רענון</button></div>
+  <div id="reminders" role="status"></div>
   <p id="lead">הגיע משלוח? מוצאים את הספק, מסמנים מה הגיע ולוחצים "לסמן שהגיעו".</p>
   <input id="q" type="search" class="hide" placeholder="חיפוש לפי ספק או מוצר" aria-label="חיפוש לפי ספק או מוצר" autocomplete="off">
   <div id="note" role="status"></div>
@@ -52,6 +58,8 @@
     <li>מסמנים את השורות שהגיעו ולוחצים "לסמן שהגיעו". מה שלא סומן נשאר ברשימה.</li>
     <li>יש הזמנות שאפשר לסמן רק כשהכול הגיע. בהן לוחצים "הכול הגיע" ואז שוב "בטוח? הכול הגיע".</li>
   </ol></section>
+  <section><h3>לשים בצד</h3><p>כתוב "לשים בצד ×3"? שימו בצד 3 יחידות ללקוחות שמחכים למוצר. אחרי הסימון התזכורת נשארת עד שלוחצים "לסגור".</p>
+    <p>אם אין חיבור לבקשות הלקוחות אפשר להמשיך לסמן מה הגיע.</p></section>
   <section><h3>סימנתם בטעות</h3><ol>
     <li>במשך שעה אחרי הסימון אפשר ללחוץ "סימנתי בטעות". זה מבטל את כל הסימונים שלכם בהזמנה הזאת.</li>
     <li>אם מישהו אחר סימן באותה הזמנה, או אם עברה שעה, פונים למנהל.</li>
@@ -66,12 +74,16 @@
 /* SUP-44, MGR-29 (26/12/2026): whoever is on shift marks what arrived from a supplier. The page asks the staff app for a short pass (audience
    freak-suppliers) and the catalog's server for the list "arrivals": supplier, item and ordered quantity only. The server decides what the person may
    see and mark; this page only draws its answer. The marks are the same records as those of tasks.html (transit / arrived_lines, arrived, restore). */
-const BUILD = 'a1.0';
+const BUILD = 'a1.1';
 const G = 'https://script.google.com/macros/s/', QS = new URLSearchParams(location.search), LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 // the same addresses as tasks.html: ?api=test = the TEST copies, ?api=local = the local trial
 const MODE = QS.get('api') === 'test' ? 'test' : QS.get('api') === 'local' && LOCAL ? 'local' : 'live';
 const API = MODE === 'local' ? location.origin + '/api' : G + (MODE === 'test' ? 'AKfycbyzPhJi5UxWBqaJ7hlorCI-iiT_qprXfK8XHE3BHXWVGmNVrD7JWmMiiG5BldURbjPl8A/exec' : 'AKfycbyCy0D7QPJNjpVIPP7NkNC38rkACV0t-O1C_m-SDsBUTFysG-Q0QUjtDPjI3Go8iYUZfw/exec');
 const APP_API = MODE === 'local' ? location.origin + '/app' : G + (MODE === 'test' ? 'AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw/exec' : 'AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA/exec');
+const REQUESTS_LIVE_API = 'https://script.google.com/macros/s/AKfycbx2RFLSfZSlH_FrR8xXWRiW4BvOO77lMWS5zXeDAvK1g_IXeW4VFMoNKrlm3wiYWFKC7w/exec';
+const REQUESTS_TEST_API = 'https://script.google.com/macros/s/AKfycbwdutmsWS9ig4pXuYd-_R5Ig03JhifRlEDT3dzFQtFqFvoVbKR2wOZ5Hs1W9WBxSxTl/exec';
+const REQUESTS_API = MODE === 'test' ? REQUESTS_TEST_API : MODE === 'local' ? location.origin + '/api' : REQUESTS_LIVE_API;
+const REQUESTS_MS = 20000, REQUESTS_EVERY = 60000;
 const APP_PAGE = 'https://epic-pita.github.io/freak-app/' + (MODE === 'live' ? '' : 't1/');
 const POLL_MS = 60000;
 
@@ -127,13 +139,107 @@ async function ask(body){
   }catch(e){ return { stop: 'net' }; }
 }
 
+/* ---- optional counts, held only in memory ---- */
+let counts = new Map(), requestsAt = 0, pending = null, expiry;
+let reminders = [], reminderSession = '';
+const reminderKey = 'freak_arrived_reminders';
+function syncReminders(){
+  const session = sid();
+  if (session === reminderSession && session) return;
+  reminderSession = session;
+  clearCounts();
+  reminders = [];
+  // Use the same sign-in tag as the event view. Never write the session itself.
+  const tag = sessionTag(session);
+  try{
+    const saved = JSON.parse(sessionStorage.getItem(reminderKey));
+    if (session && saved?.tag === tag && Array.isArray(saved.items)) reminders = saved.items;
+    else sessionStorage.removeItem(reminderKey);
+  }catch(e){ /* storage may be disabled */ }
+  drawReminders();
+}
+function clearPrivate(){
+  clearCounts();
+  reminders = [];
+  $('reminders').replaceChildren();
+  try{ sessionStorage.removeItem(reminderKey); }catch(e){}
+}
+function clearCounts(){
+  clearTimeout(expiry);
+  if (pending) pending.abort();
+  pending = null;
+  requestsAt = 0;
+  counts.clear();
+}
+function expireCounts(){
+  const redraw = counts.size;
+  if (reminderSession !== sid()) syncReminders();
+  if (Date.now() - requestsAt >= 3 * REQUESTS_EVERY){
+    counts.clear();
+    if (redraw) draw();
+  }
+}
+async function readCustomerRequests(session, force){
+  if (!session || (!force && (pending || Date.now() - requestsAt < REQUESTS_EVERY))) return;
+  if (pending) pending.abort();
+  const controller = pending = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUESTS_MS);
+  const post = async (url, body) => {
+    for (let i = 0; i < 3 && !controller.signal.aborted; i++){
+      const response = await fetch(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify(body), signal:controller.signal });
+      const a = response.ok ? await response.json() : null;
+      if (a?.error !== 'GET_NOT_POST' && a?.code !== 'GET_NOT_POST') return a;
+    }
+    return null;
+  };
+  const next = new Map();
+  let answered = false, denied = false;   // no answer at all says nothing about the customers: what is shown stays until an answer, or until it is 3 minutes old
+  try{
+    const auth = await post(APP_API, { a:'pass', sid:session, aud:'freak-requests' });
+    if (controller.signal.aborted) return;
+    denied = auth?.ok === false && auth.code !== 'retry';   // a refusal is an answer: the marks leave
+    if (auth?.ok !== true || typeof auth.pass !== 'string' || !auth.pass) return;
+    const result = await post(REQUESTS_API, { action:'forArrivals', p:auth.pass });
+    if (controller.signal.aborted) return;
+    denied = result?.ok === false && !['ERROR','FAILED','BUSY_LOCK'].includes(result.code);
+    if (result?.ok !== true || !result.counts || typeof result.counts !== 'object' || Array.isArray(result.counts)) return;
+    for (const [code, qty] of Object.entries(result.counts)){
+      if (code && Number.isSafeInteger(qty) && qty > 0) next.set(code, qty);
+    }
+    answered = true;
+  }catch(e){ /* The supplier list and its marks have their own connection. */ }
+  finally{
+    clearTimeout(timer);
+    if (pending === controller){
+      pending = null;
+      const hadCounts = counts.size;
+      if (sid() !== session) syncReminders();
+      else if (denied) clearPrivate();
+      else if (answered && !controller.signal.aborted){
+        counts = next;
+        requestsAt = Date.now();
+        clearTimeout(expiry);
+        expiry = setTimeout(expireCounts, 3 * REQUESTS_EVERY);
+      }
+      if (hadCounts || counts.size) draw();
+    }
+  }
+}
+
 /* ---- the list ---- */
-async function load(){
+async function load(force = false){
+  expireCounts();
   if (loading) return; loading = true; $('refresh').disabled = true;
+  const session = sid();
   const a = await ask({ action:'arrivals' });
   loading = false; $('refresh').disabled = false;
-  if (a.ok && Array.isArray(a.orders)){ orders = a.orders; stop = ''; tidy(); }
-  else { stop = a.stop || 'net'; if (stop !== 'net') orders = null; }
+  if (session !== sid()) return load(force);
+  if (a.ok && Array.isArray(a.orders)){
+    orders = a.orders; stop = ''; tidy();
+    readCustomerRequests(session, force);
+  }
+  else { stop = a.stop || 'net'; if (stop !== 'net'){ orders = null; clearPrivate(); } }
   draw();
 }
 /** a tick stays only while its line is still on the way */
@@ -165,6 +271,7 @@ function card(o, n){
     if (can){ const b = el('input'); b.type = 'checkbox'; b.id = 'l' + o.key + i; b.checked = set.has(l.id); b.disabled = wait;
       b.onchange = () => { const s = ticks.get(o.key) || new Set(); b.checked ? s.add(l.id) : s.delete(l.id); s.size ? ticks.set(o.key, s) : ticks.delete(o.key); sureKey = ''; draw(); }; r.append(b); }
     const nm = el('span', 'nm'); nm.append(el('bdi', '', l.name)); r.append(nm);
+    if (!l.got && counts.has(l.id)) nm.append(el('span', 'aside', 'לשים בצד ×' + counts.get(l.id)));
     if (l.qty) r.append(el('span', 'qty ui-num', '×' + l.qty));
     if (l.got) r.append(el('span', 'ok', '✓ הגיע'));
     c.append(r);
@@ -181,29 +288,71 @@ function card(o, n){
 }
 
 /* ---- a mark ---- */
+function drawReminders(){
+  const cards = new Map();
+  for (const item of reminders) cards.set(item.code, item);
+  $('reminders').replaceChildren();
+  for (const {code, name, qty} of cards.values()){
+    const row = el('div', 'ui-card'), close = el('button', 'ui-btn', 'לסגור');
+    close.type = 'button';
+    close.onclick = () => {
+      reminders = reminders.filter(item => item.code !== code);
+      saveReminders();
+    };
+    row.append(el('span', '', 'לשים בצד: ' + name + ' ×' + qty + '. מחכים לו לקוחות'), close);
+    $('reminders').append(row);
+  }
+}
+function sessionTag(session){
+  let tag = 5381;
+  for (const ch of session) tag = ((tag << 5) + tag + ch.charCodeAt(0)) >>> 0;
+  return tag;
+}
+function saveReminders(){
+  const tag = sessionTag(reminderSession);
+  try{
+    if (reminders.length) sessionStorage.setItem(reminderKey, JSON.stringify({tag, items:reminders}));
+    else sessionStorage.removeItem(reminderKey);
+  }catch(e){ /* still show the cards in this tab */ }
+  drawReminders();
+}
 async function send(o, answer, codes){
   if (busy.has(o.key)) return;
+  const marked = new Set(codes);
+  const selected = o.lines.filter(l => l.id && !l.got && (answer === 'arrived' || marked.has(l.id)));
+  const session = sid();
   const what = answer + '|' + (codes || []).slice().sort().join(','), was = sending.get(o.key);
   const job = was && was.what === what ? was : { what, uuid: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14) };
   sending.set(o.key, job); busy.add(o.key); draw();
   const a = await ask({ action:'answer', uuid: job.uuid, kind:'transit', key: o.key, answer, value: codes ? { codes } : {} });
   busy.delete(o.key);
+  expireCounts();
+  if (sid() !== session) return load();
   if (a.stop === 'net' || a.error === 'FAILED' || a.error === 'BUSY_LOCK'){ draw(); toast('לא נשמר. מנסים שוב בעוד רגע.', true); return; }   // the ticks stay, and the same number is sent again
   sending.delete(o.key);
+  if (a.ok){
+    if (answer === 'restore') reminders = reminders.filter(item => item.key !== o.key);
+    for (const line of selected){
+      const qty = counts.get(line.id);
+      if (qty) reminders.push({ key:o.key, code:line.id, name:line.name, qty });
+    }
+    saveReminders();
+  }
   if (a.ok){ ticks.delete(o.key); toast(answer === 'restore' ? 'הסימון בוטל' : answer === 'arrived' ? 'סומן שהכול הגיע' : codes.length === 1 ? 'סומנה שורה אחת שהגיעה' : 'סומנו ' + codes.length + ' שורות שהגיעו'); }
-  else if (a.stop){ stop = a.stop; orders = null; draw(); return; }
+  else if (a.stop){ stop = a.stop; orders = null; clearPrivate(); draw(); return; }
   else toast(SAY[a.error] || 'לא נשמר. לוחצים "רענון" ומנסים שוב.', true);
   draw(); await load();
 }
 function toast(text, bad){ const t = $('toast'); t.textContent = text; t.className = 'ui-toast' + (bad ? ' err' : ''); clearTimeout(t._h); t._h = setTimeout(() => t.classList.add('hide'), bad ? 6000 : 3500); }
 
-$('refresh').onclick = load;
+$('refresh').onclick = () => load(true);
+if (typeof window !== 'undefined') window.addEventListener('storage', expireCounts);
 $('q').oninput = draw;
 $('foot').textContent = 'גרסה ' + BUILD;
 document.querySelector('.ui-home').href = APP_PAGE;
 document.addEventListener('click', ev => { const h = $('help'); if (ev.target.closest('[data-help]')) h.showModal(); else if (ev.target === h || ev.target.closest('[data-hclose]')) h.close(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !busy.size) load(); });
-setInterval(() => { if (!document.hidden && !busy.size && (!stop || stop === 'net')) load(); }, POLL_MS);
+document.addEventListener('visibilitychange', () => { expireCounts(); if (!document.hidden && !busy.size) load(); });
+setInterval(() => { expireCounts(); if (!document.hidden && !busy.size && (!stop || stop === 'net')) load(); }, POLL_MS);
 draw(); load();
 </script>
 <script src="./ui.js" defer></script>

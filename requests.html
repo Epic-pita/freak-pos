@@ -415,13 +415,14 @@ $('keySave').onclick = ()=>{ const k=$('keyIn').value.trim(); if(k.length<12) re
 
 /* ================= LIST ================= */
 let listAt = 0;
+let listSeq = 0;
 async function loadList(){
   if(!BOOT) return start();
-  const my = GEN;
+  const my = GEN, seq = ++listSeq;
   busy(true);
   const r = await post({ action:'list' });
   busy(false);
-  if(my!==GEN) return;                         // another person's page by now
+  if(my!==GEN || seq!==listSeq) return;
   if(!r.ok){
     // a list that did not come is never shown as "nothing to do": the last one stays, with its hour, under the red line
     $('listMsg').innerHTML='<div class="banner red">'+(LIST ? 'הרשימה לא התעדכנה. ' : 'הרשימה לא נטענה. ')+esc(r.error)+' <button type="button" onclick="loadList()">לנסות שוב</button></div>';

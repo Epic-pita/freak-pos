@@ -250,6 +250,12 @@
   .line .t{flex:1; min-width:0; overflow-wrap:anywhere}
   .line .t .s{font-size:12px; color:var(--dim); font-family:var(--mono)}
   .line .q{font-family:var(--mono); font-weight:700; font-size:16px; white-space:nowrap}
+  #customerRequests summary{list-style:none}   /* the page's own chip with its own arrow, as the other folds */
+  #customerRequests summary::-webkit-details-marker{display:none}
+  #customerRequests summary::after{content:' ▾'}
+  #customerRequests [open] summary::after{content:' ▴'}
+  #customerRequests .line{width:100%; text-align:start}
+  #customerRequests div.line{cursor:default}
   .line .e{font-family:var(--mono); color:var(--dim); font-size:13px; white-space:nowrap}
   .line .rm,.srow .rm{background:var(--red-soft); color:#f0b4ac; border:1px solid var(--red); padding:9px 12px; font-size:13px; flex:none}
   .rm.rmout{min-height:40px}   /* or1.2: 'הסר' on a line of mine whose item is now sold out (a 40 px thumb target) */
@@ -452,6 +458,7 @@
   <div class="strip"><span id="dot"></span><span id="upd"></span><span id="ver"></span></div>
   <div id="top"><div id="tabs" class="ui-tabs"></div></div>
   <div id="banners"></div>
+  <div id="customerRequests"></div>
   <div id="view"></div>
   <div id="pnote"></div>
 </main>
@@ -700,6 +707,7 @@ async function postOnce(auth, body, ms){
       body: JSON.stringify({ ...auth, env: ENV || undefined, sup: SUP, build: BUILD, ...body }) }, ms);
     const js = await r.json();
     if (js && js.who){ who = js.who; brainGate(); }   // or1.8 (L17): the moment this phone learns it is not the manager, the brain's figures go
+    if (js?.who && who !== 'admin' && requestRows.length){ requestRows = []; showCustomerRequests(); }
     if (!(js && js.error === 'GET_NOT_POST') || i >= 3) return js;
   }
 }
@@ -726,6 +734,107 @@ async function post(body, ms=45000){
  * The session id and the pass live in memory only: never written, never in a URL, never in the queue. The addresses are the app's public ones. */
 const SID_RE = /^[A-Za-z0-9_-]{40,64}$/, APP_SID = 'freak_app_session', APP_MS = 30000;
 const APP_API = MODE==='test' ? 'https://script.google.com/macros/s/AKfycbxs0ebx-l1Z-kjWriJb8itLkUvTz1cbmhiqkxdEKMUe9cOTls_RAe-veNmB0QtWINl-Dw/exec' : MODE==='local' ? location.origin + '/app' : 'https://script.google.com/macros/s/AKfycbyFl51NOb7BCmngZGamwe4Hn7xkoJjQBn9dvkBPswMOZa3yrPazmSYye3BDLEV5Xa7icA/exec';
+// Separate deployments and credentials for the read-only customer requests list.
+const REQUESTS_LIVE_API = 'https://script.google.com/macros/s/AKfycbx2RFLSfZSlH_FrR8xXWRiW4BvOO77lMWS5zXeDAvK1g_IXeW4VFMoNKrlm3wiYWFKC7w/exec';   // the same as LIVE_API of requests.html
+const REQUESTS_TEST_API = 'https://script.google.com/macros/s/AKfycbwdutmsWS9ig4pXuYd-_R5Ig03JhifRlEDT3dzFQtFqFvoVbKR2wOZ5Hs1W9WBxSxTl/exec';
+const REQUESTS_API = MODE==='test' ? REQUESTS_TEST_API : MODE==='local' ? location.origin + '/api' : REQUESTS_LIVE_API;
+const REQUESTS_MS = 20000, REQUESTS_EVERY = 60000;   // it never holds the order, so a slow server gets its time; asked again while the page is open: what was ordered meanwhile leaves
+let requestsRead = 0, requestsAt = 0, requestsGood = 0, requestsSid = '', requestsExpiry, requestRows = [];
+
+/** after every good read of the order: the fold is asked for again when its minute passed, and drawn again when the page was (a new catalogue may hold the product now) */
+function tickCustomerRequests(redraw){
+  if (Date.now() - requestsAt > REQUESTS_EVERY){ requestsAt = Date.now(); readCustomerRequests(); }
+  else if (redraw) showCustomerRequests();
+}
+function expireCustomerRequests(){
+  if (requestRows.length && (appSid() !== requestsSid || who !== 'admin' || Date.now() - requestsGood >= 3 * REQUESTS_EVERY)){
+    requestRows = []; showCustomerRequests();
+  }
+}
+async function readCustomerRequests(){
+  const read = ++requestsRead, sid = appSid();
+  expireCustomerRequests();
+  if (who !== 'admin' || !sid) return;
+  let rows;
+  const controller = new AbortController();
+  const timer = setTimeout(()=>controller.abort(), REQUESTS_MS);
+  const send = async (url, body) => {
+    for (let i = 0; i < 3 && !controller.signal.aborted; i++){
+      const response = await fetch(url, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body:JSON.stringify(body), signal:controller.signal });
+      const a = response.ok ? await response.json() : null;
+      if (a?.error !== 'GET_NOT_POST' && a?.code !== 'GET_NOT_POST') return a;
+    }
+    return null;
+  };
+  try{
+    const auth = await send(APP_API, { a:'pass', sid, aud:'freak-requests' });
+    if (auth?.ok === false && auth.code !== 'retry') rows = [];
+    if (auth?.ok !== true || typeof auth.pass !== 'string' || !auth.pass || controller.signal.aborted) return;
+    const result = await send(REQUESTS_API, { action:'forSupplier', supplier:SUP, p:auth.pass });
+    if (result?.ok === false && !['ERROR','FAILED','BUSY_LOCK'].includes(result.code)) rows = [];
+    if (result?.ok === true && Array.isArray(result.rows)) rows = result.rows;
+  }catch(e){ /* Optional read: the order has its own connection and error handling. */ }
+  finally{
+    clearTimeout(timer);
+    if (read !== requestsRead) return;
+    expireCustomerRequests();
+    if (!controller.signal.aborted && appSid() === sid && who === 'admin' && rows){
+      requestRows = rows; requestsSid = sid; requestsGood = Date.now();
+      clearTimeout(requestsExpiry);
+      if (rows.length) requestsExpiry = setTimeout(expireCustomerRequests, 3 * REQUESTS_EVERY);
+      showCustomerRequests();
+    }
+  }
+}
+
+function showCustomerRequests(){
+  const groups = new Map(), box = $('customerRequests');
+  // the catalogue is read once: by our item code (sku of a request is that code, not the supplier's) and by name. One code on two lines (a unit and a carton) = its
+  // first line; a name counts only when every line that has it is one product
+  const byCode = new Map(), byName = new Map();
+  if (requestRows.length) for (const r of cat?.rows || []){
+    const code = normT(r.our_code), name = normT(r.title).toLowerCase();
+    if (code && !byCode.has(code)) byCode.set(code, r);
+    if (!byName.has(name)) byName.set(name, r); else if (!code || normT(byName.get(name)?.our_code) !== code) byName.set(name, null);
+  }
+  const codesByName = new Map();
+  for (const row of requestRows){
+    const name = normT(row?.product).toLowerCase(), sku = normT(row?.sku);
+    if (sku && !byCode.has(sku) && byName.get(name) && !normT(byName.get(name).our_code)){
+      if (!codesByName.has(name)) codesByName.set(name, sku);
+      else if (codesByName.get(name) !== sku) codesByName.set(name, null);
+    }
+  }
+  for (const row of requestRows){
+    if (['PICKED', 'CANCELLED', 'SHELF', 'CANT_TOLD'].includes(row?.state)) continue;
+    if (!row || typeof row.product !== 'string' || !Number.isSafeInteger(row.qty) || row.qty <= 0 ||
+        typeof row.since !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.since)) continue;
+    const product = normT(row.product), sku = normT(row.sku);
+    if (!product) continue;
+    const named = byName.get(product.toLowerCase());
+    const card = byCode.get(sku) || (!sku || !normT(named?.our_code) ? named : null);
+    const code = sku || normT(card?.our_code) || codesByName.get(product.toLowerCase());
+    const key = code ? 'sku:' + code : 'name:' + product.toLowerCase();
+    if (!groups.has(key)) groups.set(key, { product, card, qty:0, since:row.since });
+    const group = groups.get(key);
+    group.qty += row.qty;
+    if (row.since < group.since) group.since = row.since;
+  }
+  if (!groups.size){ box.innerHTML = ''; return; }
+  const lines = [];
+  for (const group of groups.values()){
+    const content = '<span class="t"><span dir="auto">'+esc(group.product)+'</span> ' +
+      '<span class="s">מאז <bdi dir="ltr">'+ddmm(group.since)+'</bdi></span></span>' +
+      '<bdi class="q" dir="ltr">×'+num(group.qty)+'</bdi>';
+    lines.push(group.card ?
+      '<button type="button" class="line" data-go="'+esc(group.card.id)+'">'+content+'</button>' :
+      '<div class="line">'+content+'</div>');
+  }
+  const open = !!box.querySelector('details[open]');
+  box.innerHTML = '<details class="bmiss"'+(open ? ' open' : '')+'><summary class="chip tog">לקוחות ביקשו ' +
+    num(groups.size)+'</summary>'+lines.join('')+'</details>';
+}
 const appSid = () => { try{ const s = JSON.parse(localStorage.getItem(APP_SID) || 'null'); return typeof s === 'string' && SID_RE.test(s) ? s : ''; }catch(e){ return ''; } };
 let PASSMODE = false, SID = '', PASS = '', PASS_EXP = 0, passAsk = null, passFailAt = 0, passFail = null, passDead = false, passStop = false;
 const dropPass = () => { PASS = ''; PASS_EXP = 0; };
@@ -1814,13 +1923,15 @@ async function load(full){
     else { renderTop(); renderBanners(); }
     if (ratesChanged && !structural){ for (const e of document.querySelectorAll('#view .rline')) e.remove(); if (view === 'catalog') paintRates($('view')); renderTop(); }
     if ((structural || !people.length) && !$('names').classList.contains('hide')) showNames();
+    if (!netDown && lastOk) tickCustomerRequests(structural);
     if (loadAgain){ loadAgain = false; setTimeout(()=>load(false), 300); }
   }
 }
 /** people, state and the ledger as this phone has them, for the next open (drawn at once, before the first jo_load) */
 function saveMeta(){ saveLS(LS.meta, { people, state, caps: CAPS, nLines, lines: [...lines].map(([k, l]) => [k, { qty: l.qty, ord: l.ord, shop: l.shop, sku: l.sku || '' }]) }); }
-setInterval(()=>{ if (!document.hidden && keyed()) load(false); }, POLL_MS);
-document.addEventListener('visibilitychange', ()=>{ if (!document.hidden && keyed()){ load(false); sync(); rsync(); } });
+window.addEventListener('storage', expireCustomerRequests);
+setInterval(()=>{ expireCustomerRequests(); if (!document.hidden && keyed()) load(false); }, POLL_MS);
+document.addEventListener('visibilitychange', ()=>{ expireCustomerRequests(); if (!document.hidden && keyed()){ load(false); sync(); rsync(); } });
 window.addEventListener('focus', ()=>{ if (keyed() && Date.now() - lastOk > 5000) load(false); });
 
 /* ================= RENDER ================= */
@@ -2925,12 +3036,12 @@ document.addEventListener('focusout', ev => {
 document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.qin) ev.target.blur(); });
 // a supplier picture that fails: the neutral placeholder (error events do not bubble, so capture)
 document.addEventListener('error', ev => { const img = ev.target; if (img && img.tagName === 'IMG' && !img.dataset.ph){ img.dataset.ph = '1'; img.src = PLACEHOLDER; } }, true);
-$('refreshBtn').onclick = () => { sortSnap = null; load(true); };
+$('refreshBtn').onclick = () => { sortSnap = null; requestsAt = Math.min(requestsAt, Date.now() - REQUESTS_EVERY - 1); load(true); };   // asked again now; a fresh list does not count as an old one
 $('meBtn').onclick = () => showNames();
 
 /* ================= START ================= */
 // or1.3: AK is cleared too, so the polls stop until a key is pasted (start() reads fs_key again)
-function showGate(msg){ KEY = ''; AK = ''; PASSMODE = false; closeSupMenu(); $('app').classList.add('hide'); $('names').classList.add('hide'); $('gate').classList.remove('hide'); $('gateTitle').textContent = S.title_he; $('gateMsg').textContent = msg || ''; $('gateApp').href = document.querySelector('.ui-home').href = MODE === 'test' ? 'https://epic-pita.github.io/freak-app/t1/' : 'https://epic-pita.github.io/freak-app/'; $('gateKey').open = /מפתח/.test(msg || ''); }
+function showGate(msg){ requestsRead++; requestRows = []; showCustomerRequests(); KEY = ''; AK = ''; PASSMODE = false; closeSupMenu(); $('app').classList.add('hide'); $('names').classList.add('hide'); $('gate').classList.remove('hide'); $('gateTitle').textContent = S.title_he; $('gateMsg').textContent = msg || ''; $('gateApp').href = document.querySelector('.ui-home').href = MODE === 'test' ? 'https://epic-pita.github.io/freak-app/t1/' : 'https://epic-pita.github.io/freak-app/'; $('gateKey').open = /מפתח/.test(msg || ''); }
 /** nothing came from the server yet: why, and a button (a page that says "loading" for ever tells nothing) */
 const NO_NET = 'אין תשובה מהשרת. בודקים את הרשת ומנסים שוב.<br><button type="button" data-again="1">לנסות שוב</button>';
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-again]'); if (b){ b.disabled = true; b.textContent = 'בודקים…'; load(true).then(() => { if (cat && !$('app').classList.contains('hide')) render(); }); } });
