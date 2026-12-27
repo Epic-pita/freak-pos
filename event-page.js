@@ -82,6 +82,8 @@
   function keep() { if (S.id && S.card.data) { cards[S.id] = { data: S.card.data, at: S.card.at, rep: S.rep, repAt: S.repAt, prevRep: S.prevRep }; saveView(); } }
 
   // ---------- drawing ----------
+  /** a value inside [data-x="..."] of a selector: a supplier's name may hold a quote mark (בע"מ), and an unescaped one throws */
+  function q(v) { return String(v === undefined ? '' : v).replace(/["\\]/g, '\\$&').replace(/\n/g, '\\a '); }
   function draw(force) {
     if (closed || whoSync()) return;
     var f = document.activeElement;
@@ -94,8 +96,8 @@
       else S.pending[o.what === 'check' ? 'check:' + o.value.id : o.what] = { value: o.value, refused: o.refused };
     });
     var y = window.scrollY, act = f && host.contains(f) ? f.closest('[data-act],summary,[data-to],[data-pick],[data-prev],[data-new],[data-name],[data-part]') : null, sel = '';
-    if (act) sel = act.dataset.part ? '[data-part="' + act.dataset.part + '"]' : act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + act.dataset.id + '"]' : '') : act.dataset.to ? '[data-to="' + act.dataset.to + '"]' :
-      act.dataset.pick ? '[data-pick="' + act.dataset.pick + '"]' : act.hasAttribute('data-prev') ? '[data-prev]' : act.dataset.new ? '[data-new="' + act.dataset.new + '"]' : act.hasAttribute('data-name') ? '[data-name]' : '[data-row="' + act.parentNode.dataset.row + '"]>summary';
+    if (act) sel = act.dataset.part ? '[data-part="' + act.dataset.part + '"]' : act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + q(act.dataset.id) + '"]' : '') : act.dataset.to ? '[data-to="' + q(act.dataset.to) + '"]' :
+      act.dataset.pick ? '[data-pick="' + q(act.dataset.pick) + '"]' : act.hasAttribute('data-prev') ? '[data-prev]' : act.dataset.new ? '[data-new="' + act.dataset.new + '"]' : act.hasAttribute('data-name') ? '[data-name]' : '[data-row="' + act.parentNode.dataset.row + '"]>summary';
     host.className = S.id ? 'card' : '';
     try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא הצליח להצטייר. לרענן את הדף.'); return; }
     parts();
@@ -230,6 +232,12 @@
       return server({ action: 'event.card', e: id }).then(function (j) {
         if (S.id !== id) return;
         if (j && j.ok && setCard(j)) { loadTill(); loadPeople(); return; }
+        if (j && j.error === 'NO_EVENT') {
+          delete cards[id]; delete reps[id];
+          S.card = { data: null, at: 0, err: '' };
+          S.rep = S.prevRep = null; S.repAt = 0;
+          saveView();
+        }
         fail(j, function (m) { S.card.err = m; });
       }, function () { if (S.id === id) S.card.err = down('השרת'); });
     });
@@ -366,7 +374,7 @@
         }
         var e = j && j.error;
         if (noWay(e)) { fail(j, function () {}); return; }
-        S.ui.taskErr = e === 'NO_TO' ? 'לבחור "למי" לכל משימה מסומנת.' : e === 'NO_FEATURES' ? 'קודם שומרים מאפיינים.' : e === 'NOT_ALLOWED' ? 'משימות פותחים מנהלים ובעלים.' : e === 'LIST_DOWN' ? String(j.why) + '. לנסות שוב.' :
+        S.ui.taskErr = e === 'DEAD_EVENT' ? 'אי אפשר לפתוח משימות כי האירוע כבר לא פעיל.' : e === 'NO_TO' ? 'לבחור "למי" לכל משימה מסומנת.' : e === 'NO_FEATURES' ? 'קודם שומרים מאפיינים.' : e === 'NOT_ALLOWED' ? 'משימות פותחים מנהלים ובעלים.' : e === 'LIST_DOWN' ? String(j.why) + '. לנסות שוב.' :
           e === 'BUSY' || e === 'NOT_SAVED' ? 'לא נשמר כרגע. לנסות שוב.' : 'המשימות לא נשלחו. לרענן ולנסות שוב.';
       }, function () { S.ui.taskErr = down('השרת') + '. אפשר ללחוץ שוב, שום משימה לא תיפתח פעמיים.'; });
     });
@@ -413,17 +421,44 @@
   }
 
   // ---------- a new event (the list), a name for an event that came without one, the printer ----------
-  var newTap = '';
-  function newSave() {
-    var d = S.list.data, u = S.ui.nev || {}, bad = d && d.canNew ? L.newBad(u, d.canNew) : 'אין כרגע רשימה. לרענן ולנסות שוב.';
+  var newTap = '', newFields = '';
+  function askOpen(head, text, note, go, no, kind, id) {
+    $('aH').textContent = head; $('aText').textContent = text; $('aNote').textContent = note; $('aGo').textContent = go;
+    var cancel = $('askDlg').querySelector('.acts [data-close]'); if (cancel) cancel.textContent = no;
+    $('askDlg').dataset.kind = kind; $('askDlg').dataset.id = id || ''; $('askDlg').showModal();
+  }
+  function newSave(force) {
+    var d = S.list.data, u = S.ui.nev || {}, bad = d && d.canNew ? L.newBad(u, d.canNew, L.wall(Date.now()).iso) : 'אין כרגע רשימה. לרענן ולנסות שוב.';
     if (bad) { S.ui.newErr = bad; draw(true); return; }
     S.ui.newErr = '';
+    var today = L.wall(Date.now()).iso;
+    if (!force && L.newPast(u, today)) {
+      if ($('nErr')) $('nErr').textContent = '';
+      askOpen('התאריך כבר עבר. לשמור בכל זאת?', String(u.name || '').replace(/\s+/g, ' ').trim() + ' · ' + L.range({ date: u.date, toDate: u.toDate }, today), 'אפשר לשמור גם אירוע שכבר היה.', 'לשמור בכל זאת', 'לא לשמור', 'pastNew', '');
+      return;
+    }
     once('nev', function () {
-      return server({ action: 'event.new', name: u.name, date: u.date, toDate: u.toDate || '', place: u.place, kind: u.kind, tapId: newTap || (newTap = tapId()) }).then(function (j) {
+      var body = { action: 'event.new', name: u.name, date: u.date, toDate: u.toDate || '', place: u.place, kind: u.kind };
+      var fields = JSON.stringify(body);
+      if (!newTap || newFields !== fields) { newFields = fields; newTap = tapId(); }
+      body.tapId = newTap;
+      return server(body).then(function (j) {
         var e = j && j.error;
-        if (j && j.ok && Array.isArray(j.list)) { newTap = ''; S.ui.nev = {}; S.ui.newOpen = false; S.list = { data: j, at: Date.now(), err: '' }; saveView(); say('✓ נשמר. האירוע מחכה לרשימת האירועים'); return; }
+        if (j && j.ok && Array.isArray(j.list)) {
+          newTap = ''; newFields = '';
+          if (S.ui.nev === u && u.name === body.name && u.date === body.date && (u.toDate || '') === body.toDate && u.place === body.place && u.kind === body.kind) {
+            S.ui.nev = {}; S.ui.newOpen = false;
+          }
+          S.list = { data: j, at: Date.now(), err: '' }; saveView();
+          say(j.dup ? '✓ האירוע כבר נשמר' : '✓ נשמר. האירוע מחכה לרשימת האירועים'); return;
+        }
         if (noWay(e)) { fail(j, function () {}); return; }
         if (e !== 'BUSY' && e !== 'NOT_SAVED' && e !== 'LIST_DOWN') newTap = '';
+        if (e === 'OUT_OF_WINDOW' && j.window) { d.canNew.window = j.window; S.ui.newErr = L.windowError(j.window); return; }
+        if (e === 'EXISTS' && j.found) {
+          S.ui.newErr = 'כבר קיים אירוע בשם ' + j.found.name + ' בתאריך ' + L.range(j.found, today) + (j.found.id ? ' (' + j.found.id + ')' : '') + '.';
+          return;
+        }
         S.ui.newErr = e === 'EXISTS' ? 'אירוע בשם הזה ובתאריך הזה כבר קיים.' : e === 'BAD_VALUE' || e === 'BAD_TAP' ? 'הפרטים לא התקבלו. לבדוק את השם ואת התאריכים.' : e === 'NOT_ALLOWED' ? 'אירוע חדש מוסיפים מנהלים ובעלים.' :
           e === 'LIST_DOWN' ? String(j.why) + '. לנסות שוב.' : e === 'TAB_CHANGED' ? 'לשונית האירועים החדשים בגיליון השתנתה ולכן לא נשמר.' : 'לא נשמר כרגע. לנסות שוב.';
       }, function () { S.ui.newErr = down('השרת') + '. אפשר ללחוץ שוב, האירוע לא יירשם פעמיים.'; });
@@ -433,7 +468,7 @@
   function newDrop(id) {
     once('nev', function () {
       return server({ action: 'event.new', cancel: id, tapId: tapId() }).then(function (j) {
-        if (j && j.ok && Array.isArray(j.list)) { S.list = { data: j, at: Date.now(), err: '' }; saveView(); say('✓ האירוע בוטל'); return; }
+        if (j && j.ok && Array.isArray(j.list)) { S.list = { data: j, at: Date.now(), err: '' }; saveView(); say(j.same ? 'האירוע כבר יצא מרשימת ההמתנה. בדקו אותו ברשימת האירועים.' : '✓ האירוע בוטל'); return; }
         if (j && noWay(j.error)) { fail(j, function () {}); return; }
         say('האירוע לא בוטל. לנסות שוב.');
       }, function () { say(down('השרת') + '. לנסות שוב.'); });
@@ -588,7 +623,7 @@
     else if (a === 'all') { S.ui.all = !S.ui.all; draw(true); }
     else if (a === 'newOpen') { S.ui.newOpen = !S.ui.newOpen; S.ui.newErr = ''; draw(true); if (S.ui.newOpen) { var first = host.querySelector('[data-new="name"]'); if (first) first.focus(); } }
     else if (a === 'newSave') newSave();
-    else if (a === 'dropNew') { $('aH').textContent = 'לבטל את האירוע החדש?'; $('aText').textContent = b.parentNode.querySelector('span').textContent; $('aNote').textContent = 'האירוע יירד מהרשימה של מה שמחכה. השורה שלו נשארת בגיליון, מסומנת כמבוטלת.'; $('aGo').textContent = 'לבטל את האירוע'; $('askDlg').dataset.kind = 'new'; $('askDlg').dataset.id = id; $('askDlg').showModal(); }
+    else if (a === 'dropNew') askOpen('לבטל את האירוע החדש?', b.parentNode.querySelector('span').textContent, 'האירוע יירד מהרשימה של מה שמחכה. השורה שלו נשארת בגיליון, מסומנת כמבוטלת.', 'לבטל את האירוע', 'להשאיר', 'new', id);
     else if (!c) return;
     else if (a === 'go') { S.ui.open[id] = true; S.ui.part = id; draw(true); var to = $('r-' + id); if (to && WIDE.matches) { to.classList.add('lit'); setTimeout(function () { to.classList.remove('lit'); }, 1200); to.scrollIntoView({ block: 'nearest' }); var first = to.querySelector('.more :is(select, input, button:not(:disabled, .help-q))'); if (first) first.focus({ preventScroll: true }); } else if (to) { window.scrollTo(0, to.getBoundingClientRect().top + window.scrollY - $('top').offsetHeight - 6); to.querySelector('summary').focus({ preventScroll: true }); } }
     else if (a === 'addBox') { box.dir = id; boxOpen(); }
@@ -607,9 +642,9 @@
       if (!o) { loadCard(); draw(true); }           // another tab sent it or took it off meanwhile: the card shows which
       else if (o.sent && !o.refused) pressBox({ tapId: tapId(), dir: 'cancel', cancels: id }); else { drop([id]); draw(true); }
     }
-    else if (a === 'cancelLine') { $('aH').textContent = 'לבטל את השורה?'; $('aText').textContent = b.parentNode.querySelector('span').textContent; $('aNote').textContent = 'השורה תישאר ברשימה עם קו עליה ולא תיספר.'; $('aGo').textContent = 'לבטל את השורה'; $('askDlg').dataset.kind = 'line'; $('askDlg').dataset.id = id; $('askDlg').showModal(); }
+    else if (a === 'cancelLine') askOpen('לבטל את השורה?', b.parentNode.querySelector('span').textContent, 'השורה תישאר ברשימה עם קו עליה ולא תיספר.', 'לבטל את השורה', 'להשאיר', 'line', id);
   });
-  $('askForm').addEventListener('submit', function (e) { e.preventDefault(); if (!$('askDlg').open) return; $('askDlg').close(); if ($('askDlg').dataset.kind === 'new') newDrop($('askDlg').dataset.id); else pressBox({ tapId: tapId(), dir: 'cancel', cancels: $('askDlg').dataset.id }); });
+  $('askForm').addEventListener('submit', function (e) { e.preventDefault(); if (!$('askDlg').open) return; $('askDlg').close(); var k = $('askDlg').dataset.kind; if (k === 'new') newDrop($('askDlg').dataset.id); else if (k === 'pastNew') newSave(true); else pressBox({ tapId: tapId(), dir: 'cancel', cancels: $('askDlg').dataset.id }); });
   $('closeForm').addEventListener('submit', function (e) { e.preventDefault(); if ($('closeDlg').open && !busy.close) closeAsk(true); });
   $('addBox').addEventListener('click', boxOpen);
   $('boxForm').addEventListener('submit', boxSend);

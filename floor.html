@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0f172a">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self' blob: mediastream:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<title>FREAK מה רץ ברקע</title>
+<link rel="icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="stylesheet" href="./floor.css">
+<link rel="stylesheet" href="./ui-help.css">
+<link rel="stylesheet" href="./ui.css" media="screen">
+</head>
+<body data-ui="floor">
+<header id="top" class="ui-bar">
+  <span class="ui-brand">FREAK TLV</span>
+  <a class="ui-home" href="https://epic-pita.github.io/freak-app/">ל-FREAK צוות</a>
+  <button type="button" class="help-open" data-help="" aria-label="עזרה: איך עובד המסך">?</button>
+</header>
+<main class="ui-page">
+  <div class="ui-head">
+    <h1>מה רץ ברקע</h1>
+    <span id="when" class="ui-dim" role="status"></span>
+    <button id="refresh" class="ui-ref" type="button">⟳ רענון</button>
+  </div>
+  <div id="msg" class="ui-card" role="status" hidden></div>
+  <div id="screen" class="ui-cols"></div>
+</main>
+
+<dialog id="help" aria-labelledby="helpH"><div class="help-in">
+  <div class="help-head"><h2 id="helpH">איך עובד המסך</h2><button type="button" data-help-close>לסגור</button></div>
+  <p class="help-links"><a href="./floor-quickstart.html">הדף המהיר</a><a href="./floor-guide.html">המדריך המלא</a></p>
+  <section id="help-start" tabindex="-1"><h3>כניסה ועדכון</h3><ol>
+    <li>המסך פתוח למנהלים ולבעלים. היכנסו ל-FREAK צוות עם חשבון הגוגל. במסך הניהול לחצו "מה רץ ברקע" ליד התקלות.</li>
+    <li>המסך בודק את העבודות כל דקה. "רענון" בודק עכשיו.</li>
+    <li>בשורה העליונה כתוב מתי נבדק. בלי קליטה רואים את המצב האחרון שנשמר בטלפון, עם השעה שלו ובלי כפתורי הרצה.</li>
+  </ol></section>
+  <section id="help-colours" tabindex="-1"><h3>הצבעים</h3><ol>
+    <li>ירוק עם "תקין" אומר שהעבודה רצה בזמן.</li>
+    <li>צהוב עם "איחור אחד" אומר שריצה אחת לא הגיעה בזמן. בדרך כלל זה מסתדר בריצה הבאה.</li>
+    <li>אדום עם "לא רץ" אומר ששתי ריצות או יותר לא הגיעו.</li>
+    <li>עיגול ריק עם "לא נקרא" אומר שלא הצלחנו לקרוא מתי היא רצה. אולי היא רצה כרגיל.</li>
+  </ol></section>
+  <section id="help-late" tabindex="-1"><h3>כשעבודה מאחרת</h3><ol>
+    <li>לחצו על השורה. תחת "מה עושים" כתוב מה העבודה מעדכנת ומה בודקים קודם.</li>
+    <li>שורה אדומה למעלה אומרת שהמחשב בחנות כבוי או בלי אינטרנט. מדליקים אותו ומחברים לרשת.</li>
+    <li>אם עבודה נשארת אדומה יותר משעתיים, מודיעים למי שאחראי על המערכות.</li>
+  </ol></section>
+  <section id="help-run" tabindex="-1"><h3>להריץ שוב</h3><ol>
+    <li>כרגע רק מנהל המערכת יכול להריץ שוב בקוד האישי שלו. הכפתור מופיע בארבע עבודות של הבוקר: קטלוג קופת הדוכן ושלוש עבודות של ספירת המלאי.</li>
+    <li>לחצו "להריץ שוב" פעם אחת. אם אתם מחוברים ל-FREAK צוות, המסך משתמש בחשבון הזה גם כשיש קוד שמור.</li>
+    <li>המחשב קורא בקשות פעם בשעה, ב-25 דקות אחרי השעה, בין 06:25 ל-23:25. השעה כתובה בשורה.</li>
+    <li>אחר כך כתוב מה קרה: רצה, הסתיימה, נכשלה, לא הופעלה או שהמחשב לא ענה. כשהיא לא הופעלה כתובה גם הסיבה.</li>
+    <li>לחיצה כפולה לא מריצה פעמיים. אם מישהו כבר ביקש, רואים את הבקשה שלו.</li>
+  </ol></section>
+  <p class="help-dim">המסך לא משנה נתונים. הוא רק מבקש מהמחשב להתחיל עבודה שכבר קיימת.</p>
+</div></dialog>
+<noscript>המסך צריך JavaScript.</noscript>
+<script src="./floor-logic.js"></script>
+<script src="./floor-page.js"></script>
+<script src="./ui.js" defer></script>
+</body>
+</html>

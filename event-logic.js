@@ -70,12 +70,24 @@
     return h + '</section>';
   }
   /** what is wrong in a new event as it is typed, in words, or '' */
-  function newBad(u, n) {
+  function windowError(w) {
+    return 'בחרו יום ראשון בין ' + dmy(w.from, w.to) + ' ל' + dmy(w.to, w.from) + '.';
+  }
+  function newBad(u, n, today) {
     if (String(u.name || '').replace(/\s+/g, ' ').trim().length < 2) return 'חסר שם לאירוע.';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(u.date || '')) return 'חסר היום הראשון.';
+    // Older list answers have no window. Use the same limits until the server supplies them.
+    today = today || wall(Date.now()).iso;
+    var w = n.window || { from: '2026-07-01', to: (Number(today.slice(0, 4)) + 1) + today.slice(4) };
+    if (u.date < w.from || u.date > w.to) return windowError(w);
     if (u.toDate && u.toDate < u.date) return 'היום האחרון מוקדם מהיום הראשון.';
     if (u.toDate && days(u.date, u.toDate) > n.days) return 'אירוע נמשך עד ' + n.days + ' ימים. לבדוק את התאריכים.';
     return !u.place ? 'לבחור מקום.' : !u.kind ? 'לבחור סוג.' : '';
+  }
+  /** true when the new event's first day is before today */
+  function newPast(u, today) {
+    var d = u && u.date || '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) && /^\d{4}-\d{2}-\d{2}$/.test(today || '') && d < today;
   }
   /** the "new event" part of the list, for whoever may add one (the server says who): what waits for the events list, and the form */
   function newHtml(S) {
@@ -563,6 +575,6 @@
   }
 
   var api = { LET: LET, esc: esc, wall: wall, add: add, days: days, dow: dow, dm: dm, dmy: dmy, stamp: stamp, whenAt: whenAt, nis: nis, num: num, tag: tag, norm: norm, pick: pick, near: near, range: range, fix: fix, steps: steps,
-    itemKey: itemKey, boxSums: boxSums, boxNames: boxNames, find: find, change: change, compare: compare, toLabel: toLabel, askable: askable, toOf: toOf, tasksOf: tasksOf, checksOf: checksOf, render: render, printHtml: printHtml, newBad: newBad };
+    itemKey: itemKey, boxSums: boxSums, boxNames: boxNames, find: find, change: change, compare: compare, toLabel: toLabel, askable: askable, toOf: toOf, tasksOf: tasksOf, checksOf: checksOf, render: render, printHtml: printHtml, newBad: newBad, windowError: windowError, newPast: newPast };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FreakEvent = api;
 })(typeof window !== 'undefined' ? window : globalThis);

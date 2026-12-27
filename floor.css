@@ -1,0 +1,31 @@
+html{overflow-anchor:none}
+body{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.ui-head{flex-wrap:wrap}
+#when{flex:0 1 auto;text-align:end}
+#when.bad{color:var(--ui-bad)}
+#msg .go{display:flex;width:fit-content;margin-top:12px}
+.part{display:grid;gap:12px;min-width:0}
+.part>h2{margin-bottom:0}
+.part>.help-at{margin-top:0}
+.job>summary{display:flex;align-items:flex-start;gap:12px;cursor:pointer;min-height:44px}
+.job>summary::after{content:"";flex:none;width:8px;height:8px;margin:6px 2px 0 auto;border:solid var(--ui-dim);border-width:0 0 2px 2px;transform:rotate(45deg)}
+.job[open]>summary::after{transform:rotate(-45deg)}
+.job .v{flex:1;min-width:0}
+.sub{display:block;margin-top:2px}
+.dot{flex:none;width:12px;height:12px;border-radius:50%;margin-top:6px;background:currentColor}
+.dot.grey{box-sizing:border-box;background:none;border:2px solid currentColor}
+.st{font-weight:600}
+.ok{color:var(--ui-good)}
+.warn,.wait{color:var(--ui-warn)}
+.bad{color:var(--ui-bad)}
+.grey{color:var(--ui-dim)}
+.more{padding-inline-start:24px}
+.more p,.more h3{margin:12px 0 0}
+.more .acts .help-q{flex:none}
+.more .acts{margin-top:12px;align-items:center;gap:14px}
+.ask{padding:10px 12px;border-radius:8px;background:var(--ui-in);border-inline-start:4px solid currentColor}
+.tops{grid-column:1/-1}
+.tops:empty{display:none}
+.tops .alert+.alert{margin-top:8px}
+@media(max-width:879.9px){#when{max-width:34vw;line-height:1.3}}

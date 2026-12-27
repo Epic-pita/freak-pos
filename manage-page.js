@@ -41,6 +41,8 @@
   }
 
   // ---------- drawing ----------
+  /** a value inside [data-x="..."] of a selector: a supplier's name may hold a quote mark (בע"מ), and an unescaped one throws */
+  function q(v) { return String(v === undefined ? '' : v).replace(/["\\]/g, '\\$&').replace(/\n/g, '\\a '); }
   function draw() {
     if (closed) return;
     if (downT) { drawLater = true; return; }          // a button is being pressed: a redraw now would replace it and the browser would drop the click
@@ -50,14 +52,16 @@
     if (S.rowsFor !== (S.who && S.who.id)) { S.rows = null; S.rowsFor = S.who && S.who.id; }   // it is known now which tasks are mine: the list is set once more
     S.rows = S.tasks && S.tasks.data ? L.arrange(S.ui.open.tasks ? S.rows : null, S.tasks.data, S.who && S.who.id) : null;
     var y = window.scrollY, was = anchor(), f = document.activeElement, act = f && host.contains(f) ? f.closest('[data-act],summary') : null, sel = '';
-    if (act) sel = act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + act.dataset.id + '"]' : '') : '[data-row="' + act.parentNode.dataset.row + '"]>summary';
+    if (act) sel = act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + q(act.dataset.id) + '"]' : '') : '[data-row="' + q(act.parentNode.dataset.row) + '"]>summary';
     try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא הצליח להצטייר. לרענן את הדף.'); return; }
+    var floor = host.querySelector('.floor-link');
+    if (floor && TEST) floor.search = '?api=test';
     if (sel) { var again = host.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
     var at = was && host.querySelector(was.sel);
     window.scrollTo(0, at ? window.scrollY + at.getBoundingClientRect().top - was.top : y);
     $('when').className = S.srvErr ? 'bad' : '';
     $('when').textContent = S.srvErr ? S.srvErr + (S.srv ? '. מוצג המצב מ-' + L.whenAt(S.srv.at, S.now) : '') : 'יום ' + L.LET[L.dow(S.today)] + ' ' + L.dm(S.today) + (S.srv ? ', עודכן ' + L.whenAt(S.srv.at, S.now) : '');
-    $('give').hidden = !S.schedKey;
+    $('give').hidden = !S.schedKey || !allowed();
     $('who').textContent = (S.who && S.who.names[S.who.id]) || '';
     $('refresh').disabled = !!busy.srv;
   }
@@ -65,7 +69,7 @@
   function anchor() {
     var l = host.querySelectorAll('[data-task],.row'), pick = null;
     if (!(window.scrollY > 0) && !touched) return null;      // nobody has touched the page yet: it stays at its top while it loads
-    for (var i = 0; i < l.length; i++) { if (l[i].dataset.task && l[i].closest('details:not([open])')) continue; var r = l[i].getBoundingClientRect(); if (r.bottom > 60 && r.top < innerHeight && (!pick || (l[i].dataset.task && !pick.task))) pick = { task: l[i].dataset.task, top: r.top, sel: l[i].dataset.task ? '[data-task="' + l[i].dataset.task + '"]' : '#' + l[i].id }; }
+    for (var i = 0; i < l.length; i++) { if (l[i].dataset.task && l[i].closest('details:not([open])')) continue; var r = l[i].getBoundingClientRect(); if (r.bottom > 60 && r.top < innerHeight && (!pick || (l[i].dataset.task && !pick.task))) pick = { task: l[i].dataset.task, top: r.top, sel: l[i].dataset.task ? '[data-task="' + q(l[i].dataset.task) + '"]' : '#' + l[i].id }; }
     return window.scrollY > 0 || (pick && pick.task) ? pick : null;
   }
   function say(text, link) {
@@ -188,9 +192,20 @@
       }, bad).then(function () { S.clockLoading = false; });
     });
   }
+  /** the management server said yes to this person, now or in the view this phone kept: only then is the schedule asked and "לתת משימה" shown */
+  function allowed() { return opened || !!S.srv; }
   function loadAll(force) {
     if (closed) return;
-    loadServer();
+    var first = loadServer();
+    if (allowed()) return loadSched(force);
+    first.then(function () {
+      if (closed) return;
+      if (allowed()) { loadSched(force); return flush(); }
+      if (!schedKey() || !S.srvErr) return;                         // no answer from the management server: said, not "loading" for ever
+      ['tasks', 'board'].forEach(function (k) { S[k] = { data: null, at: 0, asked: 0, err: 'השרת לא ענה' }; }); draw();
+    });
+  }
+  function loadSched(force) {
     if (!schedKey()) return;
     fromSchedule('tasks', 'mgrTasks').then(loadWho);
     if (force || !S.board || S.board.err || Date.now() - S.board.at > BOARD_MS || L.wall(S.board.at).iso !== L.wall(Date.now()).iso) fromSchedule('board', 'weekBoard', { view: 'staff' });
@@ -245,13 +260,13 @@
   }
   function flush() {
     var o = S.outbox.filter(function (x) { return !x.refused && !flying[x.tapId] && !(x.hold > Date.now()); })[0];
-    if (sending || closed || !o || !schedKey()) return;
+    if (sending || closed || !o || !schedKey() || !allowed()) return;
     sending = true;
     post(o).then(function (more) { sending = false; if (more) flush(); }, function () { sending = false; });
   }
   /** the page is hidden or going: every press waiting out its HOLD counts as confirmed and goes now, all together, by a request that outlives the page */
   function leave() {
-    if (closed || !schedKey()) return;
+    if (closed || !schedKey() || !allowed()) return;
     S.outbox.forEach(function (o) { if (!o.sent) o.hold = 0; });
     S.outbox.filter(function (o) { return !o.refused && !flying[o.tapId] && !o.sent; }).forEach(function (o) { post(o, true); });
     arm();

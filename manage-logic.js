@@ -110,7 +110,7 @@
   function para(s, cls) { return '<p' + (cls ? ' class="' + cls + '"' : '') + '>' + s + '</p>'; }
   function btn(act, text, o) {
     o = o || {};
-    return '<button type="button" data-act="' + act + '"' + (o.id ? ' data-id="' + esc(o.id) + '"' : '') + (o.quiet ? ' class="quiet"' : '') + (o.off ? ' disabled' : '') + '>' + text + '</button>';
+    return '<button type="button" data-act="' + act + '"' + (o.id !== undefined && o.id !== null && o.id !== '' ? ' data-id="' + esc(o.id) + '"' : '') + (o.quiet ? ' class="quiet"' : '') + (o.off ? ' disabled' : '') + '>' + text + '</button>';
   }
   function list(items) { return items.length ? '<ul>' + items.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : ''; }
   function asOf(at, stale, now) {
@@ -161,7 +161,7 @@
       (G.fix.length ? '<div class="t">' + para('<b>קבוצות בסידור</b>: לתקן בגיליון. הסידור יתעדכן לבד בבוקר.') + list(G.fix.map(esc)) + '</div>' : '');
     if (a && (a.error || a.stale)) out += para(late(esc(a.error || a.stale)));
     if (f && f.error) out += para('רשימת הכישלונות: ' + esc(f.error), 'dim');
-    return out ? '<section class="row fails" id="r-fails"><div class="more"><h2>' + (L.length || D.length || G.fix.length || G.unread.length ? late('יש מה לטפל') : 'כישלונות') + '</h2>' + out + (L.length ? asOf(f.at, f.stale, s.now) : '') + '</div></section>' : '';
+    return out ? '<section class="row fails" id="r-fails"><div class="more"><h2>' + (L.length || D.length || G.fix.length || G.unread.length ? late('יש מה לטפל') : 'כישלונות') + '</h2>' + out + (L.length ? asOf(f.at, f.stale, s.now) : '') + '<a class="floor-link" href="./floor.html">מה רץ ברקע</a></div></section>' : '';
   }
 
   // ---------- 1. the month ----------
@@ -215,14 +215,20 @@
         (d.events || []).forEach(function (e) { out.push({ day: d.iso, title: str(e.title), time: /^\d{1,2}:\d{2}/.test(str(e.time)) ? str(e.time).slice(0, 5) : '', src: 'cal' }); });
       });
     });
-    (c.items || []).concat(c.next ? [c.next] : []).forEach(function (i) {
-      var end = i.to || i.day;
-      if (end < from || i.day > to) return;
-      var re = i.kind === 'camp' ? /כיף|קייטנ/ : /שוט|shot/i, flag = i.noGuide ? 'אין מנחה' : i.over ? count(i.over, 'יום אחד מעל התפוסה', 'ימים מעל התפוסה') : '';
-      var twins = out.filter(function (o) { return o.src === 'cal' && o.day >= i.day && o.day <= end && re.test(o.title); });
-      if (twins.length) { twins[0].flag = flag; twins[0].n = i.n; return; }
-      out.push({ day: i.day < from ? from : i.day, to: i.to, title: i.title, flag: flag, n: i.n, src: i.kind });
+    // one line of the calendar stands for one event only. First every event finds the line that carries its own name, and only then the
+    // events that are left take the lines that name nobody: a warning never stands beside another event's name
+    var SHOT = /וואן[ -]?שוט(ים)?|one[ -]?shot/gi, own = function (i) { return str(i.title).replace(SHOT, '').trim().length > 1; };
+    var L = (c.items || []).concat(c.next ? [c.next] : []).filter(function (i) { return (i.to || i.day) >= from && i.day <= to; }).map(function (i) {
+      return { i: i, flag: i.noGuide ? 'אין מנחה' : i.over ? count(i.over, 'יום אחד מעל התפוסה', 'ימים מעל התפוסה') : '' };
     });
+    var take = function (x, named) {
+      var i = x.i, re = i.kind === 'camp' ? /כיף|קייטנ/ : /שוט|shot/i;
+      var t = out.filter(function (o) { return o.src === 'cal' && !o.mine && !o.closed && o.day >= i.day && o.day <= (i.to || i.day) && re.test(o.title) && (!named || o.title.indexOf(i.title) >= 0); })[0];
+      if (t) { t.mine = x.done = true; t.flag = x.flag; t.n = i.n; }
+    };
+    L.filter(function (x) { return own(x.i); }).sort(function (a, b) { return b.i.title.length - a.i.title.length; }).forEach(function (x) { take(x, true); });
+    L.forEach(function (x) { if (!x.done) take(x, false); });
+    L.forEach(function (x) { var i = x.i; if (!x.done) out.push({ day: i.day < from ? from : i.day, to: i.to, title: i.title, flag: x.flag, n: i.n, src: i.kind }); });
     return out.sort(function (a, b) { return a.day < b.day ? -1 : a.day > b.day ? 1 : (a.time || '~') < (b.time || '~') ? -1 : (a.time || '~') > (b.time || '~') ? 1 : 0; });
   }
   function eventLine(e, full) {
@@ -253,8 +259,17 @@
     // with no calendar line, the day's own note in the week board says what is on
     if (!ev.length && d) d.rows.forEach(function (r) { if (r.place === 'info') r.value.split('\n').forEach(function (l) { var x = l.split('←')[0].trim(); if (x) bits.push(esc(x)); }); });
     if (clubs.length) bits.push(count(clubs.length, 'חוג אחד', 'חוגים') + (from ? ' מ-' + ltr(from) : ''));
-    var known = (s.srv && s.srv.coming) || d, head = bits.length ? bits.slice(0, 3).join(', ') + (bits.length > 3 ? ' ועוד ' + (bits.length - 3) : '') : known ? 'אין היום אירוע ברשימות' : s.srvErr ? NOT : WAIT;
+    // a list that was not read is said: "no event today" is written only when every list was read
+    var c = s.srv && s.srv.coming, no = [];
+    if (c && (c.error || c.stale)) no.push('הוואן-שוטים וימי הכיף'); else if (c) no = no.concat(c.missing || []);
+    if (t && (t.error || t.stale)) no.push('החוגים');
+    var W = s.weeks || {}, w = Object.keys(W).filter(function (k) { return W[k].data && W[k].data.days.some(function (x) { return x.iso === s.today; }); })[0];
+    var rest = dow(s.today) === 6, wait = s.schedKey && !w && !s.weekErr && !rest;          // the calendars of a Saturday are not in the answer
+    // a copy of this week from before a failed read says nothing of now
+    if (!s.schedKey || (s.weekErr && (!w || !(s.now - W[w].at <= 30 * 60000)))) no.push('היומנים'); else if (w && (W[w].data.warnings || []).some(function (x) { return /^היומן .* לא נמצא|^קריאת (היומן|רשימת היומנים) /.test(x); })) no.push('חלק מהיומנים');
+    var known = (c || d) && !wait, head = bits.length ? bits.slice(0, 3).join(', ') + (bits.length > 3 ? ' ועוד ' + (bits.length - 3) : '') : no.length ? late('לא נקרא: ' + esc(no.join(', '))) : known ? 'אין היום אירוע ברשימות' : s.srvErr ? NOT : WAIT;
     if (bits.length > 1) body += list(bits);
+    if (bits.length && no.length) body += para(late('לא נקרא: ' + esc(no.join(', '))));
     if (clubs.length) body += para('שעות החוגים: ' + clubs.map(function (c) { return c.from ? ltr(c.from + (c.to ? '-' + c.to : '')) : 'בלי שעה'; }).join(', '), 'dim');
     var camp = s.srv && s.srv.coming && (s.srv.coming.items || []).filter(function (i) { return i.kind === 'camp' && typeof i.todayReg === 'number'; })[0];
     if (camp) body += para(esc(camp.title) + ': ' + count(camp.todayReg, 'ילד אחד רשום היום', 'ילדים רשומים היום'));
@@ -453,13 +468,32 @@
     if (!w) head = s.srvErr ? NOT : WAIT;
     else if (w.error) head = dim(esc(w.error));
     else {
-      var call = (w.callCamp || 0) + (w.callOs || 0), none = w.callCamp === null && w.callOs === null, b = [];
+      var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : null; };
+      var joinHe = function (a) { return a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' ו' + (/^\d/.test(a[a.length - 1]) ? '-' : '') + a[a.length - 1]; };
+      var links = w.links && typeof w.links === 'object' ? w.links : {};
+      var go = function (url, label) {
+        return typeof url === 'string' && url ? '<a href="' + esc(url) + '">' + label + '</a>' : '<a href="./board.html">ללוח הבקרה המלא</a>';
+      };
+      var items = [
+        { n: num(w.callCamp), miss: 'חזרות ימי כיף', text: function (n) { return 'ימי כיף: לחזור' + (n === 1 ? ' למשפחה אחת' : ' ל-' + n + ' משפחות'); }, url: links.camp, to: 'לגיליון ימי הכיף' },
+        { n: num(w.callOs), miss: 'חזרות וואן-שוטים', text: function (n) { return 'וואן-שוטים: לחזור' + (n === 1 ? ' למשפחה אחת' : ' ל-' + n + ' משפחות'); }, url: links.os, to: 'לגיליון הוואן-שוטים' },
+        { n: num(w.alerts), miss: 'הודעות החוגים', text: function (n) { return 'חוגים: ' + count(n, 'הודעה אחת לא נשלחה', 'הודעות לא נשלחו'); }, url: links.ch, to: 'לגיליון החוגים' },
+        { n: num(w.unplaced), miss: 'הרשמות לימי כיף', text: function (n) { return 'הרשמות לימי כיף: ' + count(n, 'הרשמה אחת לא שובצה', 'הרשמות לא שובצו'); }, url: links.camp, to: 'לגיליון ימי הכיף' },
+      ];
+      var b = [], lines = [], miss = [];
+      var call = (num(w.callCamp) || 0) + (num(w.callOs) || 0);
       if (call) b.push('<b>לחזור היום ל' + (call === 1 ? 'משפחה אחת' : '-' + call + ' משפחות') + '</b>');
-      if (w.alerts) b.push(count(w.alerts, 'הודעה אחת של החוגים לא נשלחה', 'הודעות של החוגים לא נשלחו'));
-      if (w.unplaced) b.push(count(w.unplaced, 'הרשמה אחת לימי כיף לא שובצה', 'הרשמות לימי כיף לא שובצו'));
-      head = b.length ? b.join(', ') : none ? 'רשימת החזרות של הבוקר עוד לא הגיעה' : 'אין מה שמחכה ברשימות';
-      if (b.length && none) body += para('רשימת החזרות של הבוקר לא הגיעה היום.', 'dim');
-      if (s.now - w.at > 3 * 3600000) head += '<br>' + late('נכון ל-' + ltr(whenAt(w.at, s.now)) + ' בלבד');
+      if (num(w.alerts) > 0) b.push(count(w.alerts, 'הודעה אחת של החוגים לא נשלחה', 'הודעות של החוגים לא נשלחו'));
+      if (num(w.unplaced) > 0) b.push(count(w.unplaced, 'הרשמה אחת לימי כיף לא שובצה', 'הרשמות לימי כיף לא שובצו'));
+      items.forEach(function (it) {
+        if (it.n === null) miss.push(it.miss);
+        else if (it.n > 0) lines.push(it.text(it.n) + ' · ' + go(it.url, it.to));
+      });
+      head = b.length ? joinHe(b) : miss.length === items.length ? 'לא הגיעו נתונים מהרשימות' :
+        miss.length ? 'אין מה שמחכה ברשימות שהגיעו' : 'אין מה שמחכה ברשימות';
+      body += list(lines);
+      if (miss.length && miss.length < items.length) body += para('לא הגיעו נתונים על ' + joinHe(miss) + '.', 'dim');
+      if (w.at && s.now - w.at > 3 * 3600000) head += '<br>' + late('נכון ל-' + ltr(whenAt(w.at, s.now)) + ' בלבד');
       body += para('מהרשימות של ימי הכיף, הוואן-שוטים והחוגים. מיילים לא מחוברים למסך הזה.', 'dim') + asOf(w.at, w.stale, s.now);
     }
     return row('wait', 'תקשורת', head, body, s);
@@ -502,5 +536,5 @@
   /** a short hash that says whose stored view and presses these are (never the key itself; the schedule app does the same) */
   function tag(k) { var s = str(k), h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return s ? 'o' + h.toString(16) : ''; }
 
-  return { VERSION: VERSION, render: render, failsHtml: failsHtml, merge: merge, arrange: arrange, IDEAS: IDEAS, REP_TO: REP_TO, everyText: everyText, boardDay: boardDay, placeOf: placeOf, dates: dates, wall: wall, add: add, sunday: sunday, amount: amount, tag: tag, dow: dow, esc: esc, dm: dm, whenAt: whenAt, LET: LET };
+  return { VERSION: VERSION, render: render, failsHtml: failsHtml, waitHtml: waitHtml, merge: merge, arrange: arrange, IDEAS: IDEAS, REP_TO: REP_TO, everyText: everyText, boardDay: boardDay, placeOf: placeOf, dates: dates, wall: wall, add: add, sunday: sunday, amount: amount, tag: tag, dow: dow, esc: esc, dm: dm, whenAt: whenAt, LET: LET };
 });

@@ -79,6 +79,8 @@ thead th{color:var(--ui-dim);font-size:13.5px;border-top:none}
 .fails>.more{padding:14px 16px 8px}
 .fails h2{display:flex;align-items:center;justify-content:space-between;min-height:34px;margin-bottom:6px;font-size:16px}
 .fails .item{margin-top:10px}
+.fails .floor-link{display:flex;align-items:center;min-height:44px;border-top:1px solid var(--ui-line);font-weight:600;text-decoration:none}
+.fails .floor-link:hover{text-decoration:underline}
 
 /* the ways to the other screens */
 .doors{display:grid;gap:8px}
