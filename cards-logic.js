@@ -623,12 +623,14 @@
     if (ok.length && (wait.length || bad.length)) h.push('<span class="dim">' + (wait.length ? 'עוד נטען: ' : 'לא נטען: ') + (wait.length ? wait : bad).map(function (g) { return esc(game(g).he); }).join(', ') + '.</span>');
     return h.join(' ');
   }
+  var APART = 20;      // a stack of up to so many copies is taken apart at once; from a bigger one a copy is taken out at each press
   /** one line of an offer that is being typed: picture, quantity, condition, finish and price, each changed by one press */
   function fastLine(l, i, S) {
     var g = graded(l), id = esc(l.id), marks = [], fins = S.fins ? S.fins(l) : [], kc = S.cardOf && l.pid ? S.cardOf(l.pid) : null, alts = !g && !hasPrice(l) && !(l.nm > 0) && S.alts ? S.alts(l) : [], one = hasPrice(l) && usdOf(l.usd) !== null, st = one ? sticker(l) : 0, away = l.cond && l.cond !== 'NM' && !g;
     var but = function (act, text, cls, extra) { return '<button type="button" class="' + cls + '" data-act="' + act + '" data-id="' + id + '"' + (extra || '') + '>' + text + '</button>'; };
     var fin = fins.length > 1 ? fins.map(function (f) { var on = finish(f.finish) === l.finish; return but('fin', esc(finHe(f.finish)), 'chip sm' + (on ? ' on' : ''), ' data-i="' + esc(f.finish) + '" aria-pressed="' + on + '"'); }).join('') : '';
     var conds = g ? '<span class="chip sm">מדורג</span>' : CONDS.concat(l.cond && CONDS.indexOf(l.cond) < 0 ? [l.cond] : []).map(function (x) { var on = x === l.cond; return but('cond', esc(x), 'cd' + (on ? ' on' : ''), ' data-i="' + esc(x) + '" aria-pressed="' + on + '"'); }).join('');
+    if (+l.qty > 1) marks.push(but('split', +l.qty > APART ? 'להוציא עותק אחד לשורה' : 'לפרק ל-' + num(l.qty) + ' שורות', 'quiet small', ' title="לכל עותק מצב ומחיר משלו"'));
     if (l.pk) marks.push(but('pick', l.pk === 'none' ? 'לא נמצא. לחפש' : 'לבחור איזה קלף', 'quiet small'));
     if (nmPrice(l) && !g && !hasPrice(l)) marks.push('<span class="dim">NM עולה ' + usd(l.nm) + '.' + (away ? ' מקלידים מחיר ' + esc(l.cond) + ' או' : '') + '</span>' + but('useNm', 'לפי NM', 'quiet small'));
     else if (nmPrice(l) && away) marks.push(+usdOf(l.usd) > +l.nm ? '<span class="ask">NM עולה ' + usd(l.nm) + ', פחות ממה שהוקלד.</span>' : '<span class="dim">NM עולה ' + usd(l.nm) + '</span>');
@@ -760,6 +762,6 @@
   var api = { ODD: ODD, GAMES: GAMES, CONDS: CONDS, FINISHES: FINISHES, SOURCES: SOURCES, NOTE: N, LET: LET, STRANGE: STRANGE,
     esc: esc, wall: wall, dow: dow, dm: dm, dmy: dmy, stamp: stamp, ago: ago, tag: tag, clean: clean, game: game, decode: decode, readList: readList, cond: cond, finish: finish, kindHe: kindHe,
     staleNote: staleNote, formUrl: formUrl, formDiff: formDiff, formNear: formNear, noFormWaits: noFormWaits, hasPrice: hasPrice, usdOf: usdOf, pct: pct, srcDay: srcDay, isOld: isOld, undated: undated, graded: graded, shopSearch: shopSearch, auto: auto, OTHER: OTHER, markText: markText, byNm: byNm, unmark: unmark, withCond: withCond, withCard: withCard, only: only, wants: wants, jump: jump, offerSums: offerSums, sticker: sticker, hitHtml: hitHtml, liveHtml: liveHtml, monthStep: monthStep, badLine: badLine, counts: counts,
-    done: done, shown: shown, bar: bar, render: render, pic: pic, tilesHtml: tilesHtml, toolsHtml: toolsHtml, setsHtml: setsHtml, moreHtml: moreHtml, activeHtml: activeHtml, findNote: findNote, dealBar: dealBar, deal: deal, dealOf: dealOf, dealOut: dealOut, terms: terms, payWord: payWord, payHe: payHe, shekels: shekels, middle: middle, lastLook: lastLook, nmPrice: nmPrice, errHe: errHe, passing: passing };
+    APART: APART, done: done, shown: shown, bar: bar, render: render, pic: pic, tilesHtml: tilesHtml, toolsHtml: toolsHtml, setsHtml: setsHtml, moreHtml: moreHtml, activeHtml: activeHtml, findNote: findNote, dealBar: dealBar, deal: deal, dealOf: dealOf, dealOut: dealOut, terms: terms, payWord: payWord, payHe: payHe, shekels: shekels, middle: middle, lastLook: lastLook, nmPrice: nmPrice, errHe: errHe, passing: passing };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FreakCards = api;
 })(typeof window !== 'undefined' ? window : this);

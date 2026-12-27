@@ -70,7 +70,7 @@
   function newLine(l) { return { id: 'n' + (++n) + '-' + String(Date.now()).slice(-7), qty: l.qty || 1, name: l.name || '', set: l.set || '', num: l.num || '', cond: L.cond(l.cond) || l.cond || '', finish: l.finish || '', usd: +l.usd > 0 ? String(l.usd) : '', src: l.src || '', note: l.note || '', pid: l.pid || '', nm: L.shown(l.nm) ? l.nm : '', was: L.shown(l.was) ? l.was : '', nmd: l.nmd || '', pk: '' }; }
   /** cash that was typed in a split and is more than all the cards are worth in cash now leaves. Not while a price is still being typed, digit by digit */
   function fewer(d) { if (!d.part || !(L.shekels(d.part) > L.dealOf(S).all.cash)) return false; d.part = ''; return true; }
-  function worth(d) { return d.lines.map(function (l) { return l.qty + '*' + (L.usdOf(l.usd) || ''); }).join(); }
+  function worth(d) { var n = {}; d.lines.forEach(function (l) { var u = L.usdOf(l.usd) || ''; n[u] = (n[u] || 0) + (+l.qty || 0); }); return JSON.stringify(Object.keys(n).sort().map(function (u) { return [u, n[u]]; })); }     // how many cards at each price: a stack that was taken apart is worth the same
   /** one change of the offer on the screen: the first change of a saved offer begins a draft of it */
   function edit(f, soon) {
     if (!S.edit) return;
@@ -628,7 +628,7 @@
       snap('הוספת ' + c.name);
       edit(function (d) {
         var l = plus(L.withCard(newLine({ qty: a.qty || 1, name: h.name, cond: a.cond || 'NM' }), h, day, S.today), { g: c.g });
-        var old = d.lines.filter(function (o) { return String(o.pid) === String(l.pid) && o.finish === l.finish && o.cond === l.cond && o.usd === l.usd && o.src === l.src && !o.note; })[0];
+        var olds = d.lines.filter(function (o) { return String(o.pid) === String(l.pid) && o.finish === l.finish && o.cond === l.cond && o.usd === l.usd && o.src === l.src && !o.note; }), old = olds.length === 1 ? olds[0] : null;      // the same line twice = a stack that was taken apart (APP-111): one more is a line of its own too
         if (old) { x = old.id; d.lines = d.lines.map(function (o) { return o.id === x ? plus(o, { qty: (+o.qty || 1) + (+l.qty || 1) }) : o; }); }
         else { x = l.id; d.lines = d.lines.concat([l]); }
         major(d);
@@ -770,6 +770,16 @@
     else if (a === 'paste') pasteOpen();
     else if (a === 'pick') { pickOpen(lineOf(x)); return; }
     else if (a === 'more' || a === 'less') { var ql = lineOf(x); if (ql) snap('שינוי כמות'); if (ql) setLine(x, plus(ql, { qty: Math.max(1, (+ql.qty || 1) + (a === 'more' ? 1 : -1)) })); draw(true); }
+    else if (a === 'split') {                                                                // a stack is taken apart: a line for each copy, so each has its own condition and price. A very big one gives one copy at a time
+      var pl = lineOf(x), many = pl ? +pl.qty || 1 : 1; if (many < 2) return;
+      snap('פירוק ' + pl.name); tookAt = performance.now();
+      edit(function (d) {
+        var at = d.lines.map(function (l) { return l.id; }).indexOf(x), out = [], one = function () { return plus(pl, { id: newLine({}).id, qty: 1 }); }; if (at < 0) return;
+        if (many > L.APART) out = [plus(pl, { qty: many - 1 }), one()]; else { out = [plus(pl, { qty: 1 })]; while (out.length < many) out.push(one()); }
+        d.lines = d.lines.slice(0, at).concat(out, d.lines.slice(at + 1));
+      });
+      draw(true); var sb = host.querySelector('[data-line="' + x + '"] .cd'); if (sb && !(document.activeElement && document.activeElement !== document.body)) sb.focus({ preventScroll: true });
+    }
     else if (a === 'cond') { var cl = sharp(lineOf(x)); if (cl) snap('שינוי מצב'); if (cl) setLine(x, L.withCond(cl, b.dataset.i, S.today)); draw(true); cl = lineOf(x); if (cl && !L.hasPrice(cl)) { toPrice(x); return; } }
     else if (a === 'fin') {
       var fl = lineOf(x), fc = fl && fl.pid ? Fd.byId(allPacks(), fl.pid) : null, fp = fc && fc.prices.filter(function (p) { return p.finish === b.dataset.i; })[0];
