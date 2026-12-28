@@ -72,12 +72,18 @@
     $('who').textContent = (S.who && S.who.names[S.who.id]) || '';
     $('refresh').disabled = !!busy.srv;
   }
-  /** what the eye (and the finger) is on: the first task row or stack in view (never one inside a closed line: the browser gives it a place all the same), else the first line in view. It keeps its place on the screen through a redraw. */
+  /** what the eye (and the finger) is on: the first line or stack in view of the tasks, whichever list it stands in; else the first title in view of a box or of a list; else the box that is
+   *  in view. Never one inside a closed line: the browser gives it a place all the same. It keeps its place on the screen through a redraw. */
   function anchor() {
-    var l = host.querySelectorAll('[data-task],.stack>summary,.row'), pick = null;
+    var l = host.querySelectorAll('[data-task],[data-at],.stack>summary,.sub>summary,.row>summary,.row'), pick = null;
     if (!(window.scrollY > 0) && !touched) return null;      // nobody has touched the page yet: it stays at its top while it loads
-    for (var i = 0; i < l.length; i++) { var k = l[i].tagName === 'SUMMARY' ? l[i].parentNode : null, task = k ? k.dataset.row : l[i].dataset.task; if (task && (k ? k.parentNode : l[i]).closest('details:not([open])')) continue; var r = l[i].getBoundingClientRect(); if (r.bottom > 60 && r.top < innerHeight && (!pick || (task && !pick.task))) pick = { task: task, top: r.top, sel: k ? '[data-row="' + q(task) + '"]>summary' : task ? '[data-task="' + q(task) + '"]' : '#' + l[i].id }; }
-    return window.scrollY > 0 || (pick && pick.task) ? pick : null;
+    for (var i = 0; i < l.length; i++) {
+      var e = l[i], box = e.tagName === 'SUMMARY' ? e.parentNode : null, d = e.dataset, line = !!(d.task || d.at || (box && box.matches('.stack'))), rank = line ? 3 : box ? 2 : 1;
+      if ((box ? box.parentNode : e.matches('.row') ? e.parentNode : e).closest('details:not([open])')) continue;
+      var r = e.getBoundingClientRect();
+      if (r.bottom > 60 && r.top < innerHeight && (!pick || rank > pick.rank)) pick = { rank: rank, line: line, top: r.top, sel: box ? '[data-row="' + q(box.dataset.row) + '"]>summary' : d.task ? '[data-task="' + q(d.task) + '"]' : d.at ? '[data-at="' + q(d.at) + '"]' : '#' + e.id };
+    }
+    return window.scrollY > 0 || (pick && pick.line) ? pick : null;
   }
   function say(text, link) {
     msg.textContent = text || '';

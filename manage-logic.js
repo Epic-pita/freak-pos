@@ -358,7 +358,8 @@
       return '<figure>' + (p.state === 'ok' ? '<img alt="' + esc(need[i]) + '" src="' + esc(p.data) + '">' : '') + '<figcaption>' + esc(need[i]) + ({ loading: ', נטענת…', no: ', אין גישה לתמונה הזו', wait: ', לא נטענה. ללחוץ שוב.' }[p.state] || '') + '</figcaption></figure>';
     }).join('') + '</div>';
   }
-  /** name, due: the line stands inside a stack, which has said the words and this due day: here is the worker (and a due hour of its own) */
+  /** r: its row in the open list; none = a line of "מה שנתתי", null = one of "בוצעו". data-at: what the page holds on to in a redraw where there is no data-task.
+   *  name, due: the line stands inside a stack, which has said the words and this due day: here is the worker (and a due hour of its own) */
   function taskLine(t, s, r, name, due) {
     var p = s.pending[t.id], k = s.kept[t.id], acts = '', who = /^EMP-/.test(str(t.to)) ? first(t.toLabel) : str(t.toLabel), given = !r, over = r && r.gone && !k, age = !t.stateAt && !k && !over && t.day ? gap(t.day, s.today) : 0;
     if (given) acts = '';
@@ -368,7 +369,7 @@
     else if (over) acts = dim('נסגרה בינתיים');
     else acts = (t.canDone && !(t.need && t.need.length) ? btn('done', 'בוצע', { id: t.id }) : '') + (t.canNotNeeded ? btn('skip', 'לא צריך', { id: t.id, quiet: true }) : '') + (t.canCancel && !t.canNotNeeded ? btn('cancel', 'לבטל', { id: t.id, quiet: true }) : '');
     var when = t.stateAt ? esc(t.state) + ' ' + ltr(t.stateAt) + (t.stateBy ? ' על ידי ' + esc(first(t.stateBy)) : '') : dueText(t);
-    return '<div class="t"' + (given ? '' : ' data-task="' + esc(t.id) + '"') + '>' + para(name ? '<b>' + esc(name) + '</b>' : esc(t.text)) + para((name ? when === due ? '' : when + '. ' : esc(who) + ', ' + when + '. ') + (t.src === 'REP' ? 'משימה קבועה, נפתחה ' + ltr(t.at) : 'ניתנה ' + ltr(t.at) + ' על ידי ' + esc(/^SYS-/.test(str(t.byId)) ? t.by : first(t.by))) + (age > 0 ? ', פתוחה כבר ' + days(age) : ''), 'dim') + picsHtml(t, s) + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
+    return '<div class="t"' + (given ? ' data-at="' + (r === null ? 'done ' : 'given ') : ' data-task="') + esc(t.id) + '">' + para(name ? '<b>' + esc(name) + '</b>' : esc(t.text)) + para((name ? when === due ? '' : when + '. ' : esc(who) + ', ' + when + '. ') + (t.src === 'REP' ? 'משימה קבועה, נפתחה ' + ltr(t.at) : 'ניתנה ' + ltr(t.at) + ' על ידי ' + esc(/^SYS-/.test(str(t.byId)) ? t.by : first(t.by))) + (age > 0 ? ', פתוחה כבר ' + days(age) : ''), 'dim') + picsHtml(t, s) + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
   }
   function dueText(t) { return t.overdue ? late('באיחור, ' + esc(t.dueLabel)) : t.dueLabel ? esc(t.dueLabel) : 'בלי תאריך'; }
   /** the lines of one heading. The copies of one task that 2 workers or more got are one closed card in the place of the first; a press opens a line for each.
@@ -413,7 +414,7 @@
     out = L.map(function (d) {
       var was = d.state === 'open' && d.since < s.today ? late('פתוחה מ-' + ltr(dm(d.since)) + ' ועוד לא בוצעה') : '', st = d.why ? late('לא נפתחה בפעם האחרונה: ' + esc(d.why)) : d.stuck ? late('עוד לא נפתחה. צריך להגיד למי שאחראי על המערכות') : was || (d.state === 'open' ? 'פתוחה עכשיו' : d.state === 'waits' ? 'תיפתח בדקות הקרובות' : '');
       if (was && st !== was) st = was + '. ' + st;
-      return '<div class="t">' + para(esc(d.text)) + para(esc(REP_TO[d.to] || names[d.to] || d.to) + ', ' + everyText(d) + '. ' + (st ? st + '. ' : '') + (d.next ? 'הבאה ' + (gap(s.today, d.next) === 1 ? 'מחר' : 'ביום ' + LET[dow(d.next)] + ' ' + ltr(dm(d.next))) + '. ' : '') +
+      return '<div class="t" data-at="repeat ' + esc(d.id) + '">' + para(esc(d.text)) + para(esc(REP_TO[d.to] || names[d.to] || d.to) + ', ' + everyText(d) + '. ' + (st ? st + '. ' : '') + (d.next ? 'הבאה ' + (gap(s.today, d.next) === 1 ? 'מחר' : 'ביום ' + LET[dow(d.next)] + ' ' + ltr(dm(d.next))) + '. ' : '') +
         (d.done ? 'בוצעה לאחרונה ב-' + ltr(dm(d.done)) + '. ' : '') + (d.n > 1 ? 'בזמן: ' + d.ok + ' מתוך ' + d.n + ' האחרונות.' : ''), 'dim') + '<div class="acts">' + btn('repStop', 'להפסיק', { id: d.id, quiet: true }) + '</div></div>';
     }).join('') || para('משימה קבועה נפתחת לבד ביום שלה, גם אם הקודמת עוד לא בוצעה.', 'dim');
     ideas = IDEAS.map(function (x, i) { return L.some(function (d) { return d.text === x[0]; }) ? '' : btn('repNew', x[0], { id: i, quiet: true }); }).join('');
@@ -446,7 +447,7 @@
       body += waiting;
       if (s.me) { var g = (s.me.tasks && s.me.tasks.given) || []; body += '<h3>מה שנתתי</h3>' + (g.length ? givenHtml(g, s) : para('עוד אין משימות שנתת.', 'dim')); }
       else body += btn('mine', s.meLoading ? 'נטען…' : 'מה שנתתי ומה מצבו', { quiet: true, off: s.meLoading });
-      if (T.doneCount) body += '<details class="sub" data-row="done"' + (s.ui.open.done ? ' open' : '') + '><summary class="link">בוצעו בשבוע האחרון: ' + T.doneCount + '</summary>' + T.done.map(function (t) { return taskLine(t, s); }).join('') + '</details>';
+      if (T.doneCount) body += '<details class="sub" data-row="done"' + (s.ui.open.done ? ' open' : '') + '><summary class="link">בוצעו בשבוע האחרון: ' + T.doneCount + '</summary>' + T.done.map(function (t) { return taskLine(t, s, null); }).join('') + '</details>';
       body += paceLine(T) + repeatHtml(s);
       (T.notes || []).forEach(function (x) { body += para(esc(x), 'dim'); });
       body += asOf(s.tasks.at, s.tasks.err, s.now);

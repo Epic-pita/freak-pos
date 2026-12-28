@@ -17,14 +17,14 @@ test.after(async () => { if (browser) await browser.close(); if (server) server.
 async function open(width, more = [], o = {}) {
   const today = F.L.wall(Date.now()).iso, dm = (n) => { const d = F.L.add(today, n); return d.slice(8) + '/' + d.slice(5, 7); };
   const t = (i, o) => F.task(i, { toLabel: NAMES[(i - 1) % 14] + ' בדוי' + i, text: TEXT, day: today, at: dm(0) + ' 09:00', due: F.L.add(today, 2), dueLabel: 'עד ' + dm(2), ...o });
-  const w = { sets: [], errors: [], list: [], fails: [], offline: false, tasksMs: 0 };
+  const w = { sets: [], errors: [], list: [], fails: [], repeat: [], offline: false, tasksMs: 0 };
   for (let i = 2; i <= 14; i++) w.list.push(t(i, i === 14 ? { overdue: true, due: F.L.add(today, -1), dueLabel: 'עד ' + dm(-1) } : {}));
   w.list.push(t(20, { to: 'EMP-3', text: 'להזמין שקיות' }), t(21, { to: 'EMP-4', text: 'לבדוק את המקרר' }), ...more.map((o, i) => t(30 + i, o)));
   w.t = t;
   w.given = () => [t(1, { state: 'בוצע', stateAt: dm(0) + ' 10:00', stateBy: 'דנה בדוי1' }), ...w.list];
   const me = () => ({ success: true, me: { id: o.me || 'EMP-90', name: 'מנהל בדוי' }, people: NAMES.map((n, i) => ({ id: 'EMP-' + (i + 1), name: n + ' בדוי' + (i + 1) })), today, tasks: { given: w.given() } });
   const answer = (b) => {
-    if (b.action === 'manage') return { ok: true, view: 'manager', at: Date.now(), year: +today.slice(0, 4), month: { error: 'בדיקה' }, fails: { list: w.fails }, repeat: { list: [] } };
+    if (b.action === 'manage') return { ok: true, view: 'manager', at: Date.now(), year: +today.slice(0, 4), month: { error: 'בדיקה' }, fails: { list: w.fails }, repeat: { list: w.repeat } };
     if (b.action === 'mgrTasks') return { ...F.T(w.list, today), ...w.done };
     if (b.action === 'tasksMe') return me();
     if (b.action === 'taskSet') { w.sets.push(b); if (o.refuse) return { success: false, error: o.refuse === true ? 'סיבה בדויה' : o.refuse }; w.list = w.list.filter((x) => x.id !== b.taskId); return { ...me(), message: '✓ נשמר' }; }
@@ -250,5 +250,24 @@ for (const width of [375, 1280]) {
     await p.evaluate(() => { window.FreakManageMarks = () => { throw new Error('x'); }; }); await w.refresh();
     assert.equal(await p.locator(S).first().isVisible(), true); assert.equal(await p.locator('.month>h2 .help-q').count(), 1);          // a failure of the "?" does not stop the drawing
     assert.deepEqual(w.errors, []); await w.context.close();
+  });
+}
+for (const width of [375, 1280]) {
+  test(width + ': what is read lower in the tasks stays in its place too, when a task arrives above it or the network goes (the check of 28/12)', async () => {
+    const more = []; for (let i = 0; i < 8; i++) more.push({ to: 'EMP-' + (i + 1), text: 'משימה אחת ' + i });
+    const w = await open(width, more), p = w.page; let n = 60; const same = (x, y, m) => assert.ok(Math.abs(x[0] - y[0]) <= 1, m + ': ' + y + ' > ' + x);     // one pixel is the rounding of the scroll, not a jump
+    await p.evaluate(() => { document.documentElement.style.overflowAnchor = 'none'; });
+    w.done = { doneCount: 9, done: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => w.t(200 + i, { text: 'בוצעה ' + i, state: 'בוצע', stateAt: '27/12 10:00', stateBy: 'דנה בדוי1' })) };
+    w.repeat = [1, 2, 3, 4, 5, 6].map((i) => ({ id: 'R"' + i, text: 'קבועה ' + i, to: 'open', every: 'day', state: '', n: 0, ok: 0 }));
+    await w.refresh(); await p.evaluate(() => document.querySelector('[data-act=mine]').click()); await p.waitForTimeout(400);
+    for (const s of ['done', 'repeat']) await p.evaluate((s) => document.querySelector(`[data-row=${s}]>summary`).click(), s);
+    await p.evaluate(() => [...document.querySelectorAll('.stack')].filter((d) => d.querySelector('[data-at]'))[0].firstChild.click()); await p.waitForTimeout(150);
+    for (const [name, sel] of [['a line of what I gave', '[data-at="given W34"]'], ['a worker in an open card of it', '.stack [data-at="given W9"]'], ['done', '[data-at="done W205"]'], ['fixed tasks', `[data-at='repeat R"4']`], ['the title of the next box', '#r-wait>summary']]) {
+      const put = async () => { await p.evaluate((s) => scrollTo(0, document.querySelector(s).getBoundingClientRect().top + scrollY - 300), sel); await p.waitForTimeout(50); return w.seen(sel); };
+      let at = await put(); w.list.push(w.t(n++, { to: 'EMP-9', text: 'הגיעה עכשיו ' + n })); await w.again(); same(await w.seen(sel), at, name + ': a task arrived');
+      at = await put(); w.offline = true; await w.again(); same(await w.seen(sel), at, name + ': no network');
+      w.offline = false; await w.again(); same(await w.seen(sel), at, name + ': the network is back');
+    }
+    await w.context.close();
   });
 }
