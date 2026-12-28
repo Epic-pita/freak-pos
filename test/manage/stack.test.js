@@ -1,0 +1,74 @@
+'use strict';
+// One task that was given to several workers is one stacked card (28/12/2026): what the logic file writes.  Invented names only.  node --test test/manage/stack.test.js
+const test = require('node:test'), assert = require('node:assert/strict'), L = require('../../manage-logic.js'), F = require('./stack.fixture.js');
+const { T, task, screen, stacks, count, given } = F;
+
+test('14 workers with one task, one done, one late: one stack of 12, the late one apart, the totals count tasks', () => {
+  const all = F.fourteen(), h = screen(all), g = stacks(h);
+  assert.equal(g.length, 1);
+  assert.match(g[0], /^<details class="t stack"[^>]*data-row="[^"]+"><summary/);        // closed
+  assert.equal(count(g[0], 'data-task='), 12);
+  assert.match(g[0], /לסדר את המדפים/); assert.match(g[0], /עד 30\/12/); assert.match(g[0], /פתוחה אצל 12 עובדים/);
+  assert.equal(count(g[0], '>לסדר את המדפים<'), 1);                                    // the words once, not on every row
+  assert.equal(count(g[0], 'data-act="done"'), 12); assert.equal(count(g[0], 'data-act="skip"'), 12);
+  assert.doesNotMatch(g[0].slice(0, g[0].indexOf('</summary>')), /סיימ|בוצע/);           // how many did it is not proven by this list, so it is not said
+  assert.equal(count(h, 'data-task='), 13);
+  assert.match(h, /אחת באיחור<\/span>, <b>13 פתוחות/);
+  assert.ok(h.indexOf('data-task="W14"') < h.indexOf('class="t stack"'));               // under "באיחור", above "פתוחות"
+});
+
+test('one worker, one task twice for the same worker, and a task of a whole shift are lines as before, each in its place', () => {
+  const l = [task(1), task(2, { text: 'אחרת' }), task(3, { to: 'EMP-1', toLabel: 'עובד1 בדוי' }), task(4, { to: 'סגירה:2026-12-28', toLabel: 'סגירה' })], h = screen(l);
+  assert.equal(stacks(h).length, 0);
+  assert.deepEqual([...h.matchAll(/data-task="([^"]+)"/g)].map((m) => m[1]), ['W1', 'W3', 'W2', 'W4']);   // the order the schedule sends, worker by worker
+  assert.ok(h.includes('<div class="t" data-task="W1"><p>לסדר את המדפים</p><p class="dim">עובד1, עד 30/12. ניתנה <bdi dir="ltr">28/12 09:00</bdi> על ידי מנהל</p><div class="acts"><button type="button" data-act="done" data-id="W1">בוצע</button><button type="button" data-act="skip" data-id="W1" class="quiet">לא צריך</button></div></div>'));
+});
+
+test('another text, giver, due date, source, pictures or section is another task', () => {
+  for (const o of [{ text: 'לסדר את המדפים.' }, { byId: 'EMP-91' }, { due: '2026-12-31' }, { src: 'REP' }, { need: ['תמונה'] }, { overdue: true }, { fromSummary: true, day: '2026-12-27' }]) assert.equal(stacks(screen([task(1), task(2, o)])).length, 0, JSON.stringify(o));
+  assert.equal(stacks(screen([task(1), task(2)], { who: { id: 'EMP-2', names: {} } })).length, 0);   // the one that waits for me stands under its own heading
+  assert.equal(stacks(screen([task(1), task(2)])).length, 1);
+});
+
+test('text from outside is escaped in the stack, in its key and in its rows', () => {
+  const x = '"><img src=x onerror=alert(1)>\'', h = screen([task(1, { text: x, dueLabel: x, toLabel: '<i>א ב' }), task(2, { text: x, dueLabel: x })]);
+  assert.equal(stacks(h).length, 1); assert.doesNotMatch(h, /<img|<i>/); assert.match(h, /&lt;img/);
+});
+
+test('two workers with one first name are told apart inside a stack', () => {
+  const g = stacks(screen([task(1, { toLabel: 'נועה אלף' }), task(2, { toLabel: 'נועה בית' }), task(3, { toLabel: 'גיל גימל' })]))[0];
+  assert.match(g, /<b>נועה אלף<\/b>/); assert.match(g, /<b>נועה בית<\/b>/); assert.match(g, /<b>גיל<\/b>/);
+});
+
+test('while the list is open nothing moves: a closed row stays in the open stack, a new task comes last, a new reading of the list joins them', () => {
+  const l = [task(1), task(2), task(3), task(9, { text: 'אחרת' })], s = F.state(l), key = () => /class="t stack" data-row="([^"]+)"/.exec(L.render(s))[1];
+  s.rows = L.arrange(null, s.tasks.data, 'EMP-90');
+  const k = key(), raw = k.replace(/&quot;/g, '"');
+  s.ui.open[raw] = true;
+  s.tasks.data = T([l[1], l[2], l[3], task(5)]);                                        // the first one was closed, the same task was given to one more
+  s.rows = L.arrange(s.rows, s.tasks.data, 'EMP-90');
+  let h = L.render(s), g = stacks(h);
+  assert.equal(key(), k); assert.equal(g.length, 1); assert.match(g[0], /^<details class="t stack"[^>]* open>/);
+  assert.deepEqual([...h.matchAll(/data-task="([^"]+)"/g)].map((m) => m[1]), ['W1', 'W2', 'W3', 'W9', 'W5']);
+  assert.match(g[0], /נסגרה בינתיים/); assert.match(g[0], /פתוחה אצל 2 עובדים/);
+  s.rows = L.arrange(null, s.tasks.data, 'EMP-90'); h = L.render(s); g = stacks(h);
+  assert.equal(key(), k); assert.equal(count(g[0], 'data-task='), 3); assert.match(g[0], / open>/);
+});
+
+test('a press inside a stack: the undo on its own row, and a refused one is said on the closed card too', () => {
+  const s = F.state([task(1), task(2), task(3)]);
+  s.pending = { W2: { tapId: 'tap2', word: 'בוצע', undo: true } };
+  let g = stacks(L.render(s))[0];
+  assert.match(g, /data-task="W2">.*?<b>בוצע<\/b><button type="button" data-act="undo" data-id="tap2"/); assert.equal(count(g, 'data-act="done"'), 2);
+  s.pending = { W2: { tapId: 'tap2', word: 'בוצע', refused: 'סיבה' } };
+  g = stacks(L.render(s))[0]; assert.match(g.slice(0, g.indexOf('</summary>')), /לא נשמר/);
+});
+
+test('"מה שנתתי" is stacked the same way: who closed it stands inside, no buttons, no count of who did it', () => {
+  const l = [task(1, { state: 'בוצע', stateAt: '28/12 10:00', stateBy: 'עובד1 בדוי' }), task(2), task(3), task(4, { text: 'אחרת' })], h = given(l), g = stacks(h);
+  assert.equal(g.length, 1); assert.equal(count(g[0], '<div class="t"'), 3); assert.match(g[0], /פתוחה אצל 2 עובדים/);
+  assert.match(g[0], /<b>עובד1<\/b><\/p><p class="dim">בוצע <bdi dir="ltr">28\/12 10:00/); assert.doesNotMatch(g[0], /data-act/);
+  const late = given([task(1, { state: 'בוצע', stateAt: '28/12 10:00' }), task(2, { overdue: true }), task(3, { overdue: true })]);
+  assert.equal(stacks(late).length, 1); assert.match(stacks(late)[0], /באיחור.*פתוחה אצל 2 עובדים/);
+  assert.equal(stacks(given([task(1), task(2), task(3, { overdue: true }), task(4, { overdue: true })])).length, 2);
+});

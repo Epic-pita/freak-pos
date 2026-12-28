@@ -2,7 +2,7 @@
 // A sale at the stall on a computer with a barcode gun: scanning on, the price field, change from cash, moving the sum between the lines. What is checked is what the server
 // receives, not only the screen. The real page, invented names, nothing leaves the PC.   node --test test/till/sale.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'C:/Users/Chris/AppData/Local/Programs/Python/Python313/Lib/site-packages/playwright/driver/package');
+const { chromium } = require('../browser.js');
 const ROOT = path.join(__dirname, '..', '..'), TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const A = '7290000000017', B = '7290000000024', FREE = '7290000000031';
 const CAT = { version: 1, rows: [[A, '1001', 'משחק דוגמה', 'משחקים', 50], [B, '1002', 'קוביות', 'אביזרים', 23.9], [FREE, '1003', 'בלי מחיר', 'אביזרים', 0]], staff: ['דנה', 'רן'], events: [{ name: 'ערב ניסוי', start: '2020-01-01', end: '2099-12-31' }] };

@@ -65,11 +65,11 @@
     $('who').textContent = (S.who && S.who.names[S.who.id]) || '';
     $('refresh').disabled = !!busy.srv;
   }
-  /** what the eye (and the finger) is on: the first task row in view (never one inside a closed line: the browser gives it a place all the same), else the first line in view. It keeps its place on the screen through a redraw. */
+  /** what the eye (and the finger) is on: the first task row or stack in view (never one inside a closed line: the browser gives it a place all the same), else the first line in view. It keeps its place on the screen through a redraw. */
   function anchor() {
-    var l = host.querySelectorAll('[data-task],.row'), pick = null;
+    var l = host.querySelectorAll('[data-task],.stack>summary,.row'), pick = null;
     if (!(window.scrollY > 0) && !touched) return null;      // nobody has touched the page yet: it stays at its top while it loads
-    for (var i = 0; i < l.length; i++) { if (l[i].dataset.task && l[i].closest('details:not([open])')) continue; var r = l[i].getBoundingClientRect(); if (r.bottom > 60 && r.top < innerHeight && (!pick || (l[i].dataset.task && !pick.task))) pick = { task: l[i].dataset.task, top: r.top, sel: l[i].dataset.task ? '[data-task="' + q(l[i].dataset.task) + '"]' : '#' + l[i].id }; }
+    for (var i = 0; i < l.length; i++) { var k = l[i].tagName === 'SUMMARY' ? l[i].parentNode : null, task = k ? k.dataset.row : l[i].dataset.task; if (task && (k ? k.parentNode : l[i]).closest('details:not([open])')) continue; var r = l[i].getBoundingClientRect(); if (r.bottom > 60 && r.top < innerHeight && (!pick || (task && !pick.task))) pick = { task: task, top: r.top, sel: k ? '[data-row="' + q(task) + '"]>summary' : task ? '[data-task="' + q(task) + '"]' : '#' + l[i].id }; }
     return window.scrollY > 0 || (pick && pick.task) ? pick : null;
   }
   function say(text, link) {
@@ -399,7 +399,7 @@
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, id = b.dataset.id, word = { done: 'בוצע', skip: 'לא צריך', cancel: 'בוטל' }[a];
     if (word && S.pending[id]) return;
-    if (a === 'cancel') askCancel(id, b.closest('.t').querySelector('p').textContent);
+    if (a === 'cancel') { var in1 = b.closest('.stack'), p1 = b.closest('.t').querySelector('p').textContent; askCancel(id, in1 ? in1.querySelector('summary>span>span').textContent : p1, false, in1 && p1); }
     else if (a === 'repStop') askCancel(id, b.closest('.t').querySelector('p').textContent, true);
     else if (a === 'repNew') giveOpen(null, L.IDEAS[id] || true);
     else if (word) press('taskSet', { taskId: id, state: word }, true);
@@ -415,9 +415,10 @@
     else if (a === 'drop') { drop(id); draw(); }
     else if (a === 'fix') { var o = S.outbox.filter(function (x) { return x.tapId === id; })[0]; if (o) giveOpen(o); }
   });
-  function askCancel(id, text, rep) {
+  /** who: the worker, when the task stands in a stack: it closes for this one only */
+  function askCancel(id, text, rep, who) {
     $('aH').textContent = rep ? 'להפסיק את המשימה הקבועה?' : 'לבטל את המשימה?'; $('aYes').textContent = rep ? 'להפסיק' : 'לבטל את המשימה';
-    $('aNote').textContent = rep ? 'היא לא תיפתח יותר לבד. אם היא פתוחה עכשיו היא נשארת ברשימה.' : 'היא תיסגר לכולם ויירשם שביטלת אותה.';
+    $('aNote').textContent = rep ? 'היא לא תיפתח יותר לבד. אם היא פתוחה עכשיו היא נשארת ברשימה.' : who ? 'היא תיסגר רק אצל ' + who + ' ויירשם שביטלת אותה. אצל האחרים לא משתנה כלום.' : 'היא תיסגר לכולם ויירשם שביטלת אותה.';
     $('aText').textContent = text; $('askBox').dataset.id = id; $('askBox').dataset.rep = rep ? '1' : ''; $('askBox').showModal();
   }
   $('askForm').addEventListener('submit', function (e) { e.preventDefault(); if (!$('askBox').open) return; $('askBox').close(); if ($('askBox').dataset.rep) return repStop($('askBox').dataset.id); press('taskSet', { taskId: $('askBox').dataset.id, state: 'בוטל' }); });
