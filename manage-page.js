@@ -51,13 +51,18 @@
     S.outbox.forEach(function (o) { if (o.action === 'taskSet') S.pending[o.params.taskId] = { tapId: o.tapId, word: o.params.state, wait: o.wait, refused: o.refused, undo: !!o.hold && !o.sent && o.hold > S.now }; });
     // an open stack stays whole until it is closed or the list is read again
     if (S.rowsFor !== (S.who && S.who.id) && !(S.rows || []).some(function (r) { return r.g && S.ui.open[r.g]; })) { S.rows = null; S.rowsFor = S.who && S.who.id; }   // it is known now which tasks are mine: the list is set once more
-    S.rows = S.tasks && S.tasks.data ? L.arrange(S.ui.open.tasks ? S.rows : null, S.tasks.data, S.who && S.who.id) : null;
-    var y = window.scrollY, was = anchor(), f = document.activeElement, act = f && host.contains(f) ? f.closest('[data-act],summary') : null, sel = '';
+    S.rows = S.tasks && S.tasks.data ? L.arrange(S.ui.open.tasks ? S.rows : null, S.tasks.data, S.who && S.who.id, S.ui.open) : null;
+    var y = window.scrollY, was = anchor(), f = document.activeElement, act = f && host.contains(f) ? f.closest('[data-act],summary') : null, mine = f && host.contains(f) ? f.closest('[data-task]') : null, sel = '';
     if (act) sel = act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + q(act.dataset.id) + '"]' : '') : '[data-row="' + q(act.parentNode.dataset.row) + '"]>summary';
     try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא הצליח להצטייר. לרענן את הדף.'); return; }
     var floor = host.querySelector('.floor-link');
     if (floor && TEST) floor.search = '?api=test';
-    if (sel) { var again = host.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
+    var again = sel && host.querySelector(sel);
+    if (!again && mine) {                             // the button is gone (it was pressed): the keyboard stays on the same task, on its first button or on the line itself
+      mine = host.querySelector('[data-task="' + q(mine.dataset.task) + '"]'); again = mine && (mine.querySelector('[data-act]') || mine);
+      if (again && again === mine) again.tabIndex = -1;
+    }
+    if (again) again.focus({ preventScroll: true });
     var at = was && host.querySelector(was.sel);
     window.scrollTo(0, at ? window.scrollY + at.getBoundingClientRect().top - was.top : y);
     $('when').className = S.srvErr ? 'bad' : '';
@@ -406,7 +411,8 @@
     else if (a === 'repStop') askCancel(id, b.closest('.t').querySelector('p').textContent, true);
     else if (a === 'repNew') giveOpen(null, L.IDEAS[id] || true);
     else if (word) press('taskSet', { taskId: id, state: word }, true);
-    else if (a === 'undo') { var u = S.outbox.filter(function (x) { return x.tapId === id; })[0]; if (u && !u.sent && u.hold > Date.now()) { drop(id); put(UNDONE, JSON.stringify(undone().concat(id).slice(-30))); draw(); } }
+    // "ביטול" comes up where the finger has just pressed: the second tap of a double tap is not an undo
+    else if (a === 'undo') { var u = S.outbox.filter(function (x) { return x.tapId === id; })[0]; if (u && !u.sent && u.hold > Date.now() && u.hold - HOLD < Date.now() - 500) { drop(id); put(UNDONE, JSON.stringify(undone().concat(id).slice(-30))); draw(); } }
     else if (a === 'king' || a === 'kingNo') { S.ui.king = a === 'king' ? id : ''; draw(); }
     else if (a === 'kingYes') { if (!S.kingBusy) kingdom(id); }
     else if (a === 'target') targetOpen();

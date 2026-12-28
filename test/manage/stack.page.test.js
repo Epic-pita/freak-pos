@@ -25,9 +25,9 @@ async function open(width, more = [], o = {}) {
   const me = () => ({ success: true, me: { id: o.me || 'EMP-90', name: 'מנהל בדוי' }, people: NAMES.map((n, i) => ({ id: 'EMP-' + (i + 1), name: n + ' בדוי' + (i + 1) })), today, tasks: { given: w.given() } });
   const answer = (b) => {
     if (b.action === 'manage') return { ok: true, view: 'manager', at: Date.now(), year: +today.slice(0, 4), month: { error: 'בדיקה' }, fails: { list: w.fails }, repeat: { list: [] } };
-    if (b.action === 'mgrTasks') return F.T(w.list, today);
+    if (b.action === 'mgrTasks') return { ...F.T(w.list, today), ...w.done };
     if (b.action === 'tasksMe') return me();
-    if (b.action === 'taskSet') { w.sets.push(b); if (o.refuse) return { success: false, error: 'סיבה בדויה' }; w.list = w.list.filter((x) => x.id !== b.taskId); return { ...me(), message: '✓ נשמר' }; }
+    if (b.action === 'taskSet') { w.sets.push(b); if (o.refuse) return { success: false, error: o.refuse === true ? 'סיבה בדויה' : o.refuse }; w.list = w.list.filter((x) => x.id !== b.taskId); return { ...me(), message: '✓ נשמר' }; }
     return { success: true, ok: true, days: [], warnings: [] };
   };
   w.context = await browser.newContext({ viewport: { width, height: 812 }, locale: 'he-IL', serviceWorkers: 'block', deviceScaleFactor: 1, hasTouch: width < 880 });
@@ -40,7 +40,7 @@ async function open(width, more = [], o = {}) {
   const p = w.page = await w.context.newPage();
   p.on('pageerror', (e) => w.errors.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') w.errors.push(m.text()); });
   await p.goto(base + '/manage.html', { waitUntil: 'load' });
-  await p.waitForSelector('#r-tasks .stack', { state: 'attached' });
+  await p.waitForSelector('#r-tasks [data-task]', { state: 'attached' });
   await p.waitForFunction(() => /עודכן/.test(document.getElementById('when').textContent));
   await p.waitForTimeout(400);
   if (!(await p.evaluate(() => document.getElementById('r-tasks').open))) await p.click('#r-tasks>summary .k');
@@ -65,7 +65,7 @@ for (const width of [375, 1280]) {
     assert.equal(await p.locator(S + ' [data-act=done]:visible').count(), 12); assert.deepEqual(await w.fits(), OK); await w.shot('2-open');
     const at = await w.top(row(9));
     await p.click(row(5) + ' [data-act=done]');
-    await p.click(row(5) + ' [data-act=undo]');                                       // taken back inside its 5 seconds
+    await p.waitForTimeout(600); await p.click(row(5) + ' [data-act=undo]');                                       // taken back inside its 5 seconds
     assert.equal(await p.locator(row(5) + ' [data-act=done]').count(), 1);
     await p.click(row(6) + ' [data-act=done]'); await w.shot('3-pressed');
     assert.equal(await p.locator(row(6) + ' [data-act=undo]').isVisible(), true); assert.equal(await w.top(row(9)), at);
@@ -86,6 +86,8 @@ test('by the keyboard: the stack opens and closes, and keeps the focus through a
   assert.equal(await p.evaluate(() => document.activeElement.parentNode.className), 't stack');
   await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => document.activeElement.dataset.act), 'done');
   await p.keyboard.press('Space'); assert.equal(await p.locator(S + ' [data-act=undo]').count(), 1);
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.act), 'undo');                      // the place is not lost after a mark
+  await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => document.activeElement.closest('[data-task]').dataset.task), 'W3');
   await p.focus(S + '>summary'); await p.keyboard.press('Space'); assert.equal(await p.locator(S).evaluate((d) => d.open), false);
   assert.deepEqual(w.errors, []); await w.context.close();
 });
@@ -142,7 +144,7 @@ for (const width of [375, 1280]) {
     await p.evaluate((x) => scrollTo(0, document.querySelector(x).getBoundingClientRect().top + scrollY - 120), s(4));
     const at = await w.seen(s(4), s(5));
     w.fails = [{ id: 'X1', name: 'עבודה בדויה', at: Date.now() - 9e7 }, { id: 'X2', name: 'עבודה בדויה 2', at: Date.now() - 9e7 }];
-    await w.refresh(); assert.equal(await p.locator('#r-fails').count(), 1); assert.deepEqual(await w.seen(s(4), s(5)), at);
+    await w.refresh(); assert.equal(await p.locator('#r-fails').count(), 1); (await w.seen(s(4), s(5))).forEach((y, i) => assert.ok(Math.abs(y - at[i]) <= 1, y + ' ' + at[i]));      // the browser scrolls by whole pixels
     await w.context.close();
   });
 }
@@ -179,4 +181,49 @@ test('"מה שנתתי": an open stack of late copies stays open when the last o
   await p.locator(S, { hasText: 'באיחור לשניים' }).first().locator('summary').click();
   for (const i of [30, 31]) { await p.click(row(i) + ' [data-act=done]'); await p.waitForFunction((n) => /נשמר/.test(document.querySelector('[data-task="W' + n + '"]').textContent), i, { timeout: 9000 }); await p.waitForTimeout(400); }
   assert.match(await g.innerText(), /הכול כאן סגור/); assert.equal(await g.evaluate((d) => d.open), true); await w.context.close();
+});
+
+// ---- what the one who used the screen found ----
+const LONG = 'המשימה הזאת כבר נסגרה על ידי מנהל אחר לפני כמה דקות ולכן אי אפשר לסמן אותה שוב מהמסך הזה עד לרענון';
+for (const width of [320, 375, 1280]) {
+  test(width + ': a long refusal, and a press with no signal, move no line', async () => {
+    const w = await open(width, [], { refuse: LONG }), p = w.page, L = [row(4), row(5), row(6), row(8)], said = (i, re) => p.waitForFunction(([i, re]) => new RegExp(re).test(document.querySelector('[data-task="W' + i + '"]').textContent), [i, re], { timeout: 9000 });
+    await p.click(S + '>summary'); await p.evaluate((s) => scrollTo(0, document.querySelector(s).getBoundingClientRect().top + scrollY - 150), row(4));
+    const at = await w.seen(...L); await p.click(row(5) + ' [data-act=done]'); await said(5, 'לא נשמר: המשימה'); assert.deepEqual(await w.seen(...L), at);
+    const r = await p.locator(row(5) + ' .acts>.late').evaluate((e) => { e.scrollTop = 999; return [e.clientHeight <= 44, e.scrollTop + e.clientHeight >= e.scrollHeight - 1]; }); assert.deepEqual(r, [true, true]);      // all of the reason can be read
+    assert.equal(await p.locator(row(5) + ' [data-act=drop]').evaluate((b) => b.getBoundingClientRect().height >= 44), true);
+    w.offline = true; await p.click(row(4) + ' [data-act=done]'); await said(4, 'עוד לא נשמר'); assert.deepEqual(await w.seen(...L), at);
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); await w.shot('6-refused'); await w.context.close();
+  });
+}
+test('a double tap marks once and does not take the mark back; "ביטול" works a moment later', async () => {
+  const w = await open(375), p = w.page; await p.tap(S + '>summary');
+  for (const [i, a] of [[4, 'done'], [6, 'skip']]) {
+    await p.locator(row(i)).evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 200));
+    const b = await p.locator(row(i) + ` [data-act=${a}]`).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await p.touchscreen.tap(x, y); await p.waitForTimeout(150); await p.touchscreen.tap(x, y); await p.waitForTimeout(100);
+    assert.equal(await p.locator(row(i) + ' [data-act=undo]').count(), 1, a);
+  }
+  await p.waitForTimeout(600); await p.tap(row(6) + ' [data-act=undo]'); assert.equal(await p.locator(row(6) + ' [data-act=skip]').count(), 1);
+  await p.waitForTimeout(5500); assert.deepEqual(w.sets.map((b) => b.taskId), ['W4']); await w.context.close();
+});
+for (const width of [375, 1280]) test(width + ': copies that arrive by themselves go into the closed card, and the card does not change its height', async () => {
+  const w = await open(width), p = w.page; await p.mouse.move(5, 5); await p.locator('#r-tasks h3').first().click();              // the screen was touched
+  const h = async () => (await p.locator(S).boundingBox()).height, was = await h(), at = await w.seen(row(20), row(21));
+  w.list.push(w.t(40), w.t(41)); await w.again();
+  assert.equal(await p.locator(S).count(), 1); assert.match(await p.locator(S + '>summary').innerText(), /אצל 14 עובדים/); assert.equal(await h(), was); assert.deepEqual(await w.seen(row(20), row(21)), at);
+  w.done = { done: [w.t(1, { state: 'בוצע', stateAt: '28/12 10:00' })], doneCount: 1 }; await w.again();
+  assert.match(await p.locator(S + '>summary').innerText(), /אצל 14 עובדים, אחד ביצע/); assert.equal(await h(), was); await w.shot('7-done'); await w.context.close();
+});
+test('1280: the whole of the closed card opens it, to its edges and its foot', async () => {
+  const w = await open(1280), p = w.page;
+  for (const [fx, fy] of [[0.005, 0.5], [0.995, 0.5], [0.5, 0.03], [0.5, 0.97]]) {
+    const b = await p.locator(S).boundingBox(); await p.mouse.click(b.x + b.width * fx, b.y + b.height * fy); await p.waitForTimeout(60);
+    assert.equal(await p.locator(S).evaluate((d) => d.open), true, fx + ' ' + fy); await p.click(S + '>summary'); await p.waitForTimeout(60);
+  }
+  await w.context.close();
+});
+test('"✓ נשמר" does not catch a press that is meant for what is under it', async () => {
+  const w = await open(375), p = w.page; await p.evaluate(() => { const m = document.getElementById('msg'); m.textContent = '✓ נשמר'; m.className = 'ui-toast ok'; m.hidden = false; });
+  assert.equal(await p.evaluate(() => { const r = document.getElementById('msg').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).id; }) === 'msg', false); await w.context.close();
 });

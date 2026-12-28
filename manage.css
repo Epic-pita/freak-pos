@@ -72,13 +72,18 @@ details.row>.more{padding:14px 16px 16px;border:1px solid var(--ui-line);border-
 .t{margin:0 0 8px;padding:12px 14px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-in)}
 .t .acts{min-height:44px}
 /* one task that several workers got: closed it lies like cards one on another; the room under it stays when it opens, so what is over it does not move */
-.stack{margin-bottom:20px;padding:0 14px}
+.stack{align-self:start;margin-bottom:20px;padding:0}
 .stack:not([open]){box-shadow:0 7px 0 -3px var(--ui-in),0 7px 0 -2px var(--ui-btn-line),0 14px 0 -6px var(--ui-in),0 14px 0 -5px var(--ui-btn-line)}
-.stack>summary{width:auto;padding:12px 0;color:var(--ui-text)}
+.stack>summary{width:auto;padding:12px 14px;color:var(--ui-text)}
 .stack>summary>span>span{display:block}
-.stack>summary>span>span+span{margin-top:8px}
-.stack>.t{padding:12px 0;margin:0;border-width:1px 0 0;border-radius:0}
+.stack>summary>span>span+span{margin-top:4px}
+.stack>.t{padding:12px 0;margin:0 14px;border-width:1px 0 0;border-radius:0}
 .stack[open] .bad,.stack:not([open]) .bad+span{display:none}
+/* why a press was not saved keeps the height of the buttons it stands for, so no line under it moves; a long reason scrolls in its place */
+.stack .acts:has(>.late){flex-wrap:nowrap}
+.stack .acts>.late{max-height:44px;overflow-y:auto;line-height:20px}
+.stack .acts:has(>.late)>:not(.late){flex:none}
+#msg.ui-toast{pointer-events:none}
 .stack[open]+.t,.t:has(+.stack[open]){align-self:start}
 .sub{margin:8px 0}
 table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
