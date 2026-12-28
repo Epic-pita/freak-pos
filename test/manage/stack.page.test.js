@@ -236,3 +236,19 @@ test('1280: a card that was open and is closed again: the page that reads by its
   await p.click(S + '>summary >> nth=0'); await p.evaluate(() => scrollTo(0, 1e6)); await p.waitForTimeout(100); const at = await w.seen(row(20), row(21)); await w.again();
   assert.deepEqual(await w.seen(row(20), row(21)), at); assert.equal(await p.locator(S).count(), 2); await w.refresh(); assert.equal(await p.locator(S).count(), 1); await w.context.close();
 });
+for (const width of [375, 1280]) {
+  test(width + ': the page is drawn again and again and stays in its place, with every "?" above it back in its title (the page jump, 28/12)', async () => {
+    const more = []; for (let i = 0; i < 16; i++) more.push({ to: 'EMP-' + (i % 2 + 1), text: 'משימה זוגית ' + (i >> 1) });
+    const w = await open(width, more), p = w.page;
+    await p.evaluate(() => { document.documentElement.style.overflowAnchor = 'none'; });       // Chrome mends such a jump by itself, an iPhone does not
+    w.fails = [{ id: 'X1', name: 'עבודה בדויה', at: Date.now() - 9e7 }]; await w.refresh(); await p.click(S + '>summary >> nth=0');
+    await p.evaluate((s) => scrollTo(0, document.querySelector(s).getBoundingClientRect().top + scrollY - 200), row(6));
+    const at = await w.seen(row(6), row(7)), y = await p.evaluate(() => scrollY); assert.ok(y > 100);
+    for (let i = 0; i < 6; i++) { await w.refresh(); assert.deepEqual(await w.seen(row(6), row(7)), at, 'redraw ' + (i + 1)); }
+    assert.equal(await p.evaluate(() => scrollY), y);
+    assert.equal(await p.locator('.month>h2 .help-q').count(), 1); assert.equal(await p.locator('.fails h2 .help-q').count(), 1);
+    await p.evaluate(() => { window.FreakManageMarks = () => { throw new Error('x'); }; }); await w.refresh();
+    assert.equal(await p.locator(S).first().isVisible(), true); assert.equal(await p.locator('.month>h2 .help-q').count(), 1);          // a failure of the "?" does not stop the drawing
+    assert.deepEqual(w.errors, []); await w.context.close();
+  });
+}

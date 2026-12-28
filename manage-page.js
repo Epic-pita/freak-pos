@@ -55,6 +55,7 @@
     var y = window.scrollY, was = anchor(), f = document.activeElement, act = f && host.contains(f) ? f.closest('[data-act],summary') : null, mine = f && host.contains(f) ? f.closest('[data-task]') : null, sel = '';
     if (act) sel = act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + q(act.dataset.id) + '"]' : '') : '[data-row="' + q(act.parentNode.dataset.row) + '"]>summary';
     try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא הצליח להצטייר. לרענן את הדף.'); return; }
+    try { if (window.FreakManageMarks) window.FreakManageMarks(); } catch (e) { }          // the small "?" may be missing, the screen may not
     var floor = host.querySelector('.floor-link');
     if (floor && TEST) floor.search = '?api=test';
     var again = sel && host.querySelector(sel);
