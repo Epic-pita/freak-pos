@@ -114,7 +114,7 @@ test('copies that arrive while the list is open: a closed stack takes them in; a
   const one = F.state([task(1)]); one.rows = L.arrange(null, one.tasks.data, 'EMP-90', {}); one.tasks.data = T([task(1), task(2), task(3)]); one.rows = L.arrange(one.rows, one.tasks.data, 'EMP-90', {});
   const h = L.render(one); assert.equal(count(stacks(h)[0], 'data-task='), 2); assert.ok(h.indexOf('data-task="W1"') < h.indexOf('t stack'));
 });
-test('the "?" file stands before the file of the page, so it is there at the first drawing', () => {
+test('the "?" file stands after the file of the page: a slow one does not hold the screen', () => {
   const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../manage.html'), 'utf8'), at = (n) => html.indexOf('<script src="./' + n + '"');
-  assert.ok(at('manage-help.js') > html.indexOf('id="screen"') && at('manage-help.js') < at('manage-page.js'));
+  assert.ok(at('manage-page.js') > html.indexOf('id="screen"') && at('manage-page.js') < at('manage-help.js'));
 });
