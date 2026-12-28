@@ -1,4 +1,4 @@
-/* FREAK owner's screen: what the screen says (ow0.2, 22/12/2026).
+/* FREAK owner's screen: what the screen says (ow0.3, 28/12/2026).
  * Pure: the server's answer in, HTML text out. No network, no storage, no console; no person's name and no figure of the shop lives in this public file.
  * Every text that came from outside goes through esc(). The screen only shows: it has no button that changes anything.
  * Works in a browser (window.FreakOwner) and in node (the tests). */
@@ -7,7 +7,7 @@
   else root.FreakOwner = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  var VERSION = 'ow0.2', LET = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'], PARTS = ['month', 'closed', 'history', 'pay', 'way'];
+  var VERSION = 'ow0.3', LET = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'], PARTS = ['month', 'closed', 'history', 'pay', 'econ', 'way'];
 
   // ---------- words and days ----------
   function str(v) { return v === null || v === undefined ? '' : String(v); }
@@ -127,6 +127,15 @@
   var NUM_OFF = 'המספרים של החודש שנסגר עוד לא מחוברים';
   function closedOf(s) { var c = s.srv && s.srv.closed; return c && !c.off && !c.error ? c : null; }
   function behind(c) { return c.behind ? (c.late ? late : dim)(esc(c.expected) + ' עוד לא נסגר. מוצג ' + esc(c.name)) : ''; }
+  /** the way to the month's report: only the server gives its address, and only a plain address of a Google sheet becomes a link */
+  function reportHtml(c) {
+    var r = c.report;
+    if (!r) return '';
+    if (r.error) return para(late(esc(r.error)));
+    if (!/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]{25,80}\/edit$/.test(str(r.href))) return para('הקישור לדוח של ' + esc(c.name) + ' עוד לא נרשם ברשימת הדוחות.', 'dim');
+    return '<p><a class="report" href="' + esc(r.href) + '" target="_blank" rel="noopener noreferrer">לדוח החודשי של ' + esc(c.name) + ' ↗</a></p>' +
+      para('הדוח נפתח רק למי ששותף בו בגוגל. אם גוגל מציע לבקש גישה, הדוח עוד לא שותף איתכם.', 'dim');
+  }
   function closedHtml(s) {
     var c = s.srv && s.srv.closed, g = gone(c, s, NUM_OFF);
     if (g !== null) return row('closed', 'נסגר', g, c && c.off ? para('הם יופיעו כאן אחרי שסגירת החודש תכתוב אותם לגיליון שהמסך קורא.', 'dim') : '', s, 'החודש שנסגר');
@@ -134,6 +143,7 @@
     var head = (num(i.cur) ? '<b>' + esc(c.name) + ': ' + ils(i.cur) + '</b>' + (a ? ', ' + a : '') : esc(c.name) + ': ' + late('הסכום לא נקרא')) + (b ? '<br>' + b : '') + staleMark(c, s);
     var body = table(['מאיפה', esc(c.name), esc(c.prevName)], i.channels.map(function (x) { return [esc(x.name), ils(x.cur), ils(x.prev)]; }).concat([['<b>הכול</b>', '<b>' + ils(i.cur) + '</b>', ils(i.prev)]]));
     if (num(c.open) && c.open > 0) body += para(count(c.open, 'בסגירה נשאר דבר אחד פתוח', 'דברים נשארו פתוחים בסגירה') + '. הפירוט בדוח החודשי.');
+    body += reportHtml(c);
     body += para('המספרים הועתקו מסגירת החודש של ' + esc(c.name) + (c.builtAt ? ', שנכתבה ב-' + ltr(whenAt(c.builtAt, s.now)) : '') + '. המסך לא מחשב אותם שוב.', 'dim') + (c.stale ? asOf(c.at, c.stale, s.now) : '');
     return row('closed', 'נסגר', head, body, s, 'החודש שנסגר');
   }
@@ -190,7 +200,7 @@
     if (!p.slips) body += para('התלושים מגיעים בערך ב-10 בחודש. הסכום יופיע אחרי שסגירת החודש תקרא אותם.');
     if (num(p.prev)) body += para(payLine(p.prevName, p.prev, p.sharePrev));
     body += para('זה הסכום שהחנות משלמת על השכר לפי התלושים, עם החלק של המעסיק. מי שמקבל תשלום בחשבונית לא בפנים.', 'dim') +
-      para('מוצג רק סכום אחד לכל הצוות. שכר של עובד אחד לא מופיע במסך הזה.', 'dim') + (p.stale ? asOf(p.at, p.stale, s.now) : '');
+      para('מוצג רק סכום אחד לכל הצוות. שכר לפי שם של עובד לא מופיע במסך הזה.', 'dim') + (p.stale ? asOf(p.at, p.stale, s.now) : '');
     return row('pay', 'שכר', head, body, s, 'עלות השכר');
   }
 
@@ -222,9 +232,27 @@
 
   // ---------- 6. the groups ----------
   function groupsLine(g, p) { return count(g, 'קבוצה אחת', 'קבוצות') + ', ' + count(p, 'שחקן אחד', 'שחקנים'); }
+  /** is the sum of the pay not whole? Money that belongs to no group may be of a group that closed or changed its guide, and its pay is then in no row. */
+  function econPart(e) { return !!(e.noCost + e.noRate || e.other); }
+  function econLate(e) { return e.expected ? late(esc(e.expected) + ' עוד לא נסגר בקבוצות') + ', לכן מוצג ' + esc(e.name) + '.' : ''; }
+  /** income and the guides' pay per group in the last month that ended, as the groups' sheet has them. What the sheet does not know is said, never a zero. */
+  function econHtml(e, s) {
+    if (!e || e.off) return para('הכנסה ושכר לכל קבוצה עוד לא מחוברים למסך.', 'dim');
+    if (e.error) return para(late(esc(e.error)));
+    var holes = e.noCost + e.noRate, rows = e.groups.map(function (g) { return [esc(g.name), ils(g.income), ils(g.cost), num(g.cost) ? ils(g.income - g.cost) : '—']; });
+    if (e.other) rows.push(['לא שויך לקבוצה', ils(e.other), '—', '—']);
+    rows.push(['<b>הכול</b>', '<b>' + ils(e.income) + '</b>', '<b>' + ils(e.cost) + '</b>', '<b>' + (econPart(e) || !num(e.cost) ? '—' : ils(e.income - e.cost)) + '</b>']);
+    return '<h3>' + esc(e.name) + ' לפי קבוצה</h3>' + (e.expected ? para(econLate(e)) : '') + table(['קבוצה', 'הכנסה', 'שכר מנחים', 'נשאר'], rows) +
+      (e.noCost ? para(late(count(e.noCost, 'קבוצה אחת', 'קבוצות') + ' בלי שכר בגיליון') + '. המנחה במשכורת חודשית או שהשעות לא נרשמו.') : '') +
+      (e.noRate ? para(late(count(e.noRate, 'קבוצה אחת', 'קבוצות') + ' בלי תעריף של מנחה') + '. השכר לא חושב.') : '') +
+      (e.other ? para('בסכום שלא שויך יכולה להיות קבוצה שנסגרה או עברה למנחה אחר. השכר שלה לא נספר כאן.') : '') +
+      (econPart(e) ? para('לכן הסכום של השכר ' + (holes ? '' : 'יכול להיות ') + 'חלקי ולא כתוב כמה נשאר בסך הכול.') : '') +
+      para('הכנסה היא מה שחויב על ' + esc(e.name) + '. שכר מנחים הוא השעות שלהם לפי התעריף, בלי בונוס ובלי החלק של המעסיק. מקום וחומרים לא נספרו. בקבוצה שעברה למנחה אחר באמצע החודש השכר יכול להיות חלקי.', 'dim') +
+      para('הועתק מגיליון הקבוצות' + (e.seen ? ', שהתעדכן ב-' + ltr(e.seen) : '') + '.', 'dim') + (e.stale ? asOf(e.at, e.stale, s.now) : '');
+  }
   function groupsHtml(s) {
-    var c = closedOf(s), w = s.srv && s.srv.way, now = w && !w.error && w.groups ? w.groups : null, head = [], body = '';
-    if (!c && !now) return '';
+    var c = closedOf(s), w = s.srv && s.srv.way, e = s.srv && s.srv.econ, now = w && !w.error && w.groups ? w.groups : null, head = [], body = '';
+    if (!c && !now && !e) return '';
     if (now && now.active) { head.push('<b>עכשיו: ' + groupsLine(now.active.groups, now.active.players) + '</b>'); body += para('פעילים עכשיו: ' + groupsLine(now.active.groups, now.active.players) + '.'); }
     if (now && now.last) body += para('בשבוע ' + ltr(dm(now.last.from) + '-' + dm(now.last.to)) + ' סומנה נוכחות ב-' + count(now.last.groups, 'קבוצה אחת', 'קבוצות') + ', ' + count(now.last.present, 'שחקן אחד', 'שחקנים') + '.');
     if (c && num(c.groups.groups) && num(c.groups.players)) {
@@ -233,7 +261,9 @@
       body += para('בסגירת ' + esc(c.name) + ': ' + groupsLine(g.groups, g.players) + '.' + (was ? ' ' + was + '.' : ''));
     } else if (c) body += para(late('מספר הקבוצות בסגירת ' + esc(c.name) + ' לא נקרא'));
     if (!head.length) head.push(late('מספר הקבוצות לא נקרא'));
-    body += para('עלות והכנסה לכל קבוצה עוד לא מוצגות. קודם צריך להחליט מה נספר בכל צד.', 'dim') + (w && w.at ? asOf(w.at, w.stale, s.now) : '');
+    if (e && num(e.income)) head.push(dim('ב' + esc(e.name) + ': הכנסה ' + ils(e.income) + (num(e.cost) ? ', שכר מנחים ' + ils(e.cost) + (econPart(e) ? ' (חלקי)' : '') : '')) + (e.expected ? '<br>' + econLate(e) : '') + staleMark(e, s));
+    if (e && e.error) head.push(late(esc(e.error)));
+    body += econHtml(e, s) + (w && w.at ? asOf(w.at, w.stale, s.now) : '');
     return row('groups', 'קבוצות', head.join('<br>'), body, s);
   }
 
@@ -251,14 +281,15 @@
 
   // ---------- 8. what is not connected yet ----------
   var MISSING = [
-    'עלות המוצרים מול ההכנסה והרווח של החנות. אף מערכת לא שומרת כמה עלתה הסחורה.',
-    'עלות והכנסה לכל קבוצה. קודם צריך להחליט מה נספר בכל צד.',
+    'עלות המוצרים מול ההכנסה והרווח של החנות. מחיר קנייה ידוע רק לחלק מהמוצרים.',
     'הוצאות חוץ משכר. הן לא רשומות באף מערכת של החנות.',
     'התראות מהמייל. צריך אישור של גוגל מבעל התיבה.',
     'אישור סגירת החודש מהמסך הזה. הוא עוד לא נבנה.',
-  ];
+    'שנה מול שנה לפי קבוצות מוצרים. לפי מקור ההכנסה ההשוואה כבר מוצגת בשורה "שנים".',
+  ], NO_ECON = 'הכנסה ושכר לכל קבוצה. הם יופיעו אחרי עדכון של השרת.';
   function missingHtml(s) {
-    return row('missing', 'חסר', dim(MISSING.length + ' דברים עוד לא מחוברים למסך'), list(MISSING), s, 'מה עוד לא מחובר');
+    var l = s.srv && !s.srv.econ ? MISSING.concat([NO_ECON]) : MISSING;
+    return row('missing', 'חסר', dim(l.length + ' דברים עוד לא מחוברים למסך'), list(l), s, 'מה עוד לא מחובר');
   }
 
   function doorsHtml() {

@@ -16,6 +16,9 @@ details.sub{margin-top:10px;border-top:1px solid var(--ui-line)}
 .sub td,.sub th{padding-inline-end:4px}
 .wide{overflow-x:auto}
 .more li{line-height:1.45}
+.report{display:inline-flex;align-items:center;min-height:44px}
+[data-row=groups] .more table{font-size:14px}
+[data-row=groups] td{white-space:nowrap}
 @media (min-width:880px){
   body{padding-bottom:24px}
   #screen>.doors{justify-content:flex-start}
