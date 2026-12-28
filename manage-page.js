@@ -17,7 +17,7 @@
   var MIN = 60000, REFRESH = 5 * MIN, BOARD_MS = 15 * MIN, WEEK_MS = 30 * MIN, HOLD = 5000;
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg'), WIDE = window.matchMedia('(min-width: 880px)');
   var S = { now: Date.now(), today: '', srv: null, srvErr: '', tasks: null, board: null, weeks: {}, weekErr: '', me: null, who: null, clock: null, schedKey: false, outbox: [], pending: {}, kept: {}, pics: {}, rows: null, ui: { open: WIDE.matches ? { tasks: true } : {} } };   // a computer opens with the tasks under the cards
-  var busy = {}, again = {}, fixing = '', repTap = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false, whose = '', touched = false;
+  var busy = {}, again = {}, fixing = '', repTap = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false, whose = '', touched = false, fresh = true;   // fresh: the next answer of the tasks sets the list anew (the page has just opened, or "רענון"), until something on the screen is pressed
 
   // ---------- this browser's storage ----------
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -49,14 +49,21 @@
     drawLater = false;
     S.now = Date.now(); S.today = L.wall(S.now).iso; S.schedKey = !!schedKey(); S.pending = {};
     S.outbox.forEach(function (o) { if (o.action === 'taskSet') S.pending[o.params.taskId] = { tapId: o.tapId, word: o.params.state, wait: o.wait, refused: o.refused, undo: !!o.hold && !o.sent && o.hold > S.now }; });
-    if (S.rowsFor !== (S.who && S.who.id)) { S.rows = null; S.rowsFor = S.who && S.who.id; }   // it is known now which tasks are mine: the list is set once more
-    S.rows = S.tasks && S.tasks.data ? L.arrange(S.ui.open.tasks ? S.rows : null, S.tasks.data, S.who && S.who.id) : null;
-    var y = window.scrollY, was = anchor(), f = document.activeElement, act = f && host.contains(f) ? f.closest('[data-act],summary') : null, sel = '';
+    // an open stack stays whole until it is closed or the list is read again
+    if (S.rowsFor !== (S.who && S.who.id) && !(S.rows || []).some(function (r) { return r.g && S.ui.open[r.g]; })) { S.rows = null; S.rowsFor = S.who && S.who.id; }   // it is known now which tasks are mine: the list is set once more
+    S.rows = S.tasks && S.tasks.data ? L.arrange(S.ui.open.tasks ? S.rows : null, S.tasks.data, S.who && S.who.id, S.ui.open) : null;
+    var y = window.scrollY, was = anchor(), f = document.activeElement, act = f && host.contains(f) ? f.closest('[data-act],summary') : null, mine = f && host.contains(f) ? f.closest('[data-task]') : null, sel = '';
     if (act) sel = act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + q(act.dataset.id) + '"]' : '') : '[data-row="' + q(act.parentNode.dataset.row) + '"]>summary';
     try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא הצליח להצטייר. לרענן את הדף.'); return; }
+    try { if (window.FreakManageMarks) window.FreakManageMarks(); } catch (e) { }          // the small "?" may be missing, the screen may not
     var floor = host.querySelector('.floor-link');
     if (floor && TEST) floor.search = '?api=test';
-    if (sel) { var again = host.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
+    var again = sel && host.querySelector(sel);
+    if (!again && mine) {                             // the button is gone (it was pressed): the keyboard stays on the line of its task
+      mine = host.querySelector('[data-task="' + q(mine.dataset.task) + '"]'); again = mine;
+      if (again) again.tabIndex = -1;
+    }
+    if (again) again.focus({ preventScroll: true });
     var at = was && host.querySelector(was.sel);
     window.scrollTo(0, at ? window.scrollY + at.getBoundingClientRect().top - was.top : y);
     $('when').className = S.srvErr ? 'bad' : '';
@@ -65,12 +72,18 @@
     $('who').textContent = (S.who && S.who.names[S.who.id]) || '';
     $('refresh').disabled = !!busy.srv;
   }
-  /** what the eye (and the finger) is on: the first task row in view (never one inside a closed line: the browser gives it a place all the same), else the first line in view. It keeps its place on the screen through a redraw. */
+  /** what the eye (and the finger) is on: the first line or stack in view of the tasks, whichever list it stands in; else the first title in view of a box or of a list; else the box that is
+   *  in view. Never one inside a closed line: the browser gives it a place all the same. It keeps its place on the screen through a redraw. */
   function anchor() {
-    var l = host.querySelectorAll('[data-task],.row'), pick = null;
+    var l = host.querySelectorAll('[data-task],[data-at],.stack>summary,.sub>summary,.row>summary,.row'), pick = null;
     if (!(window.scrollY > 0) && !touched) return null;      // nobody has touched the page yet: it stays at its top while it loads
-    for (var i = 0; i < l.length; i++) { if (l[i].dataset.task && l[i].closest('details:not([open])')) continue; var r = l[i].getBoundingClientRect(); if (r.bottom > 60 && r.top < innerHeight && (!pick || (l[i].dataset.task && !pick.task))) pick = { task: l[i].dataset.task, top: r.top, sel: l[i].dataset.task ? '[data-task="' + q(l[i].dataset.task) + '"]' : '#' + l[i].id }; }
-    return window.scrollY > 0 || (pick && pick.task) ? pick : null;
+    for (var i = 0; i < l.length; i++) {
+      var e = l[i], box = e.tagName === 'SUMMARY' ? e.parentNode : null, d = e.dataset, line = !!(d.task || d.at || (box && box.matches('.stack'))), rank = line ? 3 : box ? 2 : 1;
+      if ((box ? box.parentNode : e.matches('.row') ? e.parentNode : e).closest('details:not([open])')) continue;
+      var r = e.getBoundingClientRect();
+      if (r.bottom > 60 && r.top < innerHeight && (!pick || rank > pick.rank)) pick = { rank: rank, line: line, top: r.top, sel: box ? '[data-row="' + q(box.dataset.row) + '"]>summary' : d.task ? '[data-task="' + q(d.task) + '"]' : d.at ? '[data-at="' + q(d.at) + '"]' : '#' + e.id };
+    }
+    return window.scrollY > 0 || (pick && pick.line) ? pick : null;
   }
   function say(text, link) {
     msg.textContent = text || '';
@@ -139,7 +152,7 @@
     var miss = function (why) { var o = S[slot] || {}; S[slot] = { data: o.data || null, at: o.at || 0, asked: o.asked || 0, err: String(why || down('הסידור')).slice(0, 160) }; };
     var asked = Date.now();
     return once(slot, function () {
-      return sched(action, body).then(function (j) { if (j && j.success) S[slot] = { data: j, at: Date.now(), asked: asked, err: '' }; else miss(j && j.error); }, function () { miss(''); }).then(saveView);
+      return sched(action, body).then(function (j) { if (j && j.success) { S[slot] = { data: j, at: Date.now(), asked: asked, err: '' }; if (slot === 'tasks' && fresh) { fresh = false; S.rows = null; } } else miss(j && j.error); }, function () { miss(''); }).then(saveView);
     });
   }
   /** the list as it is after a write: one more read, also when one that began before the write is still on its way */
@@ -389,21 +402,24 @@
   // ---------- taps ----------
   /** from the press to the release the screen is not redrawn; what waited is drawn right after the click (3 s at most, if a release never arrives) */
   function lift() { clearTimeout(downT); downT = 0; setTimeout(function () { if (drawLater && !downT) draw(); }, 0); }
-  host.addEventListener('pointerdown', function (e) { touched = true; if (e.button) return; clearTimeout(downT); downT = setTimeout(lift, 3000); });
+  host.addEventListener('pointerdown', function (e) { touched = true; fresh = false; if (e.button) return; clearTimeout(downT); downT = setTimeout(lift, 3000); });
   ['pointerup', 'pointercancel'].forEach(function (k) { window.addEventListener(k, function () { if (downT) lift(); }); });
   host.addEventListener('toggle', function (e) { var r = e.target.dataset && e.target.dataset.row; if (!r || !host.contains(e.target)) return; var had = S.ui.open[r]; S.ui.open[r] = e.target.open;
     // on a computer the lines are cards and one of them is open under the others
     if (WIDE.matches && e.target.open && e.target.classList.contains('row')) Array.prototype.forEach.call(host.querySelectorAll('.row[open]'), function (d) { if (d !== e.target) d.open = false; });
     if (r === 'tasks' && had && !e.target.open) draw(); }, true);
   host.addEventListener('click', function (e) {
+    var c = e.target.closest('.stack>summary'); fresh = false;
+    if (c) S.ui.open[c.parentNode.dataset.row] = !c.parentNode.open;       // known before its toggle event, so a redraw that waited for this press does not lose it
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, id = b.dataset.id, word = { done: 'בוצע', skip: 'לא צריך', cancel: 'בוטל' }[a];
     if (word && S.pending[id]) return;
-    if (a === 'cancel') askCancel(id, b.closest('.t').querySelector('p').textContent);
+    if (a === 'cancel') { var in1 = b.closest('.stack'), p1 = b.closest('.t').querySelector('p').textContent; askCancel(id, in1 ? in1.querySelector('summary>span>span').textContent : p1, false, in1 && p1); }
     else if (a === 'repStop') askCancel(id, b.closest('.t').querySelector('p').textContent, true);
     else if (a === 'repNew') giveOpen(null, L.IDEAS[id] || true);
     else if (word) press('taskSet', { taskId: id, state: word }, true);
-    else if (a === 'undo') { var u = S.outbox.filter(function (x) { return x.tapId === id; })[0]; if (u && !u.sent && u.hold > Date.now()) { drop(id); put(UNDONE, JSON.stringify(undone().concat(id).slice(-30))); draw(); } }
+    // "ביטול" comes up where the finger has just pressed: the second tap of a double tap is not an undo
+    else if (a === 'undo') { var u = S.outbox.filter(function (x) { return x.tapId === id; })[0]; if (u && !u.sent && u.hold > Date.now() && u.hold - HOLD < Date.now() - 500) { drop(id); put(UNDONE, JSON.stringify(undone().concat(id).slice(-30))); draw(); } }
     else if (a === 'king' || a === 'kingNo') { S.ui.king = a === 'king' ? id : ''; draw(); }
     else if (a === 'kingYes') { if (!S.kingBusy) kingdom(id); }
     else if (a === 'target') targetOpen();
@@ -415,9 +431,10 @@
     else if (a === 'drop') { drop(id); draw(); }
     else if (a === 'fix') { var o = S.outbox.filter(function (x) { return x.tapId === id; })[0]; if (o) giveOpen(o); }
   });
-  function askCancel(id, text, rep) {
+  /** who: the worker, when the task stands in a stack: it closes for this one only */
+  function askCancel(id, text, rep, who) {
     $('aH').textContent = rep ? 'להפסיק את המשימה הקבועה?' : 'לבטל את המשימה?'; $('aYes').textContent = rep ? 'להפסיק' : 'לבטל את המשימה';
-    $('aNote').textContent = rep ? 'היא לא תיפתח יותר לבד. אם היא פתוחה עכשיו היא נשארת ברשימה.' : 'היא תיסגר לכולם ויירשם שביטלת אותה.';
+    $('aNote').textContent = rep ? 'היא לא תיפתח יותר לבד. אם היא פתוחה עכשיו היא נשארת ברשימה.' : who ? 'היא תיסגר רק אצל ' + who + ' ויירשם שביטלת אותה. אצל האחרים לא משתנה כלום.' : 'היא תיסגר לכולם ויירשם שביטלת אותה.';
     $('aText').textContent = text; $('askBox').dataset.id = id; $('askBox').dataset.rep = rep ? '1' : ''; $('askBox').showModal();
   }
   $('askForm').addEventListener('submit', function (e) { e.preventDefault(); if (!$('askBox').open) return; $('askBox').close(); if ($('askBox').dataset.rep) return repStop($('askBox').dataset.id); press('taskSet', { taskId: $('askBox').dataset.id, state: 'בוטל' }); });
@@ -430,7 +447,7 @@
   $('gPic').addEventListener('change', function () { $('gErr').textContent = ''; picShow(); });
   $('gMore').addEventListener('click', function () { picLine('').focus(); });
   $('gDue').addEventListener('change', function () { $('gDate').hidden = this.value !== 'date'; $('gDate').min = S.today; });
-  $('refresh').addEventListener('click', function () { S.clock = S.rows = null; Object.keys(S.weeks).forEach(function (k) { S.weeks[k].at = 0; }); loadAll(true); flush(); draw(); });
+  $('refresh').addEventListener('click', function () { S.clock = S.rows = null; fresh = true; Object.keys(S.weeks).forEach(function (k) { S.weeks[k].at = 0; }); loadAll(true); flush(); draw(); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
 
   document.querySelector('.ui-home').href = APP_PAGE;

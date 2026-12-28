@@ -23,5 +23,6 @@
     add(host.querySelector('.doors-h'), 'doors', 'למסכים האחרים');
   }
   new MutationObserver(mark).observe(host, { childList: true });
+  window.FreakManageMarks = mark;                       // manage-page.js calls it before it puts the page back in its place: the "?" makes a title taller
   mark();
 })();

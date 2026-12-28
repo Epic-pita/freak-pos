@@ -4,8 +4,7 @@
 //   python -X utf8 "<project>\v4\features\ERP-FINISH\second\gate.py" --dir "<clone>" -- node test/tilldoor/run.js page
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const TAG = '<script src="./till-door.js?v=27" defer></script>';
-const PW = process.env.PLAYWRIGHT_CORE || 'C:/Users/Chris/AppData/Local/Programs/Python/Python313/Lib/site-packages/playwright/driver/package';
-const { chromium } = require(PW);
+const { chromium } = require('../browser.js');
 const ROOT = path.join(__dirname, '..', '..');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

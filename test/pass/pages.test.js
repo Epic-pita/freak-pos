@@ -2,7 +2,7 @@
 // The one sign-in at the real pages (index.html, count.html, report.html) in one headless Edge. The servers are answered here; nothing leaves the PC. Invented names.
 //   node --test test/pass/pages.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'C:/Users/Chris/AppData/Local/Programs/Python/Python313/Lib/site-packages/playwright/driver/package');
+const { chromium } = require('../browser.js');
 const ROOT = path.join(__dirname, '..', '..'), TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), A = 'A'.repeat(48), B = 'B'.repeat(48);
 const EV = 'ערב ניסוי', SESSION = { pos_session_v1: JSON.stringify({ staff: 'רן', event: EV }) };

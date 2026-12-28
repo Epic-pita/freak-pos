@@ -3,7 +3,7 @@
 // The real pages in one headless browser; the servers are answered here, nothing leaves the PC. Every code and session is invented.
 //   node --test test/keyorder/order.test.js
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path'), http = require('node:http');
-const { chromium } = require(process.env.PLAYWRIGHT_CORE || 'C:/Users/Chris/AppData/Local/Programs/Python/Python313/Lib/site-packages/playwright/driver/package');
+const { chromium } = require('../browser.js');
 const ROOT = path.join(__dirname, '..', '..'), TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const A = 'A'.repeat(48), B = 'B'.repeat(48), CODE = 'invented-code-of-another-person', PAGES = ['manage.html', 'numbers.html', 'owner.html', 'event.html', 'board.html', 'home.html'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

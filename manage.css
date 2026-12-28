@@ -54,6 +54,8 @@ details[open]>.link::before,.row[open]>summary::before{transform:rotate(-45deg)}
 .row>summary{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:9px 16px 12px}
 .row>summary::before{color:var(--ui-dim)}
 .k{font-size:16px;font-weight:700}
+/* the height of the "?", which manage-help.js puts back after every draw: without it each redraw moved the page */
+.row>summary{grid-template-rows:minmax(34px,auto)}
 .row>summary>.help-q{grid-column:3;grid-row:1}
 .v{grid-column:2/-1;font-size:15px;line-height:1.5}
 .v b{font-weight:700}
@@ -69,6 +71,20 @@ details.row>.more{padding:14px 16px 16px;border:1px solid var(--ui-line);border-
 /* a task, and goods that arrived: a box inside the card, its words and then its buttons */
 .t{margin:0 0 8px;padding:12px 14px;border:1px solid var(--ui-line);border-radius:10px;background:var(--ui-in)}
 .t .acts{min-height:44px}
+/* one task that several workers got: closed it lies like cards one on another; the room under it stays when it opens, so what is over it does not move */
+.stack{align-self:start;margin-bottom:20px;padding:0}
+.stack:not([open]){box-shadow:0 7px 0 -3px var(--ui-in),0 7px 0 -2px var(--ui-btn-line),0 14px 0 -6px var(--ui-in),0 14px 0 -5px var(--ui-btn-line)}
+.stack>summary{width:auto;padding:12px 14px;color:var(--ui-text)}
+.stack>summary>span>span{display:block}
+.stack>summary>span>span+span{margin-top:4px}
+.stack>.t{padding:12px 0;margin:0 14px;border-width:1px 0 0;border-radius:0}
+.stack[open] .bad,.stack:not([open]) .bad+span{display:none}
+/* why a press was not saved keeps the height of the buttons it stands for, so no line under it moves; a long reason scrolls in its place */
+.stack .acts:has(>.late){flex-wrap:nowrap}
+.stack .acts>.late{max-height:44px;overflow-y:auto;line-height:18px}
+.stack .acts:has(>.late)>:not(.late){flex:none}
+#msg.ui-toast{pointer-events:none}
+.stack[open]+.t,.t:has(+.stack[open]){align-self:start}
 .sub{margin:8px 0}
 table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:9px 0;border-top:1px solid var(--ui-line);font-weight:400}
@@ -110,6 +126,7 @@ input,select,textarea{width:100%}
 @media (min-width:880px){
   body{padding-bottom:24px}
   .strip{min-height:44px;margin:-4px 0 16px}
+  .row>summary{grid-template-rows:minmax(32px,auto)}
   #when{font-size:14.5px}
   #bar{position:static;margin-inline-start:auto;padding:0;border:0;background:none}
   main button#give{width:auto;padding:8px 24px;font-size:15px}
