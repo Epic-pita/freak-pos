@@ -92,6 +92,8 @@ summary::-webkit-details-marker{display:none}
 .tick input{flex:none;width:24px;min-height:24px;height:24px;margin:2px 0 0;padding:0;accent-color:var(--hi)}
 label.in{display:flex;align-items:center;gap:10px;margin:8px 0 0}
 label.in select{flex:1;min-width:0}
+.two>label.in{display:grid;grid-template-columns:28px minmax(0,1fr)}    /* a social task: the person and the day, one place beside its words on a computer */
+.two input{width:100%}
 label.in.col{display:block;margin-top:12px}
 label.in.col input,label.in.col select{display:block;margin-top:4px}
 .pick .lines li b{font-weight:700}

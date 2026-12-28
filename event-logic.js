@@ -235,15 +235,17 @@
     var p = (S.people || []).filter(function (x) { return x.id === to; })[0];
     return p ? p.short : to || '';
   }
-  /** who a task can go to: the shift, the opener and the closer of its day, then the people of the schedule when this phone has them */
+  /** who a task can go to: the shift, the opener and the closer of its day, then the people of the schedule when this phone has them. A social task (MGT-30) goes to a person only. */
   function toOptions(t, S, chosen) {
-    var o = [['', 'לבחור']].concat(['משמרת', 'פתיחה', 'סגירה'].map(function (r) { var v = r + ':' + t.due; return [v, toLabel(v, S)]; }));
+    var o = [['', 'לבחור']].concat((t.social ? [] : ['משמרת', 'פתיחה', 'סגירה']).map(function (r) { var v = r + ':' + t.due; return [v, toLabel(v, S)]; }));
     (S.people || []).forEach(function (p) { o.push([p.id, p.short]); });
     if (chosen && !o.some(function (x) { return x[0] === chosen; })) o.push([chosen, toLabel(chosen, S)]);
     return o.map(function (x) { return '<option value="' + esc(x[0]) + '"' + (x[0] === chosen ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('');
   }
   /** who a task is proposed to: what the person chose here, else the server's proposal (none after a refusal: it is chosen again) */
   function toOf(t, S) { return S.ui.to[t.key] === undefined ? (t.req ? '' : t.kept ? t.kept.to : t.to) : S.ui.to[t.key]; }
+  /** the day of a social task: what the person chose here, else the server's proposal */
+  function dueOf(t, S) { return (S.ui.due && S.ui.due[t.key]) || t.due; }
   /** a task that can still be confirmed: never asked, or refused by the schedule. One whose day is far is confirmed once and then waits for its day. */
   function askable(t) { return (!t.req || t.req.st === 'refused') && !t.past && t.asked && !(t.kept && t.waits); }
   function taskState(t, S) {
@@ -251,7 +253,8 @@
     if (!q || q.st === 'refused') {
       var why = q ? '<span class="late">הסידור לא קיבל: ' + esc(String(q.result).replace(/^נדחתה:\s*/, '')) + '. אפשר לבחור מחדש ולפתוח שוב.</span> ' : '';
       if (t.past) return why + 'האירוע כבר התחיל, לכן המשימה הזאת לא נפתחת.';
-      if (t.kept && t.waits) return why + '<span class="ok">אושרה ' + stamp(t.kept.at) + ' עבור ' + esc(toLabel(t.kept.to, S)) + '.</span> היא תיפתח לבד בסידור ב-' + dmy(t.from, S.today) + '.';
+      if (t.kept && t.waits) return why + '<span class="ok">אושרה ' + stamp(t.kept.at) + ' עבור ' + esc(toLabel(t.kept.to, S)) + (t.social ? ', עד ' + dmy(t.due, S.today) : '') + '.</span> היא תיפתח לבד בסידור ב-' + dmy(t.from, S.today) + '.';
+      if (t.waits && dueOf(t, S) !== t.due) return why;     // another day was chosen here: when it opens is said after the confirming
       if (t.waits) return why + 'הסידור מקבל משימות עד 60 יום קדימה. מאשרים עכשיו והיא תיפתח לבד ב-' + dmy(t.from, S.today) + '.';
       if (t.kept) return why + 'אושרה מראש והתאריך שלה הגיע. היא נפתחת לבד פעם ביום. אפשר גם לפתוח אותה עכשיו.';
       return why;
@@ -259,7 +262,7 @@
     if (q.st === 'wait') return 'נשלחה לסידור ' + stamp(q.at) + ' ועוד לא נקלטה.' + (since(q.at, S.now) > 20 ? ' <span class="late">אם זה נמשך, לבדוק שבקשות המשימות בסידור פועלות.</span>' : '');
     if (q.st === 'open') return 'פתוחה אצל ' + esc(toLabel(q.to, S)) + ', עד ' + dm(q.due) + '.';
     if (q.st === 'done') return '<span class="ok">בוצעה ' + stamp(q.closedAt) + '.</span>';
-    return esc(q.state) + ' ' + stamp(q.closedAt) + (q.reason ? ': ' + esc(q.reason) : '') + '.';
+    return (t.social ? 'נסגרה בלי ביצוע: ' : '') + esc(q.state) + ' ' + stamp(q.closedAt) + (q.reason ? ': ' + esc(q.reason) : '') + '.';
   }
   function tasksOf(c) { return Array.isArray(c.tasks) ? c.tasks : []; }
   function tasksLine(c) {
@@ -288,12 +291,14 @@
         var can = edit && c.saved && askable(t), on = can && S.ui.pick[t.key] !== false, to = toOf(t, S);
         if (on) n++;
         h += '<div class="t" data-task="' + esc(t.key) + '">' + (can ? '<label class="tick"><input type="checkbox" data-pick="' + esc(t.key) + '"' + (on ? ' checked' : '') + '><span>' + esc(t.text) + '</span></label>' : '<p>' + esc(t.text) + '</p>') +
-          '<p class="dim">' + (can ? 'עד ' + dm(t.due) + '. ' : '') + taskState(t, S) + '</p>' +
-          (can ? '<label class="in' + (on && !to && S.ui.taskErr ? ' miss' : '') + '">למי<select data-to="' + esc(t.key) + '">' + toOptions(t, S, to) + '</select></label>' : '') + '</div>';
+          '<p class="dim">' + (can && !t.social ? 'עד ' + dm(t.due) + '. ' : '') + taskState(t, S) + '</p>' +
+          (can && t.social ? '<div class="in two">' : '') + (can ? '<label class="in' + (on && !to && S.ui.taskErr ? ' miss' : '') + '">למי<select data-to="' + esc(t.key) + '">' + toOptions(t, S, to) + '</select></label>' : '') +
+          (can && t.social ? '<label class="in">עד<input type="date" data-due="' + esc(t.key) + '" min="' + esc(c.today) + '" max="' + esc(c.ev.date) + '" value="' + esc(dueOf(t, S)) + '"></label></div>' : '') + '</div>';
       });
     });
     if (edit && c.saved) {
-      if (!S.people) h += '<p class="dim">' + (S.schedKey ? 'רשימת העובדים לא נטענה, לכן אפשר לבחור רק משמרת.' : 'כדי לבחור עובד בשם נכנסים פעם אחת לסידור בטלפון הזה. בלי זה בוחרים משמרת.') + '</p>';
+      if (!S.people) h += '<p class="dim">' + (S.schedKey ? 'רשימת העובדים לא נטענה, לכן אפשר לבחור רק משמרת.' : 'כדי לבחור עובד בשם נכנסים פעם אחת לסידור בטלפון הזה. בלי זה בוחרים משמרת.') +
+        (l.some(function (t) { return t.social && askable(t); }) ? ' טקסט וגרפיקה אפשר לתת רק לעובד בשם. אם אין את מי לבחור, מורידים מהם את הסימון.' : '') + '</p>';
       if (n) h += '<p class="err" id="tErr" role="alert">' + esc(S.ui.taskErr || '') + '</p><div class="acts"><button type="button" data-act="ask"' + (S.busy.tasks ? ' disabled' : '') + '>' + (S.busy.tasks ? 'נשלח…' : 'לפתוח את המשימות המסומנות') + '</button></div>';
     }
     return h;
@@ -575,6 +580,6 @@
   }
 
   var api = { LET: LET, esc: esc, wall: wall, add: add, days: days, dow: dow, dm: dm, dmy: dmy, stamp: stamp, whenAt: whenAt, nis: nis, num: num, tag: tag, norm: norm, pick: pick, near: near, range: range, fix: fix, steps: steps,
-    itemKey: itemKey, boxSums: boxSums, boxNames: boxNames, find: find, change: change, compare: compare, toLabel: toLabel, askable: askable, toOf: toOf, tasksOf: tasksOf, checksOf: checksOf, render: render, printHtml: printHtml, newBad: newBad, windowError: windowError, newPast: newPast };
+    itemKey: itemKey, boxSums: boxSums, boxNames: boxNames, find: find, change: change, compare: compare, toLabel: toLabel, askable: askable, toOf: toOf, dueOf: dueOf, tasksOf: tasksOf, checksOf: checksOf, render: render, printHtml: printHtml, newBad: newBad, windowError: windowError, newPast: newPast };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FreakEvent = api;
 })(typeof window !== 'undefined' ? window : globalThis);

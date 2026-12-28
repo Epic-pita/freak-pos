@@ -20,7 +20,7 @@
   var VIEW = TEST ? 'freak_event_view_t' : 'freak_event_view', OUT = TEST ? 'freak_event_out_t' : 'freak_event_out', ME = TEST ? 'freak_event_me_t' : 'freak_event_me', REFUSED = TEST ? 'freak_event_refused_t' : 'freak_event_refused';
   var MIN = 60000, REFRESH = 2 * MIN, TILL_MS = 15 * MIN, CARDS_KEPT = 6;   // the sales are a heavy read of the till's whole sheet: asked again only after TILL_MS or on "רענון"
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg');
-  function freshUi() { return { q: '', all: false, open: {}, pick: {}, to: {}, feat: null, prev: undefined, taskErr: '', closeErr: '' }; }
+  function freshUi() { return { q: '', all: false, open: {}, pick: {}, to: {}, due: {}, feat: null, prev: undefined, taskErr: '', closeErr: '' }; }
   var S = { now: Date.now(), today: '', id: '', list: { data: null, at: 0, err: '' }, card: { data: null, at: 0, err: '' }, rep: null, repAt: 0, repErr: '', prevRep: null, prevErr: '',
     people: null, schedKey: false, pending: {}, pendingBox: [], busy: {}, ui: freshUi() };
   var cards = {}, reps = {}, outbox = [], busy = {}, again = {}, sending = false, closed = false, later = false, closeTap = '', whose = '';
@@ -106,6 +106,7 @@
     var cur = S.id ? S.card : S.list, c = S.card.data;
     $('find').hidden = !!S.id || !S.list.data;
     $('help-new').hidden = !(S.list.data && S.list.data.canNew);     // the help names only what this person has on the screen
+    var hs = $('help-social'); if (hs) hs.hidden = !(S.id && c && L.tasksOf(c).some(function (t) { return t.social; }));
     $('addBox').hidden = !(S.id && c && c.can.box && Array.isArray(c.boxes));
     $('when').className = cur.err ? 'bad' : '';
     if (cur.err || !cur.at) $('when').textContent = cur.err ? (cur.data ? cur.err : '') : 'יום ' + L.LET[L.dow(S.today)] + ' ' + L.dm(S.today);     // with nothing to show yet the reason stands in the page itself, once
@@ -360,21 +361,21 @@
   // ---------- tasks, the close, the event before ----------
   function askTasks() {
     var c = S.card.data, list = [];
-    L.tasksOf(c).forEach(function (t) { if (L.askable(t) && S.ui.pick[t.key] !== false) list.push({ key: t.key, to: L.toOf(t, S) }); });
+    L.tasksOf(c).forEach(function (t) { if (L.askable(t) && S.ui.pick[t.key] !== false) { var x = { key: t.key, to: L.toOf(t, S) }; if (t.social && S.ui.due[t.key]) x.due = S.ui.due[t.key]; list.push(x); } });
     if (!list.length) return;
     if (list.some(function (x) { return !x.to; })) { S.ui.taskErr = 'לבחור "למי" לכל משימה מסומנת.'; draw(true); var miss = host.querySelector('.miss select'); if (miss) { miss.closest('.t').scrollIntoView({ block: 'center' }); miss.focus({ preventScroll: true }); } return; }
     S.ui.taskErr = ''; var id = S.id;
     once('tasks', function () {
       return server({ action: 'event.tasks', e: id, tasks: list }).then(function (j) {
         if (j && j.ok) {
-          if (S.id === id) { S.ui.pick = {}; S.ui.to = {}; setCard(j); }
+          if (S.id === id) { S.ui.pick = {}; S.ui.to = {}; S.ui.due = {}; setCard(j); }
           var far = (j.skipped || []).filter(function (x) { return x.why === 'LATER'; }).length, wait = far === 1 ? 'משימה אחת אושרה ותיפתח לבד כשהתאריך שלה יתקרב' : far + ' משימות אושרו וייפתחו לבד כשהתאריך שלהן יתקרב';
           say(j.asked ? '✓ ' + (j.asked === 1 ? 'משימה אחת נשלחה לסידור' : j.asked + ' משימות נשלחו לסידור') + (far ? '. ' + wait : '') : far ? '✓ ' + wait : 'המשימות האלה כבר נשלחו לסידור.');
           return;
         }
         var e = j && j.error;
         if (noWay(e)) { fail(j, function () {}); return; }
-        S.ui.taskErr = e === 'DEAD_EVENT' ? 'אי אפשר לפתוח משימות כי האירוע כבר לא פעיל.' : e === 'NO_TO' ? 'לבחור "למי" לכל משימה מסומנת.' : e === 'NO_FEATURES' ? 'קודם שומרים מאפיינים.' : e === 'NOT_ALLOWED' ? 'משימות פותחים מנהלים ובעלים.' : e === 'LIST_DOWN' ? String(j.why) + '. לנסות שוב.' :
+        S.ui.taskErr = e === 'DEAD_EVENT' ? 'אי אפשר לפתוח משימות כי האירוע כבר לא פעיל.' : e === 'NO_TO' ? 'לבחור "למי" לכל משימה מסומנת.' : e === 'BAD_DUE' ? 'התאריך של טקסט וגרפיקה צריך להיות מהיום ועד יום האירוע.' : e === 'NO_FEATURES' ? 'קודם שומרים מאפיינים.' : e === 'NOT_ALLOWED' ? 'משימות פותחים מנהלים ובעלים.' : e === 'LIST_DOWN' ? String(j.why) + '. לנסות שוב.' :
           e === 'BUSY' || e === 'NOT_SAVED' ? 'לא נשמר כרגע. לנסות שוב.' : 'המשימות לא נשלחו. לרענן ולנסות שוב.';
       }, function () { S.ui.taskErr = down('השרת') + '. אפשר ללחוץ שוב, שום משימה לא תיפתח פעמיים.'; });
     });
@@ -603,6 +604,7 @@
     if (t.dataset.new) { (S.ui.nev = S.ui.nev || {})[t.dataset.new] = t.value; if (t.tagName !== 'SELECT') return; }
     else if (t.dataset.pick) S.ui.pick[t.dataset.pick] = t.checked;
     else if (t.dataset.to) S.ui.to[t.dataset.to] = t.value;
+    else if (t.dataset.due) { S.ui.due[t.dataset.due] = t.value; later = true; return; }        // drawn when the field is left: a day is typed part by part, and each part is a change
     else if (t.hasAttribute('data-prev')) S.ui.prev = t.value;
     else return;
     draw(true);
