@@ -72,3 +72,22 @@ test('"מה שנתתי" is stacked the same way: who closed it stands inside, no
   assert.equal(stacks(late).length, 1); assert.match(stacks(late)[0], /באיחור.*פתוחה אצל 2 עובדים/);
   assert.equal(stacks(given([task(1), task(2), task(3, { overdue: true }), task(4, { overdue: true })])).length, 2);
 });
+
+test('the number on the card is of workers, not of tasks', () => {
+  const g = stacks(screen([task(1), task(2), task(3, { to: 'EMP-1', toLabel: 'עובד1 בדוי' })]))[0];
+  assert.equal(count(g, 'data-task='), 3); assert.match(g, /פתוחה אצל 2 עובדים/);
+});
+test('a late copy that arrives while the list is open stands apart from the ones on time', () => {
+  const s = F.state([task(1), task(2)]); s.rows = L.arrange(null, s.tasks.data, 'EMP-90');
+  s.tasks.data = T([task(1), task(2), task(3, { overdue: true }), task(4, { overdue: true })]); s.rows = L.arrange(s.rows, s.tasks.data, 'EMP-90');
+  const g = stacks(L.render(s)); assert.equal(g.length, 2); assert.doesNotMatch(g[0], /באיחור/); assert.match(g[0], /W1.*W2/); assert.match(g[1], /באיחור.*W3.*W4/);
+});
+test('what is compared: two managers of one first name are two, an empty giver is not a giver, a list of pictures by its items; missing is empty; a due hour is still that day and is said on its line', () => {
+  const n = (a, b) => stacks(screen([task(1, a), task(2, b)])).length;
+  assert.equal(n({ by: 'נועה אלף' }, { byId: 'EMP-91', by: 'נועה בית' }), 0); assert.equal(n({ byId: '', by: 'נועה אלף' }, { byId: '', by: 'נועה בית' }), 0); assert.equal(n({ byId: '' }, {}), 0);
+  assert.equal(n({ need: ['א, ב'] }, { need: ['א', 'ב'] }), 0); assert.equal(n({ need: ['א', 'ב'] }, { need: ['א', 'ב'] }), 1);
+  assert.equal(n({ need: undefined, due: undefined, dueLabel: undefined, src: undefined, byId: undefined }, { need: [], due: '', dueLabel: '', src: '', byId: '' }), 1);
+  const g = stacks(screen([task(1), task(2, { due: '2026-12-30T18:00', dueLabel: 'עד 30/12 18:00' })]));
+  assert.equal(g.length, 1); assert.match(g[0], /data-task="W2">.*?עד 30\/12 18:00\. ניתנה/); assert.doesNotMatch(g[0], /data-task="W1">.{0,60}עד 30/);
+  assert.match(stacks(screen([task(1, { toLabel: undefined }), task(2)]))[0], /<b>עובד בלי שם<\/b>/);
+});

@@ -17,7 +17,7 @@
   var MIN = 60000, REFRESH = 5 * MIN, BOARD_MS = 15 * MIN, WEEK_MS = 30 * MIN, HOLD = 5000;
   var $ = function (id) { return document.getElementById(id); }, host = $('screen'), msg = $('msg'), WIDE = window.matchMedia('(min-width: 880px)');
   var S = { now: Date.now(), today: '', srv: null, srvErr: '', tasks: null, board: null, weeks: {}, weekErr: '', me: null, who: null, clock: null, schedKey: false, outbox: [], pending: {}, kept: {}, pics: {}, rows: null, ui: { open: WIDE.matches ? { tasks: true } : {} } };   // a computer opens with the tasks under the cards
-  var busy = {}, again = {}, fixing = '', repTap = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false, whose = '', touched = false;
+  var busy = {}, again = {}, fixing = '', repTap = '', opened = false, keyRefused = false, sending = false, closed = false, armT = 0, flying = {}, held = {}, downT = 0, drawLater = false, whose = '', touched = false, fresh = true;   // fresh: the next answer of the tasks sets the list anew (the page has just opened, or "רענון"), until something on the screen is pressed
 
   // ---------- this browser's storage ----------
   function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -49,7 +49,8 @@
     drawLater = false;
     S.now = Date.now(); S.today = L.wall(S.now).iso; S.schedKey = !!schedKey(); S.pending = {};
     S.outbox.forEach(function (o) { if (o.action === 'taskSet') S.pending[o.params.taskId] = { tapId: o.tapId, word: o.params.state, wait: o.wait, refused: o.refused, undo: !!o.hold && !o.sent && o.hold > S.now }; });
-    if (S.rowsFor !== (S.who && S.who.id)) { S.rows = null; S.rowsFor = S.who && S.who.id; }   // it is known now which tasks are mine: the list is set once more
+    // an open stack stays whole until it is closed or the list is read again
+    if (S.rowsFor !== (S.who && S.who.id) && !(S.rows || []).some(function (r) { return r.g && S.ui.open[r.g]; })) { S.rows = null; S.rowsFor = S.who && S.who.id; }   // it is known now which tasks are mine: the list is set once more
     S.rows = S.tasks && S.tasks.data ? L.arrange(S.ui.open.tasks ? S.rows : null, S.tasks.data, S.who && S.who.id) : null;
     var y = window.scrollY, was = anchor(), f = document.activeElement, act = f && host.contains(f) ? f.closest('[data-act],summary') : null, sel = '';
     if (act) sel = act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + q(act.dataset.id) + '"]' : '') : '[data-row="' + q(act.parentNode.dataset.row) + '"]>summary';
@@ -139,7 +140,7 @@
     var miss = function (why) { var o = S[slot] || {}; S[slot] = { data: o.data || null, at: o.at || 0, asked: o.asked || 0, err: String(why || down('הסידור')).slice(0, 160) }; };
     var asked = Date.now();
     return once(slot, function () {
-      return sched(action, body).then(function (j) { if (j && j.success) S[slot] = { data: j, at: Date.now(), asked: asked, err: '' }; else miss(j && j.error); }, function () { miss(''); }).then(saveView);
+      return sched(action, body).then(function (j) { if (j && j.success) { S[slot] = { data: j, at: Date.now(), asked: asked, err: '' }; if (slot === 'tasks' && fresh) { fresh = false; S.rows = null; } } else miss(j && j.error); }, function () { miss(''); }).then(saveView);
     });
   }
   /** the list as it is after a write: one more read, also when one that began before the write is still on its way */
@@ -389,13 +390,15 @@
   // ---------- taps ----------
   /** from the press to the release the screen is not redrawn; what waited is drawn right after the click (3 s at most, if a release never arrives) */
   function lift() { clearTimeout(downT); downT = 0; setTimeout(function () { if (drawLater && !downT) draw(); }, 0); }
-  host.addEventListener('pointerdown', function (e) { touched = true; if (e.button) return; clearTimeout(downT); downT = setTimeout(lift, 3000); });
+  host.addEventListener('pointerdown', function (e) { touched = true; fresh = false; if (e.button) return; clearTimeout(downT); downT = setTimeout(lift, 3000); });
   ['pointerup', 'pointercancel'].forEach(function (k) { window.addEventListener(k, function () { if (downT) lift(); }); });
   host.addEventListener('toggle', function (e) { var r = e.target.dataset && e.target.dataset.row; if (!r || !host.contains(e.target)) return; var had = S.ui.open[r]; S.ui.open[r] = e.target.open;
     // on a computer the lines are cards and one of them is open under the others
     if (WIDE.matches && e.target.open && e.target.classList.contains('row')) Array.prototype.forEach.call(host.querySelectorAll('.row[open]'), function (d) { if (d !== e.target) d.open = false; });
     if (r === 'tasks' && had && !e.target.open) draw(); }, true);
   host.addEventListener('click', function (e) {
+    var c = e.target.closest('.stack>summary'); fresh = false;
+    if (c) S.ui.open[c.parentNode.dataset.row] = !c.parentNode.open;       // known before its toggle event, so a redraw that waited for this press does not lose it
     var b = e.target.closest('[data-act]'); if (!b) return;
     var a = b.dataset.act, id = b.dataset.id, word = { done: 'בוצע', skip: 'לא צריך', cancel: 'בוטל' }[a];
     if (word && S.pending[id]) return;
@@ -431,7 +434,7 @@
   $('gPic').addEventListener('change', function () { $('gErr').textContent = ''; picShow(); });
   $('gMore').addEventListener('click', function () { picLine('').focus(); });
   $('gDue').addEventListener('change', function () { $('gDate').hidden = this.value !== 'date'; $('gDate').min = S.today; });
-  $('refresh').addEventListener('click', function () { S.clock = S.rows = null; Object.keys(S.weeks).forEach(function (k) { S.weeks[k].at = 0; }); loadAll(true); flush(); draw(); });
+  $('refresh').addEventListener('click', function () { S.clock = S.rows = null; fresh = true; Object.keys(S.weeks).forEach(function (k) { S.weeks[k].at = 0; }); loadAll(true); flush(); draw(); });
   Array.prototype.forEach.call(document.querySelectorAll('[data-close]'), function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
 
   document.querySelector('.ui-home').href = APP_PAGE;

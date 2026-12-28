@@ -54,6 +54,8 @@ details[open]>.link::before,.row[open]>summary::before{transform:rotate(-45deg)}
 .row>summary{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:9px 16px 12px}
 .row>summary::before{color:var(--ui-dim)}
 .k{font-size:16px;font-weight:700}
+/* the height of the "?", which manage-help.js puts back after every draw: without it each redraw moved the page */
+.row>summary{grid-template-rows:minmax(34px,auto)}
 .row>summary>.help-q{grid-column:3;grid-row:1}
 .v{grid-column:2/-1;font-size:15px;line-height:1.5}
 .v b{font-weight:700}
@@ -76,6 +78,7 @@ details.row>.more{padding:14px 16px 16px;border:1px solid var(--ui-line);border-
 .stack>summary>span>span{display:block}
 .stack>summary>span>span+span{margin-top:8px}
 .stack>.t{padding:12px 0;margin:0;border-width:1px 0 0;border-radius:0}
+.stack[open] .bad,.stack:not([open]) .bad+span{display:none}
 .stack[open]+.t,.t:has(+.stack[open]){align-self:start}
 .sub{margin:8px 0}
 table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
@@ -118,6 +121,7 @@ input,select,textarea{width:100%}
 @media (min-width:880px){
   body{padding-bottom:24px}
   .strip{min-height:44px;margin:-4px 0 16px}
+  .row>summary{grid-template-rows:minmax(32px,auto)}
   #when{font-size:14.5px}
   #bar{position:static;margin-inline-start:auto;padding:0;border:0;background:none}
   main button#give{width:auto;padding:8px 24px;font-size:15px}

@@ -305,7 +305,7 @@
     return me && t.to === me ? 'mine' : (was && was < today && was >= from) || (t.src === 'REP' && t.overdue && str(t.due).slice(0, 10) < today) ? 'left' : t.overdue ? 'late' : 'open';
   }
   /** what makes one task of the copies several workers got ('' = not a task of one named worker: a whole shift's is one task already) */
-  function stackKey(t, sec, over) { return /^EMP-/.test(str(t.to)) ? JSON.stringify([sec, !!over, str(t.text), str(t.byId || t.by), str(t.due || t.dueLabel), str(t.src), t.need || []]) : ''; }
+  function stackKey(t, sec, over) { return /^EMP-/.test(str(t.to)) ? JSON.stringify([sec, !!over, str(t.text), str(t.byId), str(t.by), str(t.due).slice(0, 10) || str(t.dueLabel), str(t.src), t.need || []]) : ''; }
   /** the open tasks as rows with a fixed place under their heading. prev = the rows on the screen while the box is open: they keep their order, a row that is no
    *  longer in the list stays where it was (gone), and new tasks come last, so nothing moves under a finger. g = its stack: a new task joins none that is on the screen. prev = null: the list as it is now. */
   function arrange(prev, T, me) {
@@ -355,8 +355,8 @@
       return '<figure>' + (p.state === 'ok' ? '<img alt="' + esc(need[i]) + '" src="' + esc(p.data) + '">' : '') + '<figcaption>' + esc(need[i]) + ({ loading: ', נטענת…', no: ', אין גישה לתמונה הזו', wait: ', לא נטענה. ללחוץ שוב.' }[p.state] || '') + '</figcaption></figure>';
     }).join('') + '</div>';
   }
-  /** name: the line stands inside a stack, which has said the words and the due day: here is only the worker */
-  function taskLine(t, s, r, name) {
+  /** name, due: the line stands inside a stack, which has said the words and this due day: here is the worker (and a due hour of its own) */
+  function taskLine(t, s, r, name, due) {
     var p = s.pending[t.id], k = s.kept[t.id], acts = '', who = /^EMP-/.test(str(t.to)) ? first(t.toLabel) : str(t.toLabel), given = !r, over = r && r.gone && !k, age = !t.stateAt && !k && !over && t.day ? gap(t.day, s.today) : 0;
     if (given) acts = '';
     else if (p && p.refused) acts = late('לא נשמר: ' + esc(p.refused)) + btn('drop', 'הבנתי', { id: p.tapId, quiet: true });
@@ -365,11 +365,12 @@
     else if (over) acts = dim('נסגרה בינתיים');
     else acts = (t.canDone && !(t.need && t.need.length) ? btn('done', 'בוצע', { id: t.id }) : '') + (t.canNotNeeded ? btn('skip', 'לא צריך', { id: t.id, quiet: true }) : '') + (t.canCancel && !t.canNotNeeded ? btn('cancel', 'לבטל', { id: t.id, quiet: true }) : '');
     var when = t.stateAt ? esc(t.state) + ' ' + ltr(t.stateAt) + (t.stateBy ? ' על ידי ' + esc(first(t.stateBy)) : '') : dueText(t);
-    return '<div class="t"' + (given ? '' : ' data-task="' + esc(t.id) + '"') + '>' + para(name ? '<b>' + esc(name) + '</b>' : esc(t.text)) + para((name ? t.stateAt ? when + '. ' : '' : esc(who) + ', ' + when + '. ') + (t.src === 'REP' ? 'משימה קבועה, נפתחה ' + ltr(t.at) : 'ניתנה ' + ltr(t.at) + ' על ידי ' + esc(/^SYS-/.test(str(t.byId)) ? t.by : first(t.by))) + (age > 0 ? ', פתוחה כבר ' + days(age) : ''), 'dim') + picsHtml(t, s) + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
+    return '<div class="t"' + (given ? '' : ' data-task="' + esc(t.id) + '"') + '>' + para(name ? '<b>' + esc(name) + '</b>' : esc(t.text)) + para((name ? when === due ? '' : when + '. ' : esc(who) + ', ' + when + '. ') + (t.src === 'REP' ? 'משימה קבועה, נפתחה ' + ltr(t.at) : 'ניתנה ' + ltr(t.at) + ' על ידי ' + esc(/^SYS-/.test(str(t.byId)) ? t.by : first(t.by))) + (age > 0 ? ', פתוחה כבר ' + days(age) : ''), 'dim') + picsHtml(t, s) + (acts ? '<div class="acts">' + acts + '</div>' : '') + '</div>';
   }
   function dueText(t) { return t.overdue ? late('באיחור, ' + esc(t.dueLabel)) : t.dueLabel ? esc(t.dueLabel) : 'בלי תאריך'; }
   /** the lines of one heading. The copies of one task that 2 workers or more got are one closed card in the place of the first; a press opens a line for each.
-   *  It says for how many it is still open, never how many did it: the lists of what was done may be cut short. rows: { t, g, r (none = "מה שנתתי") } */
+   *  It says for how many workers it is still open, never how many did it: the lists of what was done may be cut short. A press that is not saved is said there
+   *  while it is closed (its own line is hidden then), in place of the number: so the card keeps its height and moves nothing. rows: { t, g, r (none = "מה שנתתי") } */
   function linesHtml(rows, s) {
     var by = Object.create(null);
     rows.forEach(function (x) { if (x.g) (by[x.g] = by[x.g] || []).push(x); });
@@ -378,16 +379,17 @@
       l.forEach(function (y) { var f = first(y.t.toLabel); if (!to[y.t.to]) names['n' + f] = (names['n' + f] || 0) + 1; to[y.t.to] = true; });
       if (Object.keys(to).length < 2) return taskLine(x.t, s, x.r);
       if (l[0] !== x) return '';
-      var open = l.filter(function (y) { return y.r ? !y.r.gone && !closedHere(s, y.t.id) : !y.t.stateAt; }), bad = l.some(function (y) { return y.r && s.pending[y.t.id] && s.pending[y.t.id].refused; });
-      return '<details class="t stack" data-row="' + esc(x.g) + '"' + (s.ui.open[x.g] ? ' open' : '') + '><summary class="link"><span><span>' + esc(x.t.text) + '</span>' + dim(open.length ? dueText(open[0].t) + ', פתוחה אצל ' + count(open.length, 'עובד אחד', 'עובדים') : 'הכול כאן סגור') + (bad ? late('יש כאן לחיצה שלא נשמרה') : '') + '</span></summary>' +
-        l.map(function (y) { var f = first(y.t.toLabel); return taskLine(y.t, s, y.r, names['n' + f] > 1 ? str(y.t.toLabel) : f); }).join('') + '</details>';
+      var open = l.filter(function (y) { return y.r ? !y.r.gone && !closedHere(s, y.t.id) : !y.t.stateAt; }), bad = l.some(function (y) { var p = y.r && s.pending[y.t.id]; return p && (p.refused || p.wait); });
+      var n = open.map(function (y) { return y.t.to; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).length, due = dueText((open[0] || x).t);
+      return '<details class="t stack" data-row="' + esc(x.g) + '"' + (s.ui.open[x.g] ? ' open' : '') + '><summary class="link"><span><span>' + esc(x.t.text) + '</span>' + dim((n ? due : esc(x.t.dueLabel) || 'בלי תאריך') + ', ' + (bad ? '<span class="late bad">יש כאן לחיצה שלא נשמרה</span>' : '') + '<span>' + (n ? 'פתוחה אצל ' + count(n, 'עובד אחד', 'עובדים') : 'הכול כאן סגור') + '</span>') + '</span></summary>' +
+        l.map(function (y) { var f = first(y.t.toLabel); return taskLine(y.t, s, y.r, (names['n' + f] > 1 ? str(y.t.toLabel) : f) || 'עובד בלי שם', due); }).join('') + '</details>';
     }).join('');
   }
-  /** "מה שנתתי" in the same stacks: one that was closed stands with the open copies of its task, late or not */
+  /** "מה שנתתי" in the same stacks: one that was closed stands with the open copies of its task, late or not; when none is open, by its due day, so the stack stays the same one */
   function givenHtml(g, s) {
     var over = Object.create(null), key = function (t) { return stackKey(t, 'given', false); };
     g.forEach(function (t) { if (!t.stateAt && !(key(t) in over)) over[key(t)] = t.overdue; });
-    return linesHtml(g.map(function (t) { return { t: t, g: stackKey(t, 'given', t.stateAt ? over[key(t)] : t.overdue) }; }), s);
+    return linesHtml(g.map(function (t) { return { t: t, g: stackKey(t, 'given', !t.stateAt ? t.overdue : key(t) in over ? over[key(t)] : t.due && str(t.due).slice(0, 10) < s.today) }; }), s);
   }
   /** the tasks that open by themselves: what is set, when the next one opens and how the last ones went; then his own examples, one tap from being set */
   var REP_TO = { open: 'מי שפותח באותו יום', close: 'מי שסוגר באותו יום', shift: 'מי שעובד בחנות באותו יום' };

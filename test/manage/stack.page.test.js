@@ -13,25 +13,30 @@ test.before(async () => {
 });
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-async function open(width, more = []) {
+/** o: me = who I am; whoMs = how long that answer takes; first = the list of the first reading only (then the page is opened again); refuse = the schedule says no; closed = leave the box as it is */
+async function open(width, more = [], o = {}) {
   const today = F.L.wall(Date.now()).iso, dm = (n) => { const d = F.L.add(today, n); return d.slice(8) + '/' + d.slice(5, 7); };
   const t = (i, o) => F.task(i, { toLabel: NAMES[(i - 1) % 14] + ' בדוי' + i, text: TEXT, day: today, at: dm(0) + ' 09:00', due: F.L.add(today, 2), dueLabel: 'עד ' + dm(2), ...o });
-  const w = { sets: [], errors: [], list: [] };
+  const w = { sets: [], errors: [], list: [], fails: [], offline: false, tasksMs: 0 };
   for (let i = 2; i <= 14; i++) w.list.push(t(i, i === 14 ? { overdue: true, due: F.L.add(today, -1), dueLabel: 'עד ' + dm(-1) } : {}));
   w.list.push(t(20, { to: 'EMP-3', text: 'להזמין שקיות' }), t(21, { to: 'EMP-4', text: 'לבדוק את המקרר' }), ...more.map((o, i) => t(30 + i, o)));
   w.t = t;
   w.given = () => [t(1, { state: 'בוצע', stateAt: dm(0) + ' 10:00', stateBy: 'דנה בדוי1' }), ...w.list];
-  const me = () => ({ success: true, me: { id: 'EMP-90', name: 'מנהל בדוי' }, people: NAMES.map((n, i) => ({ id: 'EMP-' + (i + 1), name: n + ' בדוי' + (i + 1) })), today, tasks: { given: w.given() } });
+  const me = () => ({ success: true, me: { id: o.me || 'EMP-90', name: 'מנהל בדוי' }, people: NAMES.map((n, i) => ({ id: 'EMP-' + (i + 1), name: n + ' בדוי' + (i + 1) })), today, tasks: { given: w.given() } });
   const answer = (b) => {
-    if (b.action === 'manage') return { ok: true, view: 'manager', at: Date.now(), year: +today.slice(0, 4), month: { error: 'בדיקה' }, fails: { list: [] }, repeat: { list: [] } };
+    if (b.action === 'manage') return { ok: true, view: 'manager', at: Date.now(), year: +today.slice(0, 4), month: { error: 'בדיקה' }, fails: { list: w.fails }, repeat: { list: [] } };
     if (b.action === 'mgrTasks') return F.T(w.list, today);
     if (b.action === 'tasksMe') return me();
-    if (b.action === 'taskSet') { w.sets.push(b); w.list = w.list.filter((x) => x.id !== b.taskId); return { ...me(), message: '✓ נשמר' }; }
+    if (b.action === 'taskSet') { w.sets.push(b); if (o.refuse) return { success: false, error: 'סיבה בדויה' }; w.list = w.list.filter((x) => x.id !== b.taskId); return { ...me(), message: '✓ נשמר' }; }
     return { success: true, ok: true, days: [], warnings: [] };
   };
   w.context = await browser.newContext({ viewport: { width, height: 812 }, locale: 'he-IL', serviceWorkers: 'block', deviceScaleFactor: 1, hasTouch: width < 880 });
   await w.context.addInitScript((k) => { localStorage.setItem('l1_key', 'invented-code'); localStorage.setItem('freak_schedule_key', k); }, KEY);
-  await w.context.route('**/*', (route) => { const u = route.request().url(); if (u.startsWith(base)) return route.fallback(); return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(answer(JSON.parse(route.request().postData() || '{}'))) }); });
+  await w.context.route('**/*', async (route) => { const u = route.request().url(); if (u.startsWith(base)) return route.fallback(); const b = JSON.parse(route.request().postData() || '{}');
+    if (w.offline) return route.abort('internetdisconnected');
+    if (b.action === 'tasksMe' && o.whoMs) await new Promise((r) => setTimeout(r, o.whoMs));
+    if (b.action === 'mgrTasks' && w.tasksMs) await new Promise((r) => setTimeout(r, w.tasksMs));
+    return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(answer(b)) }).catch(() => {}); });
   const p = w.page = await w.context.newPage();
   p.on('pageerror', (e) => w.errors.push(String(e))); p.on('console', (m) => { if (m.type() === 'error') w.errors.push(m.text()); });
   await p.goto(base + '/manage.html', { waitUntil: 'load' });
@@ -42,7 +47,10 @@ async function open(width, more = []) {
   w.shot = async (n) => { if (process.env.SHOTS) await p.screenshot({ path: path.join(process.env.SHOTS, n + '-' + width + '.png'), fullPage: true }); };
   w.fits = () => p.evaluate(() => ({ wide: document.documentElement.scrollWidth - innerWidth, cut: [...document.querySelectorAll('.stack,.stack *')].filter((e) => e.getClientRects().length && (e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline')).length,
     small: [...document.querySelectorAll('.stack>summary,.stack button')].filter((e) => e.getClientRects().length && (e.getBoundingClientRect().height < 44 || e.getBoundingClientRect().width < 44)).length }));
-  w.top = (sel) => p.evaluate((s) => document.querySelector(s).getBoundingClientRect().top + scrollY, sel);
+  w.top = (sel) => p.evaluate((s) => Math.round(document.querySelector(s).getBoundingClientRect().top + scrollY), sel);
+  w.seen = (...l) => p.evaluate((l) => l.map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)), l);   // where the finger is: on the glass
+  w.refresh = async () => { await p.evaluate(() => document.getElementById('refresh').click()); await p.waitForTimeout(500); };
+  w.again = async () => { await p.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('online')); }); await p.waitForTimeout(500); };   // the page reads again by itself
   return w;
 }
 const S = '#r-tasks .stack:has([data-task])', row = (i) => `[data-task="W${i}"]`, OK = { wide: 0, cut: 0, small: 0 };
@@ -95,4 +103,80 @@ test('"מה שנתתי": one stack, with the one who did it inside', async () =>
   await g.locator('summary').click(); assert.match(await g.innerText(), /דנה\s+בוצע/); assert.equal(await g.locator('button').count(), 0);
   assert.equal(await p.locator(S).first().evaluate((d) => d.open), false); assert.deepEqual(await w.fits(), OK); await w.shot('5-given');
   assert.deepEqual(w.errors, []); await w.context.close();
+});
+
+// ---- what the reviewer and the outside checker found ----
+for (const width of [375, 1280]) {
+  test(width + ': a refused press moves no row on the glass, and is said on the card once it is closed', async () => {
+    const w = await open(width, [], { refuse: true }), p = w.page, L = [row(4), row(5), row(6), row(8)];
+    await p.click(S + '>summary'); await p.evaluate((s) => scrollTo(0, document.querySelector(s).getBoundingClientRect().top + scrollY - 150), row(4));
+    const at = await w.seen(...L);
+    await p.click(row(6) + ' [data-act=done]'); assert.deepEqual(await w.seen(...L), at);
+    await p.waitForFunction(() => /לא נשמר: סיבה/.test(document.querySelector('[data-task="W6"]').textContent), null, { timeout: 9000 });
+    assert.deepEqual(await w.seen(...L), at); assert.equal(await p.locator(S + ' .bad').isVisible(), false);
+    const h = async () => (await p.locator(S + '>summary').boundingBox()).height, was = await h();
+    await p.click(S + '>summary'); assert.equal(await p.locator(S + ' .bad').isVisible(), true); assert.equal(await h(), was); assert.deepEqual(await w.fits(), OK);
+    assert.deepEqual(w.errors, []); await w.context.close();
+  });
+  test(width + ': the page opens with yesterday\'s copy of the list, and with "רענון": one task is one stack', async () => {
+    const w = await open(width), p = w.page;
+    w.list.push(w.t(40), w.t(41)); await p.reload(); await p.waitForTimeout(900);
+    assert.equal(await p.locator(S).count(), 1); assert.match(await p.locator(S + '>summary').textContent(), /אצל 14 עובדים/);
+    w.list.push(w.t(42)); await w.refresh();
+    assert.equal(await p.locator(S).count(), 1); assert.match(await p.locator(S + '>summary').textContent(), /אצל 15 עובדים/);
+    await w.context.close();
+  });
+  test(width + ': the page reads again by itself: a copy that arrived swallows no line, joins no stack and moves nothing', async () => {
+    const w = await open(width), p = w.page;
+    await p.click(S + '>summary'); await p.evaluate((s) => scrollTo(0, document.querySelector(s).getBoundingClientRect().top + scrollY - 200), row(13));
+    const at = await w.seen(row(13), row(20), row(21));
+    w.list.push(w.t(43), w.t(44, { text: 'להזמין שקיות' })); await w.again();       // one more of the stack, and a second one of a single line
+    assert.equal(await p.locator(row(44)).count(), 1); assert.deepEqual(await w.seen(row(13), row(20), row(21)), at);
+    assert.equal(await p.locator(row(20) + ' [data-act=done]').isVisible(), true); assert.equal(await p.locator(S).count(), 1);
+    await w.refresh(); assert.equal(await p.locator(S).count(), 2); assert.equal(await p.locator(S).first().evaluate((d) => d.open), true);
+    await w.context.close();
+  });
+  test(width + ': only closed stacks in view: they keep their place when something is added above', async () => {
+    const more = []; for (let i = 0; i < 24; i++) more.push({ to: 'EMP-' + (i % 2 + 1), text: 'משימה זוגית ' + (i >> 1) });
+    const w = await open(width, more), p = w.page, s = (n) => `[data-row*="זוגית ${n}\\""]>summary`;
+    await p.evaluate((x) => scrollTo(0, document.querySelector(x).getBoundingClientRect().top + scrollY - 120), s(4));
+    const at = await w.seen(s(4), s(5));
+    w.fails = [{ id: 'X1', name: 'עבודה בדויה', at: Date.now() - 9e7 }, { id: 'X2', name: 'עבודה בדויה 2', at: Date.now() - 9e7 }];
+    await w.refresh(); assert.equal(await p.locator('#r-fails').count(), 1); assert.deepEqual(await w.seen(s(4), s(5)), at);
+    await w.context.close();
+  });
+}
+test('offline: the press that is not saved is said on the closed card', async () => {
+  const w = await open(375), p = w.page; await p.click(S + '>summary'); w.offline = true;
+  await p.click(row(6) + ' [data-act=done]'); await p.waitForFunction(() => /עוד לא נשמר/.test(document.querySelector('[data-task="W6"]').textContent), null, { timeout: 9000 });
+  await p.click(S + '>summary'); assert.equal(await p.locator(S + ' .bad').isVisible(), true); assert.deepEqual(await w.fits(), OK); await w.context.close();
+});
+test('who I am is known only after a stack is open: it stays whole and the totals are right; "רענון" puts mine under its own heading', async () => {
+  const w = await open(1280, [{ to: 'EMP-1', text: 'זוג' }, { to: 'EMP-2', text: 'זוג' }], { me: 'EMP-1', whoMs: 2500 }), p = w.page, two = p.locator(S, { hasText: 'זוג' });
+  await two.locator('summary').click(); const at = await w.seen(row(30), row(31)); await p.waitForTimeout(3000);
+  assert.match(await p.locator('#who').textContent(), /דנה/);                                 // it is known now
+  assert.equal(await two.evaluate((d) => d.open), true); assert.deepEqual(await w.seen(row(30), row(31)), at); assert.match(await p.locator('#r-tasks>summary').innerText(), /17 פתוחות/);
+  await w.refresh(); assert.equal(await two.count(), 0); assert.match(await p.locator('#r-tasks>summary').innerText(), /17 פתוחות[\s\S]*אחת מחכה לך/); await w.context.close();
+});
+test('words with quotes, a backslash, a line break, or a name of the page\'s own: the stack opens, stays open, and the box stays open', async () => {
+  for (const text of ['לסדר "מונופול" ו\'קטאן\' \\ מדף', 'שורה\nשנייה\r\nשלישית', 'tasks', 'done', 'repeat', '__proto__', ']"><b>']) {
+    const w = await open(1280, [{ to: 'EMP-1', text }, { to: 'EMP-2', text }]), p = w.page, d = p.locator(S, { has: p.locator(row(30)) });
+    await d.locator('summary').focus(); await p.keyboard.press('Enter'); await p.waitForTimeout(50); await w.refresh(); await w.again();
+    assert.equal(await d.evaluate((x) => x.open && x.firstChild === document.activeElement), true, text); assert.equal(await p.evaluate(() => document.getElementById('r-tasks').open), true, text);
+    await p.click(row(30) + ' [data-act=done]'); assert.equal(await p.locator(row(30) + ' [data-act=undo]').isVisible(), true, text);
+    assert.deepEqual(w.errors, [], text); await w.context.close();
+  }
+});
+test('a press on the card while a redraw is waiting is not lost', async () => {
+  const w = await open(1280), p = w.page, b = await p.locator(S + '>summary').boundingBox();
+  await p.mouse.move(b.x + 40, b.y + 20); await p.mouse.down(); await w.again(); await p.mouse.up(); await p.waitForTimeout(200);
+  assert.equal(await p.locator(S).evaluate((d) => d.open), true); await w.context.close();
+});
+test('"מה שנתתי": an open stack of late copies stays open when the last one is closed', async () => {
+  const late = { text: 'באיחור לשניים', overdue: true, due: '2026-01-01', dueLabel: 'עד 01/01' }, w = await open(375, [late, late]), p = w.page;
+  await p.click('[data-act=mine]'); await p.waitForSelector('h3:has-text("מה שנתתי")'); const g = p.locator('h3:has-text("מה שנתתי") ~ .stack', { hasText: 'באיחור לשניים' });
+  await g.locator('summary').click(); const all = w.given(); w.given = () => all.map((x) => w.list.includes(x) ? x : { ...x, overdue: false, state: 'בוצע', stateAt: '28/12 10:00' });
+  await p.locator(S, { hasText: 'באיחור לשניים' }).first().locator('summary').click();
+  for (const i of [30, 31]) { await p.click(row(i) + ' [data-act=done]'); await p.waitForFunction((n) => /נשמר/.test(document.querySelector('[data-task="W' + n + '"]').textContent), i, { timeout: 9000 }); await p.waitForTimeout(400); }
+  assert.match(await g.innerText(), /הכול כאן סגור/); assert.equal(await g.evaluate((d) => d.open), true); await w.context.close();
 });
