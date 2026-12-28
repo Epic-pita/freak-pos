@@ -616,7 +616,13 @@
     else if (t.hasAttribute('data-name')) S.ui.name = t.value;
   });
   host.addEventListener('click', function (e) { var b = e.target.closest('[data-part]'); if (b) { S.ui.part = b.dataset.part; draw(true); } });
-  host.addEventListener('focusout', function () { if (later) setTimeout(function () { if (later) draw(); }, 0); });
+  /** A press that leaves a field: what waited for the field is drawn after the press has ended and its click was handled, or the button under the finger is replaced and the press is lost.
+   *  downT = a press is on. A release that never comes (the mouse let go outside the window) ends it after 3 seconds. */
+  var downT = 0;
+  function lift() { downT = 0; if (later) draw(); }
+  document.addEventListener('pointerdown', function () { clearTimeout(downT); downT = setTimeout(lift, 3000); }, true);
+  ['pointerup', 'pointercancel'].forEach(function (x) { window.addEventListener(x, function () { if (downT) { clearTimeout(downT); downT = setTimeout(lift, 60); } }, true); });
+  host.addEventListener('focusout', function () { if (later) setTimeout(function () { if (later && !downT) draw(); }, 0); });
   host.addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
     var a = b.dataset.act, id = b.dataset.id, c = S.card.data;
