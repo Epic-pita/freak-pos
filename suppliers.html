@@ -166,7 +166,8 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 's1.4';   // s1.4 (17/11/2026): the "בלי ספק" tab says the same questions also reach his own page as cards (S-SUP's wording)
+const BUILD = 's1.5';   // s1.5 (29/12/2026): what was typed and not saved stays with its own product
+// s1.4 (17/11/2026): the "בלי ספק" tab says the same questions also reach his own page as cards (S-SUP's wording)
 // s1.3 (B-CAT-10 or1.3, 31/10): "להזמנה" on a supplier group that has an order page, "הזמנות מספקים" at the top of להזמין
 // the two backends (Apps Script deployments of the catalog's script); ?api=test is the TEST one (it writes only to the TEST copies),
 // ?api=local only on this PC (the bench). Never a URL from the address bar.
@@ -286,12 +287,12 @@ async function badge(){ const n=(await qAll()).filter(j=>j.mode===MODE).length; 
 const TEXT_RULE = 'הטקסט לא יכול להתחיל ב-= או להכיל < >, ועד 300 תווים';
 const textOk = t => t === '' || (t.length <= 300 && !/^=|[<>\u0000-\u001f]/.test(t));
 /** an answer: shown at once on this phone, sent from the queue; a hiding answer waits 5 s so "בטל" can take it back */
-async function answer(r, ans, value, note, label, hides){
+async function answer(r, ans, value, note, label, hides, ed){   // ed: the editor this was typed in; its text stops waiting once the answer is kept
   const job = { uuid: uuid(), ts: Date.now(), mode: MODE, att: 0, soft: 0, notBefore: hides ? Date.now() + UNDO_MS : 0,
     body: { action:'answer', kind: r.kind, key: r.key, code: r.code || '', sup: r.sup || '', answer: ans, value: value || {}, note: note || '' } };
   pend[r.key] = { ans, value: value || {}, at: Date.now(), uuid: job.uuid, label }; saveLS(LS.pend, pend);
-  if (!db){ render(); return sendNow(job, label); }   // no storage on this phone: sent at once, a failure goes to the "not saved" list
-  await qPut(job); badge(); render();
+  if (!db){ setTyped(ed); render(); return sendNow(job, label); }   // no storage on this phone: sent at once, a failure goes to the "not saved" list
+  await qPut(job); setTyped(ed); badge(); render();
   if (hides) toast(label, '', UNDO_MS, async ()=>{ cancelled.add(job.uuid); await qDel(job.uuid); delete pend[r.key]; saveLS(LS.pend, pend); badge(); render(); });
   else toast(label);
   setTimeout(sync, hides ? UNDO_MS + 200 : 50);
@@ -402,13 +403,54 @@ function render(){
   $('upd').classList.toggle('stale', age > 10*60000);
   $('tabs').innerHTML = TABS.map(([k, t]) => { const n = openCount(k); return '<button class="tab'+(k===tab?' on':'')+'" data-tab="'+k+'">'+esc(t)+'<span class="n'+(k==='transit' && lateCount()?' red':'')+'">'+n+'</span></button>'; }).join('');
   renderBanners();
-  const keep = ED_IDS.map(id => [id, $(id) ? $(id).value : null]).filter(x => x[1] !== null), focus = document.activeElement && document.activeElement.id;
+  // the fields stay as they are only in the editor that is on the screen; one that opens now gets what was typed in it before and not saved
+  const ed = edNow(), was = ed && ed === edDrawn ? ED_IDS.map(id => [id, $(id) ? $(id).value : null]).filter(x => x[1] !== null) : [];
+  const keep = was.length ? was : Object.entries(typedIn[ed] ? typedIn[ed].f : {}), focus = document.activeElement && document.activeElement.id;
   ({ order: renderOrder, transit: renderTransit, out: renderOut, nosup: renderNosup, noprice: renderNoprice, snack: renderSnack }[tab] || renderOrder)();
   for (const [id, v] of keep) if ($(id)) $(id).value = v;
   if (focus && ED_IDS.includes(focus) && $(focus)) $(focus).focus();
   $('foot').textContent = 'גרסה ' + BUILD + (MODE !== 'live' ? ' · ' + (MODE === 'local' ? 'בדיקה מקומית' : 'שרת ניסיון') : '') + ' · ' + (data.who || '');
+  showTyped(!was.length);
 }
 const ED_IDS = ['edQty', 'edSup', 'edNote', 'edPrice', 'edCur', 'edSrc', 'edUnits'];
+
+/* ---------- typed and not saved (s1.5): each editor's text belongs to one person and one product (for a carton: also to the option picked).
+   It waits in this tab, also over a reload, until it is saved or deleted. Only what differs from what the editor opened with is kept. ---------- */
+const TYPED_KEY = 'fs_typed_' + MODE;
+const ED_NAMES = { edQty: 'כמות', edSup: 'ספק', edPrice: 'מחיר', edCur: 'מטבע', edSrc: 'לפי', edUnits: 'יחידות בקרטון', edNote: 'הערה' };
+let typedIn = {}, edDrawn = '', edBack = '';   // editor → { who, key, name, f: { field: value } }; the editor on the screen; the one whose text was brought back
+try{ typedIn = JSON.parse(sessionStorage.getItem(TYPED_KEY)) || {}; }catch(e){}
+const rowOf = key => ((data && data.rows) || []).find(r => r.key === key);
+function edNow(){
+  if (!openEditor) return '';
+  const r = rowOf(openEditor), o = r && r.kind === 'snack' ? (r.d.opts || [])[editorPick] : null;
+  return [data.who || '', openEditor, o ? o.text : ''].join('|');
+}
+function setTyped(id, w){
+  if (w) typedIn[id] = w; else delete typedIn[id];
+  try{ sessionStorage.setItem(TYPED_KEY, JSON.stringify(typedIn)); }catch(e){}
+}
+document.addEventListener('input', ev => {
+  const e = ev.target, r = rowOf(openEditor); if (!r || !edDrawn || !ED_IDS.includes(e.id)) return;
+  const w = typedIn[edDrawn] || { who: data.who || '', key: r.key, name: r.name, f: {} };
+  const first = e.tagName === 'SELECT' ? ([...e.options].find(o => o.defaultSelected) || e.options[0]).value : e.defaultValue;
+  if (e.value === '' || e.value === first) delete w.f[e.id]; else w.f[e.id] = e.value;
+  setTyped(edDrawn, Object.keys(w.f).length ? w : null);
+});
+/** after each drawing: a line in an editor whose text was brought back, a word when an editor with typed text left the screen, and the list of what waits */
+function showTyped(opened){
+  const box = $('list').querySelector('.editor'), left = typedIn[edDrawn], now = box ? edNow() : '';
+  if (left && now !== edDrawn) toast('מה שהוקלד ל"' + left.name + '" עוד לא נשמר. זה רשום בראש הדף.', 'warn', 3500);
+  if (opened) edBack = typedIn[now] ? now : '';
+  edDrawn = now;
+  if (now && now === edBack) box.insertAdjacentHTML('beforeend', '<div class="pendline">זה הוקלד כאן קודם ועוד לא נשמר.</div>');
+  const wait = Object.entries(typedIn).filter(([id, w]) => id !== now && w.who === (data.who || ''));
+  if (wait.length) $('banners').insertAdjacentHTML('beforeend', '<div class="banner amber"><b>הוקלד ועוד לא נשמר.</b> כשפותחים שוב את המוצר, מה שהוקלד חוזר.' + wait.map(([id, w]) => {
+    const r = rowOf(w.key), here = r && (r.kind === 'order' ? !sentNow(r) : !snoozed(r.key) && !done(r) && !(pend[r.key] && hidingAns(r.kind, pend[r.key].ans)));
+    return '<div class="row"><b>' + esc(w.name) + '</b> (' + (here ? esc((TABS.find(t => t[0] === r.kind) || ['', ''])[1]) : 'המשימה כבר לא ברשימה') + '): ' +
+      Object.keys(ED_NAMES).filter(f => w.f[f]).map(f => ED_NAMES[f] + ' ' + esc(w.f[f])).join(' · ') + ' <button data-forget="' + esc(id) + '">למחוק</button></div>';
+  }).join('') + '</div>');
+}
 function lateCount(){ return data && data.transit ? data.transit.filter(o => o.late && !snoozed(o.key)).length : 0; }
 function renderBanners(){
   const b = [];
@@ -659,6 +701,10 @@ document.addEventListener('click', async ev => {
   if (t.dataset.more){ shown[t.dataset.more] = (shown[t.dataset.more] || (t.dataset.more.startsWith('order|') ? 8 : PAGE)) + 25; render(); return; }
   if (t.dataset.doc){ orderSheet(t.dataset.doc, 'doc'); return; }
   if (t.dataset.send){ orderSheet(t.dataset.send, 'send'); return; }
+  if (t.dataset.forget){
+    const id = t.dataset.forget, w = typedIn[id]; setTyped(id); render();
+    toast('נמחק מה שהוקלד', '', UNDO_MS, () => { setTyped(id, w); render(); }); return;
+  }
   if (t.dataset.lost){
     const l = (data.lost||[]).find(x => x.key === t.dataset.lost); if (!l) return;
     const r = (data.rows||[]).find(x => x.key === l.key) || { kind: l.kind, key: l.key, code: l.code, sup: '' };
@@ -687,22 +733,22 @@ document.addEventListener('click', async ev => {
     if (!s && !cur){ toast('לבחור ספק', 'err'); return; }
     if (!textOk(n)){ toast(TEXT_RULE, 'err', 4000); return; }
     openEditor = '';
-    return answer(r, 'qty', { qty: q, wasQty: o.qty ?? null, ...(s && s !== cur ? { sup: s, wasPick: o.pick || '' } : {}) }, n, 'אושרו '+q+' מ-'+(s||cur), false);
+    return answer(r, 'qty', { qty: q, wasQty: o.qty ?? null, ...(s && s !== cur ? { sup: s, wasPick: o.pick || '' } : {}) }, n, 'אושרו '+q+' מ-'+(s||cur), false, edDrawn);
   }
   if (act === 'ordclear') return answer(r, 'clear', { wasQty: o.qty }, '', 'בוטל', false);
   if (act === 'ordskip'){ const n = prompt('לא עכשיו — למה? (לא חובה)', '') ; if (n === null) return; if (!textOk(n.trim())){ toast(TEXT_RULE, 'err', 4000); return; } return answer(r, 'skip', {}, n.trim(), 'נדחה לשבוע', true); }
   if (act === 'outswitch') return answer(r, 'switch', { sup: t.dataset.sup, wasPick: o.pick || '' }, '', 'יוזמן מ-'+t.dataset.sup, true);
-  if (act === 'outsave'){ const s = $('edSup').value; if (!s){ toast('לבחור ספק', 'err'); return; } openEditor = ''; return answer(r, 'switch', { sup: s, wasPick: o.pick || '' }, '', 'יוזמן מ-'+s, true); }
+  if (act === 'outsave'){ const s = $('edSup').value; if (!s){ toast('לבחור ספק', 'err'); return; } openEditor = ''; return answer(r, 'switch', { sup: s, wasPick: o.pick || '' }, '', 'יוזמן מ-'+s, true, edDrawn); }
   if (act === 'outwait') return answer(r, 'wait', {}, '', 'מחכים שיחזור — שבועיים', true);
   if (act === 'outdrop'){ if (!confirm('לא להביא יותר את '+r.name+'?')) return; return answer(r, 'drop', {}, '', 'לא מביאים יותר', true); }
   if (act === 'nsquick') return answer(r, 'supplier', { sup: t.dataset.sup, wasOther: ((data.overlay.real||{})[r.code]||{}).other || '' }, '', 'ספק: '+t.dataset.sup, true);
-  if (act === 'nssave'){ const s = $('edSup').value, n = $('edNote').value.trim(); if (!s){ toast('לבחור ספק', 'err'); return; } if (!textOk(n)){ toast(TEXT_RULE, 'err', 4000); return; } openEditor = ''; return answer(r, 'supplier', { sup: s, wasOther: ((data.overlay.real||{})[r.code]||{}).other || '' }, n, 'ספק: '+s, true); }
+  if (act === 'nssave'){ const s = $('edSup').value, n = $('edNote').value.trim(); if (!s){ toast('לבחור ספק', 'err'); return; } if (!textOk(n)){ toast(TEXT_RULE, 'err', 4000); return; } openEditor = ''; return answer(r, 'supplier', { sup: s, wasOther: ((data.overlay.real||{})[r.code]||{}).other || '' }, n, 'ספק: '+s, true, edDrawn); }
   if (act === 'nsunknown') return answer(r, 'unknown', {}, '', 'לא ידוע — יחזור בעוד חודש', true);
   if (act === 'npsave'){
     const p = Number($('edPrice').value), c = $('edCur').value, s = $('edSrc').value, n = $('edNote').value.trim();
     if (!(p > 0 && p < 100000)){ toast('מחיר לא תקין', 'err'); return; }
     if (!textOk(n)){ toast(TEXT_RULE, 'err', 4000); return; }
-    openEditor = ''; return answer(r, 'price', { price: p, cur: c, src: s, sup: d.eff, name: r.name }, n, 'נשמר: '+p+' '+c, true);
+    openEditor = ''; return answer(r, 'price', { price: p, cur: c, src: s, sup: d.eff, name: r.name }, n, 'נשמר: '+p+' '+c, true, edDrawn);
   }
   if (act === 'npskip') return answer(r, 'skip', {}, '', 'דילגתי — יחזור בעוד שבועיים', true);
   if (act === 'snpick'){
@@ -714,7 +760,7 @@ document.addEventListener('click', async ev => {
     const opt = (d.opts||[])[editorPick], u = Number($('edUnits').value);
     if (!opt || !(Number.isInteger(u) && u >= 1 && u <= 500)){ toast('מספר יחידות לא תקין', 'err'); return; }
     openEditor = ''; editorPick = null;
-    return answer(r, 'snack', { text: opt.text, units: u, wasPick: ((data.overlay.snack||{})[r.code]||{}).pick || '' }, '', 'קושר: '+opt.name+' ('+u+' בקרטון)', true);
+    return answer(r, 'snack', { text: opt.text, units: u, wasPick: ((data.overlay.snack||{})[r.code]||{}).pick || '' }, '', 'קושר: '+opt.name+' ('+u+' בקרטון)', true, edDrawn);
   }
   if (act === 'snnone') return answer(r, 'snack', { text: 'אין אצלם', wasPick: ((data.overlay.snack||{})[r.code]||{}).pick || '' }, '', 'סומן: אין אצלם', true);
   if (act === 'snskip') return answer(r, 'skip', {}, '', 'דילגתי — יחזור בעוד שבועיים', true);
