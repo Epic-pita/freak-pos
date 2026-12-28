@@ -70,22 +70,77 @@
     return 'other';
   }
   var HOURS = /(\d{1,2}:\d{2})\s*(?:-\s*(\d{1,2}:\d{2}))?/, NAME = /^[א-תA-Za-z'׳״"\-]+( [א-תA-Za-z'׳״"\-]+){0,3}$/;
+  function matchedBrackets(s) {
+    var m = [], st = [], i, k, ch, want;
+    for (i = 0; i < s.length; i++) {
+      ch = s[i];
+      if (ch === '(' || ch === '[') { st.push(i); continue; }
+      if (ch !== ')' && ch !== ']') continue;
+      want = ch === ')' ? '(' : '[';
+      for (k = st.length - 1; k >= 0; k--) if (s[st[k]] === want) { m[st[k]] = m[i] = true; st.length = k; break; }
+    }
+    return m;
+  }
+  /** s cut at the separators that stand outside brackets, as the schedule cuts a cell (splitCellSegments_) */
+  function cut(s, seps) {
+    var m = matchedBrackets(s), d = 0, out = [], cur = '', i, ch;
+    for (i = 0; i < s.length; i++) {
+      ch = s[i];
+      if (m[i]) d += ch === '(' || ch === '[' ? 1 : -1;
+      if (d === 0 && seps.indexOf(ch) >= 0) { out.push(cur); cur = ''; } else cur += ch;
+    }
+    out.push(cur);
+    return out;
+  }
+  /** a cell somebody of it called off → { head, parts }: read as the schedule's splitCellPeople_ does, so that its mark finds its person. A part with nobody off stays as typed. */
+  function offParts(s, off) {
+    var m = matchedBrackets(s), d = 0, at = -1, i, parts = [];
+    for (i = 0; i < s.length; i++) { if (m[i]) d += s[i] === '(' || s[i] === '[' ? 1 : -1; else if (d === 0 && s[i] === ':' && s[i + 1] === ' ') at = i; }
+    var isOff = function (x) { return off.indexOf(x.trim()) >= 0; };
+    cut(at >= 0 ? s.slice(at + 2) : s, '|').forEach(function (x) { var c = cut(x, ','); parts = parts.concat(c.some(isOff) ? c : [x]); });
+    return { head: at >= 0 ? s.slice(0, at) : '', parts: parts };
+  }
+  /** when a shift that was called off ends: the minute, over 1440 = after midnight, or null = no hours, so open until the day ends. ONE rule with the numbers of the server and the old board:
+   *  the schedule's mgrSpanOf_ and L1_bparseShift_. An event row has no hours there, so none here, as a "דרוש עובד" event is open all day. */
+  function offEnd(place, label, raw) {
+    var R = /^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/, t = raw.replace(/\[[^\]]*\]/g, ' ').trim(), own = null, one = '', b = /(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/.exec(str(label)), x;
+    var end = function (from, to) {
+      var a = minOf(from), z = minOf(to);
+      if (a === null || z === null || a > 1439 || z > 1440) return null;
+      if (z < a) z += 1440;
+      return z === a || z - a > 960 ? null : z;
+    };
+    if (/^אירועים\s*\//.test(str(label).trim())) return null;
+    while ((x = /^(.*?)\s*\(([^()]*)\)$/.exec(t) || /^(.*?)\s+(\d{1,2}:\d{2}(?:\s*-\s*\d{1,2}:\d{2})?)$/.exec(t))) {   // hours stand at the end, in brackets or not
+      var h = x[2].trim(), r = R.exec(h);
+      if (r) own = r; else if (/^\d{1,2}:\d{2}$/.test(h)) one = h;
+      t = x[1].trim();
+    }
+    if (own) return end(own[1], own[2]);
+    if (!b || place === 'club') return null;
+    if (one && /^משמרת|^הכשרה|התלמדות/.test(str(label).trim())) return minOf(one) < minOf(b[2]) ? end(one, b[2]) : null;
+    return end(b[1], b[2]);
+  }
   /** one cell → { title, missing, people: [{ name, ok, from, to }] }. An event cell "title (10:00): name" gives the title apart. What does not look like
    *  a name stays as it was typed (ok = false): this is a view, not a second reader of the schedule's grammar. */
-  function peopleOf(place, value, label) {
+  function peopleOf(place, value, label, off) {
     var title = '', text = str(value).trim(), t0 = '', base = place === 'shop' || place === 'office' ? HOURS.exec(str(label)) : null;
     if (/\[דרוש עובד\]/.test(text)) return { title: text.replace(/\s*\[דרוש עובד\]/, '').trim(), missing: true, people: [] };
-    if (place === 'event') {
+    var read = off ? offParts(text, off) : null, ev = function (head) {
+      var h0 = /\((\d{1,2}:\d{2})[^)]*\)\s*$/.exec(head);
+      t0 = h0 ? h0[1] : ''; title = head.replace(/\([^)]*\)\s*$/, '').replace(/^[^א-תA-Za-z0-9]+/, '').trim();
+    };
+    if (read) { if (place === 'event' && read.head) ev(read.head); else title = read.head.trim(); }
+    else if (place === 'event') {
       var at = text.lastIndexOf(': ');
-      if (at > 0) {
-        var head = text.slice(0, at), h0 = /\((\d{1,2}:\d{2})[^)]*\)\s*$/.exec(head);
-        t0 = h0 ? h0[1] : ''; title = head.replace(/\([^)]*\)\s*$/, '').replace(/^[^א-תA-Za-z0-9]+/, '').trim(); text = text.slice(at + 2);
-      }
+      if (at > 0) { ev(text.slice(0, at)); text = text.slice(at + 2); }
     }
-    return { title: title, missing: false, people: text.split('|').map(function (x) {
+    return { title: title, missing: false, people: (read ? read.parts : text.split('|')).map(function (x) {
       var raw = x.trim(), h = HOURS.exec(raw);
       var name = raw.replace(/\([^)]*\)/g, ' ').replace(HOURS, ' ').replace(/^[^א-תA-Za-z]+|[\s,\-]+$/g, '').replace(/\s+/g, ' '), ok = NAME.test(name);
-      return { name: ok ? name : raw, ok: ok, from: h ? h[1] : t0 || (base ? base[1] : ''), to: h ? h[2] || '' : base ? base[2] || '' : '' };
+      var p = { name: ok ? name : raw, ok: ok, from: h ? h[1] : t0 || (base ? base[1] : ''), to: h ? h[2] || '' : base ? base[2] || '' : '' };
+      if (off && off.indexOf(raw) >= 0) { p.away = true; p.until = offEnd(place, label, raw); }
+      return p;
     }).filter(function (p) { return p.name; }) };
   }
   /** weekBoard's answer + the day → { closed, rows: [{ place, label, value, title, missing, people }] }, or null when the day is not on the board */
@@ -94,7 +149,8 @@
     var d = board.days.filter(function (x) { return str(x.header).indexOf('(' + dm(iso) + ')') >= 0; })[0];
     if (!d) return null;
     var rows = (d.entries || []).map(function (e) {
-      var place = placeOf(e.label), p = place === 'info' || place === 'away' ? { title: '', missing: false, people: [] } : peopleOf(place, e.value, e.label);
+      var place = placeOf(e.label), p = place === 'info' || place === 'away' ? { title: '', missing: false, people: [] } :
+        peopleOf(place, e.value, e.label, e.awayDay === iso && Array.isArray(e.away) && e.away.length ? e.away : null);
       return { place: place, label: str(e.label).split(' - ')[0].trim(), value: str(e.value), title: p.title, missing: p.missing || !!e.unstaffed, people: p.people };
     });
     // first names; the whole name only where two people of the day share a first one
@@ -459,37 +515,46 @@
   // ---------- 4. the team ----------
   var PLACE = { shop: 'בחנות', event: 'באירוע', office: 'במשרד', train: 'בהכשרה', other: 'בשורה אחרת' }, OUTSIDE = ['event', 'office', 'train', 'other'];
   /** { place: number of different people } → "2 בחנות, 1 באירוע", the shop first and always */
-  function placesLine(n, missing) {
+  function placesLine(n, missing, away) {
     var parts = ['<b>' + (n.shop ? n.shop + ' בחנות' : 'אף אחד בחנות') + '</b>'];
     OUTSIDE.forEach(function (p) { if (n[p]) parts.push(n[p] + ' ' + PLACE[p]); });
-    if (missing) parts.push(late(count(missing, 'חסר עובד אחד', 'חסרים עובדים')));
+    if (away) parts.push(late('נשאר לך לאייש ' + count(missing + away, 'משמרת אחת', 'משמרות')));
+    else if (missing) parts.push(late(count(missing, 'חסר עובד אחד', 'חסרים עובדים')));
     return parts.join(', ');
   }
   function teamHtml(s) {
     var t = s.srv && s.srv.team, d = s.board && s.board.data ? boardDay(s.board.data, s.today) : null, sat = dow(s.today) === 6, head, body = '', n = {}, sub = [], mins = wall(s.now).min;
     var tally = function (rows, keyOf) { var by = {}; rows.forEach(function (r) { keyOf(r).forEach(function (k) { (by[r.place] = by[r.place] || Object.create(null))[k] = true; }); }); Object.keys(by).forEach(function (p) { n[p] = Object.keys(by[p]).length; }); };
+    var away = 0, openNow = function (x) { var a = minOf(x.from), b = minOf(x.to); return b === null || (a !== null && b < a ? b + 1440 : b) > mins; };
     if (d && d.closed) head = 'החנות סגורה היום';
     else if (d && d.rows.length) {
-      tally(d.rows, function (r) { return r.people.map(function (x) { return x.name; }); });
+      tally(d.rows, function (r) {
+        return r.people.filter(function (x) {
+          if (x.away && r.place !== 'manager' && (x.until === null || x.until > mins)) away++;
+          return !x.away;
+        }).map(function (x) { return x.name; });
+      });
       d.rows.forEach(function (r) { if (r.place === 'shop') r.people.forEach(function (x) {
+        if (x.away) return;
         var a = minOf(x.from), b = minOf(x.to);
         if (a !== null && (b === null || b > mins)) sub.push(esc(x.first) + (a > mins ? ' מ-' + ltr(x.from) : b !== null ? ' עד ' + ltr(x.to) : ''));
       }); });
-      head = placesLine(n, d.rows.filter(function (r) { return r.missing; }).length) + (sub.length ? '<br>' + dim(sub.join(', ')) : '') + (s.board.err ? '<br>' + late('לא התעדכן מאז ' + ltr(whenAt(s.board.at, s.now))) : '');
+      head = placesLine(n, d.rows.filter(function (r) { return r.missing; }).length, away) + (sub.length ? '<br>' + dim(sub.join(', ')) : '') + (s.board.err ? '<br>' + late('לא התעדכן מאז ' + ltr(whenAt(s.board.at, s.now))) : '');
       ['shop', 'event', 'office', 'train', 'club', 'manager', 'other', 'away'].forEach(function (p) {
         var rs = d.rows.filter(function (r) { return r.place === p; });
         if (!rs.length) return;
         body += '<h3>' + (p === 'club' ? 'חוגים' : p === 'away' ? 'לא עובדים היום' : p === 'manager' ? 'שעות של מנהלים בחנות' : p === 'other' ? 'שורות אחרות בסידור' : PLACE[p]) + '</h3>' + list(rs.map(function (r) {
           if (p === 'away') return esc(r.value);
-          var who = r.people.map(function (x) { return esc(x.first) + (x.from ? ' ' + ltr(x.from + (x.to ? '-' + x.to : '')) : ''); }).join(', ');
-          return (p === 'other' || p === 'manager' ? esc(r.label) + ': ' : r.title ? esc(r.title) + ': ' : '') + (r.missing ? late('חסר עובד') : who || esc(r.value));
+          var who = r.people.map(function (x) { return esc(x.first) + (x.away ? ' ' + late('הודיעו שלא יגיעו') : '') + (x.from ? ' ' + ltr(x.from + (x.to ? '-' + x.to : '')) : ''); }).join(', ');
+          return (p === 'other' || p === 'manager' ? esc(r.label) + ': ' + (r.title && !r.missing ? esc(r.title) + ': ' : '') : r.title ? esc(r.title) + ': ' : '') + (r.missing ? late('חסר עובד') : who || esc(r.value));
         }));
       });
     } else if (sat) head = 'שבת, החנות סגורה';
     else if (t && t.error) head = late(esc(t.error));
     else if (t) {
-      tally(t.rows.filter(function (r) { return !r.missing; }), function (r) { return [r.p]; });
-      head = placesLine(n, t.rows.filter(function (r) { return r.missing; }).length) + staleMark(t, s);
+      away = t.rows.filter(function (r) { return r.away && r.place !== 'manager' && openNow(r); }).length;
+      tally(t.rows.filter(function (r) { return !r.missing && !r.away; }), function (r) { return [r.p]; });
+      head = placesLine(n, t.rows.filter(function (r) { return r.missing; }).length, away) + staleMark(t, s);
       body += para(!s.schedKey ? 'כדי לראות שמות צריך ' + schedLink() + '.' : s.board && s.board.err ? late('השמות לא נקראו: ' + esc(s.board.err)) : 'השמות נטענים…') + asOf(t.at, t.stale, s.now);
     } else head = s.srvErr ? NOT : WAIT;
     if (s.schedKey && d && d.rows.length) {
