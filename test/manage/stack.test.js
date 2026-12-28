@@ -97,24 +97,20 @@ test('who gave it stands on the closed card; two managers of one first name are 
   assert.equal(g.length, 2); assert.match(sum(g[0]), /ניתנה על ידי מנהל בדוי/); assert.match(sum(g[1]), /ניתנה על ידי מנהל אחר/);
   assert.match(sum(stacks(screen([task(1), task(2)]))[0]), /עד 30\/12, ניתנה על ידי מנהל</);
 });
-test('how many did it is said only when the answer proves it', () => {
-  const done = (n, o) => Array.from({ length: n }, (_, i) => task(50 + i, { state: 'בוצע', stateAt: '28/12 10:00', ...o })), head = (T2, o) => { const s = F.state([task(1, o), task(2, o)]); Object.assign(s.tasks.data, T2); const g = stacks(L.render(s))[0]; return g.slice(0, g.indexOf('</summary>')); };
-  assert.match(head({ done: done(12), doneCount: 12 }), /פתוחה אצל 2 עובדים, 12 ביצעו</); assert.match(head({ done: done(1), doneCount: 1 }), /, אחד ביצע</);
-  assert.match(head({ done: done(12).concat(done(1)), doneCount: 13 }), /12 ביצעו/);                                        // the same worker twice is one
-  for (const [T2, o] of [[{ done: done(12), doneCount: 40 }], [{ done: done(12, { day: '2026-12-01' }), doneCount: 12 }, { day: '2026-12-01' }], [{ done: done(12, { due: undefined }), doneCount: 12 }], [{ done: done(12, { state: 'לא צריך' }), doneCount: 12 }], [{ done: done(12, { byId: 'EMP-91' }), doneCount: 12 }], [{ done: undefined, doneCount: 0 }]]) assert.doesNotMatch(head(T2, o), /ביצע/);
+test('how many did it is never said: a done copy may be of an earlier giving of the same words', () => {
+  const s = F.state([task(1), task(2)]); Object.assign(s.tasks.data, { done: [task(50, { state: 'בוצע', stateAt: '28/12 10:00' })], doneCount: 1 });
+  assert.doesNotMatch(stacks(L.render(s))[0], /ביצע/);
 });
 test('one worker with two copies in a stack: the second line says so', () => {
   const g = stacks(screen([task(1), task(2), task(3, { to: 'EMP-1', toLabel: 'עובד1 בדוי' })]))[0];
   assert.match(g, /<b>עובד1<\/b>/); assert.match(g, /<b>עובד1, פעם 2<\/b>/); assert.equal(count(g, 'פעם'), 1);
 });
-test('copies that arrive while the list is open: a closed stack takes them in; an open one and a single line do not, until it is closed and nothing stands after them', () => {
+test('copies that arrive while the list is open: a closed stack takes them in; an open one and a single line do not, until the list is set anew', () => {
   const s = F.state([task(1), task(2)]), step = (l, open) => { s.ui.open = { tasks: true, ...open }; s.tasks.data = T(l); s.rows = L.arrange(s.rows, s.tasks.data, 'EMP-90', s.ui.open); return stacks(L.render(s)).map((g) => count(g, 'data-task=')); };
   const l = [task(1), task(2)]; assert.deepEqual(step(l), [2]); const k = s.rows[0].g;
   l.push(task(3), task(4)); assert.deepEqual(step(l), [4]);
-  l.push(task(5)); assert.deepEqual(step(l, { [k]: true }), [4]); assert.equal(s.rows[4].g, k + '+');
-  assert.deepEqual(step(l), [5]);
-  l.push(task(6)); step(l, { [k]: true }); l.push(task(7, { text: 'אחרת' })); step(l, { [k]: true });
-  assert.deepEqual(step(l), [5]); assert.deepEqual(s.rows.map((r) => r.t.id), ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7']);       // one stands after it: it waits
+  l.push(task(5), task(6)); assert.deepEqual(step(l, { [k]: true }), [4, 2]); assert.deepEqual(step(l), [4, 2]);       // closed again: nothing joins by itself
+  s.rows = null; assert.deepEqual(step(l), [6]);
   const one = F.state([task(1)]); one.rows = L.arrange(null, one.tasks.data, 'EMP-90', {}); one.tasks.data = T([task(1), task(2), task(3)]); one.rows = L.arrange(one.rows, one.tasks.data, 'EMP-90', {});
   const h = L.render(one); assert.equal(count(stacks(h)[0], 'data-task='), 2); assert.ok(h.indexOf('data-task="W1"') < h.indexOf('t stack'));
 });

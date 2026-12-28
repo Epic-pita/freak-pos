@@ -58,9 +58,9 @@
     var floor = host.querySelector('.floor-link');
     if (floor && TEST) floor.search = '?api=test';
     var again = sel && host.querySelector(sel);
-    if (!again && mine) {                             // the button is gone (it was pressed): the keyboard stays on the same task, on its first button or on the line itself
-      mine = host.querySelector('[data-task="' + q(mine.dataset.task) + '"]'); again = mine && (mine.querySelector('[data-act]') || mine);
-      if (again && again === mine) again.tabIndex = -1;
+    if (!again && mine) {                             // the button is gone (it was pressed): the keyboard stays on the line of its task
+      mine = host.querySelector('[data-task="' + q(mine.dataset.task) + '"]'); again = mine;
+      if (again) again.tabIndex = -1;
     }
     if (again) again.focus({ preventScroll: true });
     var at = was && host.querySelector(was.sel);

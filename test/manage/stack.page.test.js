@@ -86,8 +86,8 @@ test('by the keyboard: the stack opens and closes, and keeps the focus through a
   assert.equal(await p.evaluate(() => document.activeElement.parentNode.className), 't stack');
   await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => document.activeElement.dataset.act), 'done');
   await p.keyboard.press('Space'); assert.equal(await p.locator(S + ' [data-act=undo]').count(), 1);
-  assert.equal(await p.evaluate(() => document.activeElement.dataset.act), 'undo');                      // the place is not lost after a mark
-  await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => document.activeElement.closest('[data-task]').dataset.task), 'W3');
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.task), 'W2');                       // the place is not lost after a mark
+  await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => document.activeElement.dataset.act), 'undo'); await p.keyboard.press('Tab'); assert.equal(await p.evaluate(() => document.activeElement.closest('[data-task]').dataset.task), 'W3');
   await p.focus(S + '>summary'); await p.keyboard.press('Space'); assert.equal(await p.locator(S).evaluate((d) => d.open), false);
   assert.deepEqual(w.errors, []); await w.context.close();
 });
@@ -212,8 +212,7 @@ for (const width of [375, 1280]) test(width + ': copies that arrive by themselve
   const h = async () => (await p.locator(S).boundingBox()).height, was = await h(), at = await w.seen(row(20), row(21));
   w.list.push(w.t(40), w.t(41)); await w.again();
   assert.equal(await p.locator(S).count(), 1); assert.match(await p.locator(S + '>summary').innerText(), /אצל 14 עובדים/); assert.equal(await h(), was); assert.deepEqual(await w.seen(row(20), row(21)), at);
-  w.done = { done: [w.t(1, { state: 'בוצע', stateAt: '28/12 10:00' })], doneCount: 1 }; await w.again();
-  assert.match(await p.locator(S + '>summary').innerText(), /אצל 14 עובדים, אחד ביצע/); assert.equal(await h(), was); await w.shot('7-done'); await w.context.close();
+  await w.shot('7-done'); await w.context.close();
 });
 test('1280: the whole of the closed card opens it, to its edges and its foot', async () => {
   const w = await open(1280), p = w.page;
@@ -226,4 +225,14 @@ test('1280: the whole of the closed card opens it, to its edges and its foot', a
 test('"✓ נשמר" does not catch a press that is meant for what is under it', async () => {
   const w = await open(375), p = w.page; await p.evaluate(() => { const m = document.getElementById('msg'); m.textContent = '✓ נשמר'; m.className = 'ui-toast ok'; m.hidden = false; });
   assert.equal(await p.evaluate(() => { const r = document.getElementById('msg').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2).id; }) === 'msg', false); await w.context.close();
+});
+test('a key held down marks once: it does not go on to "ביטול" or to the other button', async () => {
+  const w = await open(1280), p = w.page; await p.click(S + '>summary'); await p.focus(row(4) + ' [data-act=skip]');
+  for (let i = 0; i < 24; i++) { await p.keyboard.down('Enter'); await p.waitForTimeout(50); } await p.keyboard.up('Enter');
+  assert.match(await p.locator(row(4) + ' .acts').innerText(), /לא צריך\s*ביטול/); await w.context.close();
+});
+test('1280: a card that was open and is closed again: the page that reads by itself moves nothing', async () => {
+  const w = await open(1280), p = w.page; await p.click(S + '>summary'); w.list.push(w.t(40), w.t(41)); await w.again(); assert.equal(await p.locator(S).count(), 2);
+  await p.click(S + '>summary >> nth=0'); await p.evaluate(() => scrollTo(0, 1e6)); await p.waitForTimeout(100); const at = await w.seen(row(20), row(21)); await w.again();
+  assert.deepEqual(await w.seen(row(20), row(21)), at); assert.equal(await p.locator(S).count(), 2); await w.refresh(); assert.equal(await p.locator(S).count(), 1); await w.context.close();
 });
