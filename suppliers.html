@@ -724,7 +724,7 @@ $('refreshBtn').onclick = () => load(true);
 // the other apps of the same site (the count and the till); the queue keeps running in the background of this page only while it is open
 $('appsBtn').onclick = () => showSheet('<h3>מעבר ל…</h3>' +
   '<a class="bigbtn go" style="display:block;text-align:center;text-decoration:none;color:#fff;border-radius:10px" href="./count.html">📦 ספירת מלאי</a>' +
-  '<a class="bigbtn" style="display:block;text-align:center;text-decoration:none;color:var(--ink);background:var(--surface2);border-radius:10px" href="./index.html">🧾 קופת אירועים</a>' +
+  '<a class="bigbtn" style="display:block;text-align:center;text-decoration:none;color:var(--ink);background:var(--surface2);border-radius:10px" href="./index.html">🧾 קופת הדוכן</a>' +
   closeBtn());
 let qT = null; $('q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(()=>{ query = e.target.value.trim(); render(); }, 200); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden){ load(false); sync(); } });

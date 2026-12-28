@@ -99,7 +99,7 @@
     if (act) sel = act.dataset.part ? '[data-part="' + act.dataset.part + '"]' : act.dataset.act ? '[data-act="' + act.dataset.act + '"]' + (act.dataset.id ? '[data-id="' + q(act.dataset.id) + '"]' : '') : act.dataset.to ? '[data-to="' + q(act.dataset.to) + '"]' :
       act.dataset.pick ? '[data-pick="' + q(act.dataset.pick) + '"]' : act.hasAttribute('data-prev') ? '[data-prev]' : act.dataset.new ? '[data-new="' + act.dataset.new + '"]' : act.hasAttribute('data-name') ? '[data-name]' : '[data-row="' + act.parentNode.dataset.row + '"]>summary';
     host.className = S.id ? 'card' : '';
-    try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא הצליח להצטייר. לרענן את הדף.'); return; }
+    try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא נטען. לרענן את הדף.'); return; }
     parts();
     if (sel) { var back = host.querySelector(sel); if (back) back.focus({ preventScroll: true }); }
     window.scrollTo(0, y);

@@ -128,7 +128,7 @@
 </style>
 </head>
 <body>
-<div id="t1banner" style="background:#f5a623; color:#1a1200; text-align:center; font-weight:700; padding:8px 12px; font-size:14px">עותק ניסיון של שאלות הספקים. מה שעונים כאן לא מגיע לחנות.</div>
+<div id="t1banner" style="background:#f5a623; color:#1a1200; text-align:center; font-weight:700; padding:8px 12px; font-size:14px">עותק ניסיון של משימות הספקים. מה שעונים כאן לא מגיע לחנות.</div>
 <div id="gate" class="hide">
   <h1>משימות ספקים</h1>
   <p id="gateSign" class="hide"></p>
@@ -207,8 +207,8 @@ const OS_URL = './order-suppliers.json';
 // the role the backend reports for this key (in the list reply): 'answerer' = a limited key, with the exact list of answers it may give ('kind/answer').
 // A key without a role (the operator's) may do everything the page offers. The page only HIDES what the key may not do; the backend is what refuses it.
 const T_NOTACTIVE = 'המשתמש שלך ב-FREAK צוות לא פעיל. אם זו טעות יש לפנות למנהל.';
-const T_SIGNIN = 'כדי לענות על שאלות הספקים נכנסים ל-FREAK צוות עם חשבון הגוגל ואז חוזרים לכאן.';
-const T_NOTALLOWED = 'שאלות הספקים פתוחות למנהלים בלבד.';
+const T_SIGNIN = 'כדי לענות על משימות הספקים נכנסים ל-FREAK צוות עם חשבון הגוגל ואז חוזרים לכאן.';
+const T_NOTALLOWED = 'משימות הספקים פתוחות למנהלים בלבד.';
 const T_RETRY = 'אין תשובה מ-FREAK צוות. לנסות שוב בעוד דקה.';
 const T_BADPASS = 'הכניסה דרך FREAK צוות לא התקבלה. לסגור את הדף ולפתוח אותו שוב מהאפליקציה.';
 const T_TOP = 'נכנסת דרך FREAK צוות. אפשר לענות על ספק, מוצר שאזל ומשלוחים.';
@@ -541,7 +541,7 @@ function setF(patch){ F = { ...F, ...patch }; saveLS(LS.filters, F); shown = PAG
 /* ================= RENDER ================= */
 function render(){
   if (blocked) return;
-  if (!data){ $('list').innerHTML = '<div class="empty">' + (PASSMODE ? 'טוען את שאלות הספקים…' : 'טוען…') + '</div>'; return; }
+  if (!data){ $('list').innerHTML = '<div class="empty">' + (PASSMODE ? 'טוען את משימות הספקים…' : 'טוען…') + '</div>'; return; }
   const age = Date.now() - (lastOk || new Date(data.at).getTime());
   $('upd').innerHTML = 'עודכן ' + esc(hhmm(data.at)) + (data.built ? '<span class="sep"> · </span><br>הרשימה נבנתה ' + esc(hhmm(data.built)) : '');
   $('upd').classList.toggle('stale', age > 10*60000);
@@ -593,7 +593,7 @@ function renderBanners(){
   }
   if (data.busy && data.busy.refresh) b.push('<div class="banner amber">הקטלוג מתעדכן עכשיו (מאז ' + esc(data.busy.refresh) + '). התשובות נשמרות בטלפון ונשלחות לבד כשהעדכון נגמר.</div>');
   if (PASSMODE) b.push('<div class="banner info">' + esc(T_TOP) + '</div>');
-  if (PREVIEW) b.push('<div class="banner info"><b>תצוגה לניסיון.</b> זו הרשימה האמיתית, אבל שום תשובה לא נשמרת: אפשר ללחוץ בחופשיות. מה שלחצת יחזור אחרי רענון.</div>');
+  if (PREVIEW) b.push('<div class="banner info"><b>תצוגה לניסיון.</b> שום תשובה לא נשמרת. אחרי רענון הרשימה תחזור למצבה הקודם.</div>');
   $('banners').innerHTML = b.join('');
 }
 function metaLine(d){

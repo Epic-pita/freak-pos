@@ -55,7 +55,7 @@
     if (old) saveView();
     var y = window.scrollY, f = document.activeElement, sel = '';
     if (f && host.contains(f) && f.dataset && f.dataset.act) sel = '[data-act="' + f.dataset.act + '"]' + (f.dataset.box ? '[data-box="' + f.dataset.box + '"]' : '') + (f.dataset.v ? '[data-v="' + f.dataset.v + '"]' : '');
-    try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא הצליח להצטייר. לרענן את הדף.'); return; }
+    try { host.innerHTML = L.render(S); } catch (e) { say('המסך לא נטען. לרענן את הדף.'); return; }
     if (sel) { var again = host.querySelector(sel); if (again) again.focus({ preventScroll: true }); }
     window.scrollTo(0, y);
     $('refresh').disabled = !!(busy.hw || busy.trn);

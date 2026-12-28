@@ -282,8 +282,8 @@ const OS_URL = './order-suppliers.json';
 // the role the backend reports for this key (in the list reply): 'answerer' = a limited key, with the exact list of answers it may give ('kind/answer').
 // A key without a role (the operator's) may do everything the page offers. The page only HIDES what the key may not do; the backend is what refuses it.
 const T_NOTACTIVE = 'המשתמש שלך ב-FREAK צוות לא פעיל. אם זו טעות יש לפנות למנהל.';
-const T_SIGNIN = 'כדי לענות על שאלות הספקים נכנסים ל-FREAK צוות עם חשבון הגוגל ואז חוזרים לכאן.';
-const T_NOTALLOWED = 'שאלות הספקים פתוחות למנהלים בלבד.';
+const T_SIGNIN = 'כדי לענות על משימות הספקים נכנסים ל-FREAK צוות עם חשבון הגוגל ואז חוזרים לכאן.';
+const T_NOTALLOWED = 'משימות הספקים פתוחות למנהלים בלבד.';
 const T_RETRY = 'אין תשובה מ-FREAK צוות. לנסות שוב בעוד דקה.';
 const T_BADPASS = 'הכניסה דרך FREAK צוות לא התקבלה. לסגור את הדף ולפתוח אותו שוב מהאפליקציה.';
 const ERR_HE = { ALREADY_ANSWERED: 'מישהו כבר ענה על זה. התשובה שלו נשמרה ושלך לא נשלחה.', TOO_LATE: 'עברה יותר משעה מהסימון. אי אפשר לבטל אותו מכאן.', NOT_ALLOWED: 'התשובה הזאת לא מותרת לך. אפשר לענות על: ספק, מוצר שאזל, משלוחים והערות', BAD_PASS: T_BADPASS };
@@ -717,7 +717,7 @@ function renderBanners(){
     b.push('<div class="banner red">ענית ב-' + esc(ddmm(l.at)) + ' על <b>' + esc(r.name) + '</b>: ' + esc(l.val) + ' ובגיליון כתוב עכשיו ' + (l.now === '' ? 'כלום' : '"' + esc(l.now) + '"') + '.<div class="row"><button data-lost="'+esc(l.key)+'" data-act2="again">לכתוב שוב את שלי</button> <button data-lost="'+esc(l.key)+'" data-act2="keep">להשאיר מה שבגיליון</button></div></div>');
   }
   if (data.busy && data.busy.refresh) b.push('<div class="banner amber">הקטלוג מתעדכן עכשיו (מאז ' + esc(data.busy.refresh) + '). התשובות נשמרות בטלפון ונשלחות לבד כשהעדכון נגמר.</div>');
-  if (PREVIEW) b.push('<details class="banner info"><summary>תצוגה לניסיון: רוב התשובות לא נשמרות</summary><p>זו הרשימה האמיתית, אבל שום תשובה לא נשמרת: אפשר ללחוץ בחופשיות. מה שלחצת יחזור אחרי רענון. חוץ משני דברים שנשמרים באמת: כל תשובה על הזמנה בדרך (גם "הגיע") וגם "שלחתי" ו"לא עכשיו" בבקשת קטלוג ובמחירי שילוח.</p></details>');
+  if (PREVIEW) b.push('<details class="banner info"><summary>תצוגה לניסיון: חלק מהתשובות נשמרות</summary><p>תשובות על "בדרך", "בקשת קטלוג" ו"מחירי שילוח" נשמרות באמת. שאר התשובות לא נשמרות.</p></details>');
   const h = b.join('');   // t1.6: redrawn only when it changed, so an opened list of a price notice stays open through the 20-second poll
   if (h !== bannersHtml){ bannersHtml = h; $('banners').innerHTML = h; }
 }
