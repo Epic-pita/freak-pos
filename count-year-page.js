@@ -4,7 +4,7 @@
   'use strict';
   var G = 'https://script.google.com/macros/s/', test = new URLSearchParams(location.search).get('api') === 'test';
   var API = G + (test ? 'AKfycbwem7TUlt0TW2QJHqJ8c4G7ZMkDm9zaYe97mqsI3bzTeyOq0eonV3J2W6bD9_udZft2' : 'AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1') + '/exec', TOKEN = 'freak-count-T9tfjr2xKzlZ6ylhQM96Fg';
-  var pass = window.FreakPass ? FreakPass.make('freak-count', test) : null, $ = function (id) { return document.getElementById(id); }, year = null, items = new Map(), sum = {}, lines = [], busy = false, open = { left: 0, clash: 0 }, renew = null, renewWait = 0;
+  var pass = window.FreakPass ? FreakPass.make('freak-count', test) : null, $ = function (id) { return document.getElementById(id); }, year = null, items = new Map(), sum = {}, lines = [], busy = false, open = { left: 0, clash: 0 }, seen = null, renewWait = 0, looking = false, more = false, saving = 0;   // more: a load was asked for while another one was running; saving: 1 = an opening or a closing is on its way, 2 = it is done and the page reads again
   function el(tag, text, cls) { var n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
   function ask(q, body) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 75000);
@@ -16,13 +16,13 @@
 
   /** quiet = only what was counted since; the products are read once, and again by the button */
   function load(quiet) {
-    if (busy) return; busy = true; if (quiet !== true) $('state').textContent = 'טוען…';
+    if (busy) { if (quiet !== true) more = true; return; } busy = true; if (quiet !== true) $('state').textContent = 'טוען…';
     Promise.all([quiet === true && items.size ? null : ask({ action: 'catalog' }), ask({ action: 'year' })]).then(function (a) {
       if ((a[0] && !a[0].ok) || !a[1].ok) throw new Error('no');
       if (a[0]) items = new Map();
       if (a[0]) a[0].rows.forEach(function (r) { var c = String(r[0]), it = items.get(c); if (!it) items.set(c, it = { code: c, name: r[2] || '', dept: r[3] || '', caspitQty: r[5], till: r[6] || '', computed: r[7], status: r[8], barcodes: [] }); if (r[1]) it.barcodes.push(String(r[1])); });
       year = a[1].year; sum = year ? FreakYear.fold(a[1].rows, year.id) : {}; draw();
-    }).catch(function () { if (quiet !== true) $('state').textContent = 'הנתונים לא נטענו. לבדוק חיבור וללחוץ "לרענן".'; }).finally(function () { busy = false; });
+    }).catch(function () { if (quiet !== true) $('state').textContent = 'הנתונים לא נטענו. לבדוק חיבור וללחוץ "לרענן".'; }).finally(function () { busy = false; if (more) { more = false; load(); } else if (saving === 2) { saving = 0; boss(); } });
   }
   function box(n, text, bad) { var d = el('div', null, bad ? 'bad' : ''); d.appendChild(el('b', String(n))); d.appendChild(document.createTextNode(text)); return d; }
   function draw() {
@@ -43,7 +43,7 @@
   }
   function doc(left, clash, who, first, last) {
     var d = $('doc'); d.textContent = ''; d.classList.toggle('hide', !lines.length); if (!lines.length) return;
-    var draft = !!(clash || year.open), from = when(first), to = when(last);
+    var draft = !!(clash || left || year.open || !items.size), from = when(first), to = when(last);
     d.appendChild(el('h1', (/^\d/.test(year.id) ? 'רשימת מצאי לסוף שנת ' + year.id : 'רשימת ניסיון, לא למסירה') + (draft && /^\d/.test(year.id) ? ' (טיוטה)' : '')));
     d.appendChild(el('p', 'FREAK TLV, תל אביב. הספירה נעשתה בחנות ' + (from === to ? 'ב-' + from : 'מ-' + from + ' עד ' + to) + ', בין ' + when(first, true).split(' ').pop() + ' ל-' + when(last, true).split(' ').pop() + '.'));
     d.appendChild(el('p', 'ספרו: ' + who.join(', ') + '.'));
@@ -64,10 +64,11 @@
   }
   /* opening and closing: shown on a phone or a computer that is signed in to the staff app; the server lets only a manager do it */
   function boss() {
+    if (saving) return;   // the buttons stay locked until the answer is here and the page has read again
     if (!window.FreakPass || !FreakPass.tag()) { $('boss').classList.toggle('hide', !!year); $('bossText').textContent = 'כדי לפתוח ספירה נכנסים קודם ל-FREAK צוות בדפדפן הזה.'; return; }
     $('boss').classList.remove('hide'); var a = $('bossActs'), now = new Date(Date.now()), y = String(now.getMonth() < 6 ? now.getFullYear() - 1 : now.getFullYear()); a.textContent = '';
     var pad = function (v) { return ('0' + v).slice(-2); }, trial = 'ניסיון-' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes());
-    var put = function (text, id, open, sure, main) { var b = el('button', text, main ? 'main' : ''); b.onclick = function () { if (sure && !confirm(sure())) return; set(id, open, b); }; a.appendChild(b); };
+    var put = function (text, id, open, sure, main) { var b = el('button', text, main ? 'main' : ''); b.onclick = function () { if (sure && !confirm(sure())) return; set(id, open); }; a.appendChild(b); };
     if (year && year.open) { $('bossText').textContent = 'בזמן הספירה המלאי והאתר לא משתנים.'; put('לסגור את ' + name(), year.id, false, function () { return (open.left ? 'עוד לא נספרו ' + open.left + ' מוצרים. ' : 'כל המוצרים נספרו. ') + (open.clash ? open.clash + ' מחכים לבדיקה. ' : '') + 'לסגור? אחרי הסגירה אי אפשר להוסיף ספירות. אפשר לפתוח שוב.'; }, false); }
     else { $('bossText').textContent = 'כשפותחים, כל טלפון בדף הספירה נשאל אם להצטרף. בזמן הספירה המלאי והאתר לא משתנים.'; put((year && year.id === y ? 'לפתוח שוב את ספירת ' : 'לפתוח את ספירת סוף שנה ') + y, y, true, null, true); put('ספירת ניסיון, נפרדת', trial, true); }
   }
@@ -80,18 +81,21 @@
     $('listText').textContent = items.size + ' מוצרים. הנתונים מכספית נכונים ל-' + (top || 'שעה לא ידועה') + '.';
     if (signed && !renewWait) look();
   }
-  /** where the request stands; asks again by itself until it ends */
-  function look() { renewWait = 1; ask({ action: 'catalogAsk' }).then(function (r) { if (r.ok) told(r); else renewWait = 0; }).catch(function () { renewWait = 0; if (renew) { renewWait = setTimeout(look, 10000); } }); }
+  /** where the request stands; every 10 seconds until it ends, and after that at every look of the page (another manager may ask too) */
+  function look() {
+    if (looking) return; looking = true; clearTimeout(renewWait); renewWait = 0;
+    ask({ action: 'catalogAsk' }).then(function (r) { looking = false; if (r.ok) told(r); else throw new Error('no'); }).catch(function () { looking = false; if ($('listGo').disabled) renewWait = setTimeout(look, 10000); });
+  }
   function told(r) {
-    var a = r.ask, age = a ? Date.parse(r.now) - Date.parse(a.at) : 0, on = !!a && (a.state === 'asked' || a.state === 'running') && age < 900000, was = renew; renew = on ? a.id : null;
+    var a = r.ask, age = a ? Date.parse(r.now) - Date.parse(a.at) : 0, on = !!a && (a.state === 'asked' || a.state === 'running') && age < 900000, done = a && a.state === 'done' ? a.id : '', fresh = done && seen !== null && seen !== done; if (done || seen === null) seen = done;
     $('listGo').disabled = on;
     $('listMsg').textContent = !a ? '' : on && a.state === 'running' ? 'קורא עכשיו את המוצרים מכספית. לוקח כמה דקות ואפשר להמשיך לספור.'
       : on ? (age > 150000 ? 'המחשב לא ענה. הוא צריך להיות דלוק ומחובר לאינטרנט, בין 08:00 לחצות. הבקשה מחכה לו עד ' + clock(Date.parse(a.at) + 900000) + '.' : 'הבקשה נשלחה. המחשב מתחיל בתוך דקה.')
       : a.state === 'done' ? 'עודכן ב-' + when(a.at, true) + '. ' + (a.added === 1 ? 'נוסף מוצר אחד.' : a.added ? 'נוספו ' + a.added + ' מוצרים.' : 'אין מוצרים חדשים.') + ' מה שכבר נספר נשאר.'
       : a.state === 'failed' ? 'לא הצליח ב-' + when(a.at, true) + ', הרשימה נשארה כמו שהייתה. ' + (a.why === 'signin' ? 'הכניסה לכספית פגה והיא מתחדשת לבד פעם בשעה. לנסות שוב אחרי רבע לשעה העגולה.' : 'לנסות שוב.')
       : 'הבקשה הקודמת לא הסתיימה. אפשר ללחוץ שוב.';
-    if (was && !on && a && a.state === 'done') load();
-    renewWait = on ? setTimeout(look, 10000) : 1;
+    clearTimeout(renewWait); renewWait = on ? setTimeout(look, 10000) : 0;
+    if (fresh) load();
   }
   $('listGo').onclick = function () {
     $('listGo').disabled = true; $('listMsg').textContent = 'שולח…';
@@ -104,12 +108,15 @@
     return pass.get().then(function (p) { return p ? ask(null, Object.assign({ p: p }, body)) : { ok: false, error: 'NO_PASS' }; })
       .then(function (r) { if (r.error === 'BAD_TOKEN' && !again) { pass.drop(); return send(body, true); } return r; });
   }
-  function set(id, open, b) {
-    b.disabled = true; $('bossMsg').textContent = 'שומר…';
+  function set(id, open) {
+    if (saving) return; saving = 1; Array.from($('bossActs').children).forEach(function (b) { b.disabled = true; }); $('bossMsg').textContent = 'שומר…';
     send({ action: 'yearSet', id: id, open: open }).then(function (r) {
-      $('bossMsg').textContent = r.ok ? '' : why(r, 'רק מנהל יכול לפתוח ולסגור ספירה.'); b.disabled = false; if (r.ok) load();
-    }).catch(function () { $('bossMsg').textContent = 'אין תשובה. לרענן ולבדוק אם זה נשמר.'; b.disabled = false; });
+      $('bossMsg').textContent = r.ok ? '' : why(r, 'רק מנהל יכול לפתוח ולסגור ספירה.');
+      if (!r.ok) { saving = 0; boss(); return; }
+      if (r.year) { if (!year || year.id !== r.year.id) sum = {}; year = r.year; draw(); }
+      saving = 2; load();
+    }).catch(function () { $('bossMsg').textContent = 'אין תשובה. לרענן ולבדוק אם זה נשמר.'; saving = 0; boss(); });
   }
   $('print').onclick = function () { window.print(); }; $('csv').onclick = csv; $('again').onclick = function () { load(); };
-  load(); setInterval(function () { if (!document.hidden && year && year.open) load(true); }, 30000);
+  load(); setInterval(function () { if (document.hidden) return; if (year && year.open) load(true); else if (items.size) list(); }, 30000);
 })();

@@ -54,7 +54,7 @@
   }
 
   function make(aud, test) {
-    var held = null, asking = null, failed = 0, failedTag = '';
+    var held = null, asking = null, askingTag = '', failed = 0, failedTag = '';
     function once(s) {
       var ctl = new AbortController(), t = setTimeout(function () { ctl.abort(); }, FUSE);
       return fetch(test ? TEST : LIVE, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'pass', sid: s, aud: aud }), signal: ctl.signal })
@@ -66,16 +66,17 @@
       if (!s || m === over || window.navigator.onLine === false) return Promise.resolve('');
       if (held && held.tag === m && held.exp - Date.now() > 60000) return Promise.resolve(held.pass);
       if (failedTag === m && Date.now() - failed < REST) return Promise.resolve('');
-      if (asking) return asking;
-      asking = once(s).then(function (a) { return a && a.code === 'GET_NOT_POST' ? once(s) : a; }).then(function (a) {   // Google handed the POST over as a GET: once more
+      if (asking && askingTag === m) return asking;   // the pass on its way is this person's; another one who signed in meanwhile asks for a pass of their own
+      askingTag = m;
+      var mine = asking = once(s).then(function (a) { return a && a.code === 'GET_NOT_POST' ? once(s) : a; }).then(function (a) {   // Google handed the POST over as a GET: once more
         if (a && a.ok === true && typeof a.pass === 'string' && a.pass) { held = { tag: m, pass: a.pass, exp: Number(a.exp) || 0 }; return a.pass; }
         if (a && (a.code === 'signed_out' || a.code === 'not_active')) {
           over = m;
           try { window.dispatchEvent(new window.CustomEvent('freak-pass-out')); } catch (e) { /* the page goes on */ }
         }
         throw new Error('no pass');
-      }).catch(function () { held = null; failed = Date.now(); failedTag = m; return ''; }).then(function (p) { asking = null; return sid() === s ? p : ''; });
-      return asking;
+      }).catch(function () { held = null; failed = Date.now(); failedTag = m; return ''; }).then(function (p) { if (asking === mine) asking = null; return sid() === s ? p : ''; });
+      return mine;
     }
     return { get: get, drop: function () { held = null; } };
   }

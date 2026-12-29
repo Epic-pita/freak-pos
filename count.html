@@ -477,7 +477,7 @@
 <script src="./count-year.js"></script>
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.8.4';
+const BUILD = 'v3.8.5';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -587,7 +587,7 @@ function idbOpen(){ return new Promise((res,rej)=>{
 });}
 function qAdd(job){ return new Promise((res,rej)=>{
   const tx=db.transaction('q','readwrite'); tx.objectStore('q').put(job);
-  tx.oncomplete=res; tx.onerror=()=>rej(tx.error);
+  tx.oncomplete=res; tx.onerror=tx.onabort=()=>rej(tx.error);   // v3.8.5: a full phone may refuse only at the end, with no error before it
 });}
 function qAll(){ return new Promise((res,rej)=>{
   const r=db.transaction('q').objectStore('q').getAll();
@@ -688,8 +688,7 @@ async function sync(){
       }
       else if(js && js.error==='BAD_TOKEN'){
         // Google sometimes re-dispatches a POST as a bare GET — the body is gone; just try again
-        if(appPass) appPass.drop();
-        job.att = (job.att||0)+1; if(!cancelledJobs.has(job.uuid)) await qAdd(job);
+        if(appPass) appPass.drop();   // v3.8.5: not counted as a refusal. After six of these one refusal took the count off the queue
       }
       else{
         // soft (see SOFT_ERR_RE) or hard; v3.5.1: each kind of error is judged by its own counter only (a soft error no longer
@@ -726,6 +725,8 @@ function renderFailed(){
     f.map(x=>esc(x.code)+(x.note?' ('+esc(x.note)+')':'')+' — '+esc(x.err)).join(' · ') +
     ' <button class="backbtn" onclick="clearFailed()">נקה</button>';
 }
+/** v3.8.5: the phone could not keep it (its storage is full): it is said, and what was typed stays where it is */
+function notSaved(){ toast('לא נשמר. כנראה אין מקום בטלפון: לפנות מקום וללחוץ שוב.','err',4000); }
 function clearFailed(){ localStorage.removeItem(LS.failed); renderFailed(); }
 
 /* ================= CATALOG ================= */
@@ -1494,6 +1495,7 @@ $('pPhotoFile').onchange = async e=>{ const f=e.target.files[0]; if(!f) return; 
 /* ================= SAVE ================= */
 async function saveItem(){
   if(yearOn()) return saveYear();
+  if($('saveBtn').disabled) return;
   if(yearStuck()){ yearPaint(); return; }   // never an ordinary count from a phone that did not choose it
   if(yearInfo && yearInfo.open && !yearChose()){ yearAsk('פתוחה עכשיו '+yearName()+'. לאן לשמור את המספר הזה?', [[yearName(), ()=>{ yearPick(true); saveItem(); }, 1], ['ספירה רגילה. היא משנה את המלאי', ()=>{ yearPick(false); saveItem(); }]]); return; }
   const act = activeLocs();
@@ -1526,7 +1528,8 @@ async function saveItem(){
   if(fields.deptFlag)   fields.correctDept = fieldVals.correctDept;
   $('saveBtn').disabled=true;
 
-  await enqueue({action:'saveItem', itemCode: it.code, barcode: scannedBc || it.barcodes[0] || '', fields, build: BUILD}, countUuid);
+  try{ await enqueue({action:'saveItem', itemCode: it.code, barcode: scannedBc || it.barcodes[0] || '', fields, build: BUILD}, countUuid); }
+  catch(e){ $('saveBtn').disabled=false; notSaved(); return; }
   let photoLost = false;
   hideTasksOfCount(it.code, countUuid);   // v3.5.2: the count answers the item's count tasks — off the list now, like a tick
   try{
@@ -1653,9 +1656,9 @@ function failedCountCodes(){ try{ return new Set(JSON.parse(localStorage.getItem
 let _failedCodes = null;
 function countedSinceRebuild(r){
   if(!(r[T.kind]==='ghost' || isCountTask(r))) return false;
-  const lt = latest[r[T.code]], rebuilt = tasksMeta.sheetAtIso ? Date.parse(tasksMeta.sheetAtIso) : 0, at = lt ? Date.parse(lt.at) : 0;
+  const code = itemCodeOf(r), lt = latest[code], rebuilt = tasksMeta.sheetAtIso ? Date.parse(tasksMeta.sheetAtIso) : 0, at = lt ? Date.parse(lt.at) : 0;
   if(!rebuilt || !at || Date.now()-at > 10*3600000 || countPublishedAt(at) < rebuilt) return false;
-  return !(_failedCodes || (_failedCodes = failedCountCodes())).has(String(r[T.code]));
+  return !(_failedCodes || (_failedCodes = failedCountCodes())).has(String(code));
 }
 const openTaskRows = () => { _failedCodes = null; return taskRows.filter(r => { const a = taskAnswers[taskKey(r)]; return !(a && (a.hide || a.note)) && !isTouched(r) && !countedSinceRebuild(r); }); };
 const touchedTaskRows = () => { _failedCodes = null; return taskRows.filter(r => { const a = taskAnswers[taskKey(r)]; return !(a && a.hide) && !countedSinceRebuild(r) && (isTouched(r) || (a && a.note)); }); };
@@ -1784,8 +1787,8 @@ function taskConfirm(d, r, mode, flag){
     if(mode==='note' && !note){ toast('כתבו הערה, או ביטול','warn'); return; }
     if(mode==='count'){ const v=cnt.value.trim(); if(!/^\d{1,4}$/.test(v) || Number(v) > 5000){ toast('כמות: מספר שלם עד 5000','warn'); return; } ans.counted=Number(v); }
     if(mode==='flag') ans.flag=flag.which;
-    box.classList.add('hide'); box.innerHTML='';
-    answerTask(r, ans);
+    if(ok.disabled) return; ok.disabled=true;
+    answerTask(r, ans).then(kept=>{ if(!kept) ok.disabled=false; });
   };
   (cnt||nt).focus();
 }
@@ -1797,13 +1800,15 @@ async function answerTask(r, ans){
   if(ans.counted!=null) job.counted=ans.counted;
   if(ans.flag) job.flag=ans.flag;
   if(hide) job.notBefore = Date.now()+TASK_UNDO_MS;
-  const id = await enqueue(job);
+  let id; try{ id = await enqueue(job); }catch(e){ notSaved(); return false; }
+  closeTaskConfirms();
   taskAnswers[key] = { ...ans, hide, at:Date.now(), uuid:id };
   saveTaskAnswers(); renderTasks();
   const flagLabel = ans.flag ? (TASK_FLAGS.find(f=>f[1]===ans.flag)||[])[2] : '';
   const what = ans.done ? 'סומן בוצע ✓' : ans.counted!=null ? 'נרשם: ספרתי '+ans.counted : ans.flag ? 'סומן: '+flagLabel : 'ההערה נשלחה';
   if(hide) toastUndo(what+' — '+(r[T.name]||r[T.code]), async ()=>{ cancelledJobs.add(id); await qDel(id); delete taskAnswers[key]; saveTaskAnswers(); updateQueueBadge(); renderTasks(); toast('בוטל'); });
   else toast(what);
+  return true;
 }
 function saveTaskAnswers(){ if(!OFF_LIVE) try{ localStorage.setItem(LS.taskAns, JSON.stringify(taskAnswers)); }catch(e){} }
 function toastUndo(msg, onUndo){
@@ -1814,8 +1819,9 @@ function toastUndo(msg, onUndo){
 }
 
 /* ================= PENDING ================= */
+let pendingForm = {};   // v3.8.5: the form on the screen. busy: a press is being saved; sent: its record is in the queue already
 function openPending(code){
-  pauseScan(); pendingPhotoB64=null;
+  pauseScan(); pendingPhotoB64=null; pendingForm = {};
   $('pBc').value=code||''; $('pName').value=''; $('pQty').value=''; $('pPrice').value='';
   $('pNotes').value=''; $('pLoc').value='';
   $('pPhotoBtn').textContent='📷 צלם את המוצר';
@@ -1831,22 +1837,26 @@ $('pLoc').addEventListener('change', function(){
   }
 });
 async function savePending(){
+  const form = pendingForm;
+  if(form.busy || yearSaving) return;   // a second press on a slow phone
   if(!$('pName').value.trim()){ toast('חסר שם מהאריזה','err'); return; }
   if(!pendingPhotoB64){ toast('לפריט שלא קיים בכספית חובה תמונה','err'); return; }
   if(yearOn() && (!/^\d{1,4}$/.test($('pQty').value.trim()) || Number($('pQty').value)>MAX_COUNT || !$('pLoc').value)){ toast('בספירת סוף שנה צריך כמות ומיקום','err'); return; }
-  await enqueue({action:'addPending',
-    barcode: $('pBc').value.trim(), name: $('pName').value.trim(),
-    qty: $('pQty').value, priceOnSticker: $('pPrice').value,
-    location: $('pLoc').value, notes: $('pNotes').value.trim(),
-    imageBase64: pendingPhotoB64, mime:'image/jpeg'});
+  const bc = $('pBc').value.trim(), name = $('pName').value.trim(), q = $('pQty').value.trim(), loc = $('pLoc').value, note = $('pNotes').value.trim();
+  form.busy = true;
+  try{
+    if(!form.sent) await enqueue({action:'addPending', barcode: bc, name, qty: $('pQty').value, priceOnSticker: $('pPrice').value,
+      location: loc, notes: note, imageBase64: pendingPhotoB64, mime:'image/jpeg'});
+    form.sent = true;
+  }catch(e){ notSaved(); return; } finally{ form.busy = false; }
+  const here = () => form===pendingForm && $('screen-pending').classList.contains('active');   // no: another product was opened meanwhile, and it stays on the screen
   if(yearOn()){   // v3.8.0: a product the till does not know is on the shelf all the same: it is in the year-end count too
-    const q = $('pQty').value.trim(), bc = $('pBc').value.trim();
-    const it = { code:'חדש:'+(bc || uuid().slice(0,8)), barcodes: bc ? [bc] : [], name:$('pName').value.trim() };
-    yearPlace(it, $('pLoc').value, Number(q), { note:$('pNotes').value.trim() }, async p=>{ await yearSend([p]); toast('נשמר ✓  סה"כ עד עכשיו: '+yearSum[it.code].total, '', 3000); backToScan(); }, 'לא להוסיף לספירה');
+    const it = { code:'חדש:'+(bc || uuid().slice(0,8)), barcodes: bc ? [bc] : [], name };
+    yearPlace(it, loc, Number(q), { note }, async p=>{ if(!await yearSend([p])) return; toast('נשמר ✓  סה"כ עד עכשיו: '+yearSum[it.code].total, '', 3000); if(here()) backToScan(); }, 'לא להוסיף לספירה');
     return;
   }
   toast('נשמר לרשימת טיפול ✓');
-  backToScan();
+  if(here()) backToScan();
 }
 
 /* ================= YEAR-END COUNT (v3.8.0, STK-13) =================
@@ -1910,7 +1920,7 @@ async function syncYear(list){
     const why = js.done[j.uuid];
     if(why===undefined) continue;
     if(why){   // refused for good: out of the sums of this phone, and in the failed list with what was typed
-      try{ const f = JSON.parse(localStorage.getItem(LS.failed)||'[]'); f.push({action:j.action, code:(j.pieces[0]||{}).code||'', err: YEAR_ERR[why]||why, note: failedNote(j)}); localStorage.setItem(LS.failed, JSON.stringify(f)); }catch(e){ continue; }
+      try{ const f = JSON.parse(localStorage.getItem(LS.failed)||'[]'); j.pieces.forEach(x=>f.push({action:'yearTyped', code:x.code, year:j.year, loc:x.loc, qty:x.qty, err: YEAR_ERR[why]||why, note: failedNote({...j, pieces:[x]})})); localStorage.setItem(LS.failed, JSON.stringify(f)); }catch(e){ continue; }
       yearForget(j.uuid); renderFailed();
     }
     await qDel(j.uuid);
@@ -1919,6 +1929,25 @@ async function syncYear(list){
   return true;
 }
 const YEAR_ERR = { 'year closed':'הספירה כבר נסגרה', 'year not open':'הספירה הזאת לא פתוחה', 'bad qty':'כמות לא תקינה', 'missing code or place':'חסר מוצר או מיקום' };
+/* v3.8.5: a manager closed the count over a number that was typed and not saved. It does not enter by itself (nobody pressed "save", and the list may be signed
+   already) and it does not vanish: it stands in the failed list, a line for each place ('yearTyped', like a save that the closed count refused), until that
+   place of the product is saved again in the same count. */
+function yearTyped(id){
+  let it = null, rows = []; const by = new Map();
+  if($('screen-item').classList.contains('active') && currentItem && !yearSaving){ it = currentItem; rows = locRowsData.filter(x=>!x._del); }
+  else if($('screen-pending').classList.contains('active') && !yearSaving){ it = { code:'חדש:'+$('pBc').value.trim(), name:$('pName').value.trim() || 'מוצר לא מוכר' }; rows = [{ l:$('pLoc').value, q:$('pQty').value }]; }
+  rows.forEach(x=>{ const q = String(x.q==null?'':x.q).trim(); if(q) by.set(x.l||'', (by.has(x.l||'') ? by.get(x.l||'')+' + ' : '')+q); });
+  return [...by].map(([loc, qty])=>({ action:'yearTyped', code:it.code, year:id, loc, qty, err:'הספירה נסגרה לפני ששמרת', note:(it.name||it.code)+', '+(loc||'בלי מיקום')+': '+qty }));
+}
+const yearSame = (list, x) => list.some(y=>y.year===x.year && y.code===x.code && y.loc===x.loc && y.qty===x.qty);
+/** the failed list without the typed numbers that `gone` says, and with `add`; false = the phone could not keep it */
+function yearNote(gone, add){
+  try{
+    const was = JSON.parse(localStorage.getItem(LS.failed)||'[]'), f = was.filter(x=>!(x.action==='yearTyped' && gone(x))).concat(add||[]);
+    if(f.length!==was.length || (add||[]).length){ localStorage.setItem(LS.failed, JSON.stringify(f)); renderFailed(); }
+    return true;
+  }catch(e){ return false; }
+}
 /** a save the backend refused for good is no longer in the sums; it stands in the failed list */
 function yearForget(u){ yearMine = yearMine.filter(x=>x.id.split('.')[0]!==u); yearKeep(LS.yearMine, yearMine); yearFold(); yearPaint(); }
 function yearPick(on){
@@ -1936,19 +1965,23 @@ function yearPaint(){
   bar.style.display = open ? 'block' : 'none';
   if(yearStuck()){
     if(!yearKnown){ toast('בודק איזו ספירה פתוחה. לנסות שוב בעוד רגע.', 'warn', 3000); yearPull(); return; }
-    if($('yearAsk').dataset.stuck===(open ? yearInfo.id : 'closed') && $('yearAsk').style.display==='block') return;   // already asked: the 20-second look does not take the person back to the first question
-    const typed = $('screen-item').classList.contains('active') && activeLocs().length;
+    const mine = localStorage.getItem(LS.yearOn), typed = yearTyped(mine), kept = yearNote(x=>yearSame(typed, x), typed);
+    let out = typed; if(kept) try{ out = JSON.parse(localStorage.getItem(LS.failed)||'[]').filter(x=>x.year===mine); }catch(e){}
+    const asked = (open ? yearInfo.id : 'closed')+'|'+out.length;
+    if($('yearAsk').dataset.stuck===asked && $('yearAsk').style.display==='block') return;   // already asked: the 20-second look does not take the person back to the first question
     const leave = on => { localStorage.setItem(LS.yearOn, on ? yearInfo.id : '-'+(yearInfo ? yearInfo.id : 'none')+(open ? '' : ' closed'));   /* closed: when it opens again this phone is asked again */ currentItem = null; returnScreen = 'screen-scan'; show('screen-scan'); yearPaint(); ensureScanning(); };
-    const lost = typed ? ' המספר שהקלדת עכשיו לא נשמר.' : '', ask = (text, acts) => { yearAsk(text, acts, true); $('yearAsk').dataset.stuck = open ? yearInfo.id : 'closed'; };
+    const lost = out.length ? ' לא נכנס לספירה: '+out.slice(0,5).map(x=>x.note).join('; ')+(out.length>5 ? ' ועוד '+(out.length-5) : '')+'. '+(kept ? 'זה רשום בטלפון הזה.' : 'אין מקום בטלפון: לרשום את זה על דף.')+' כדי להוסיף, לבקש ממנהל לפתוח שוב את הספירה ואז לסרוק את המוצר ולשמור.' : '';
+    const ask = (text, acts) => { yearAsk(text, acts, true); $('yearAsk').dataset.stuck = asked; };
     /* the ordinary count changes the stock, so it is never the first or the only way on: a tired hand rests on "done", and the phone comes back by itself when a manager opens the count again */
     const sure = back => ask('ספירה רגילה משנה את המלאי ואת האתר: כל מספר בה צריך להיות הסכום של כל החנות, לא של מדף אחד. לעבור אליה?', [['לא, לחזור', back, 1], ['כן, לספירה רגילה', ()=>leave(false)]]);
     const rest = () => ask('סיימנו לספור, תודה.'+lost+' אפשר לסגור את הדף. אם מנהל יפתח שוב את הספירה, הטלפון יחזור אליה לבד.', [['צריך ספירה רגילה', ()=>sure(rest)]]);
     const first = () => open ? ask('ספירת סוף השנה שהטלפון הזה היה בה נסגרה.'+lost+' פתוחה עכשיו '+yearName()+'.', [['להצטרף: '+yearName(), ()=>leave(true), 1], ['צריך ספירה רגילה', ()=>sure(first)]])
-      : ask('ספירת סוף השנה נסגרה.'+lost+' נשאר משהו לספור? לבקש ממנהל לפתוח אותה שוב.', [['סיימתי לספור', rest, 1], ['צריך ספירה רגילה', ()=>sure(first)]]);
+      : ask('ספירת סוף השנה נסגרה.'+(lost || ' נשאר משהו לספור? לבקש ממנהל לפתוח אותה שוב.'), [['סיימתי לספור', rest, 1], ['צריך ספירה רגילה', ()=>sure(first)]]);
     first();
     return;
   }
-  if($('yearAsk').dataset.stuck){ $('yearAsk').dataset.stuck = ''; $('yearAsk').style.display = 'none'; if(onScanScreen()) ensureScanning(); }   // the count was opened again meanwhile
+  if($('yearAsk').dataset.stuck){ if(on){ const here = yearTyped(yearInfo.id); yearNote(x=>yearSame(here, x)); }   // the number is on the screen again
+    $('yearAsk').dataset.stuck = ''; $('yearAsk').style.display = 'none'; if(onScanScreen()) ensureScanning(); }   // the count was opened again meanwhile
   if(open){
     const st = yearStats();
     bar.innerHTML = '<b>'+esc(yearName())+'</b><div class="sub">'+(on ? 'נספרו '+st.done+' מתוך '+st.all+' מוצרים'+(st.clash ? ' · '+st.clash+' לבדוק' : '') : 'הטלפון הזה בספירה הרגילה.')+'</div>'+
@@ -1982,11 +2015,16 @@ const yearAt = (code, loc) => ((yearSum[code]||{}).pieces||[]).filter(p=>p.loc==
 const yearWho = p => (p.by||'?')+' ב-'+(dayOf(p.at)===todayStr() ? '' : ddmm(p.at)+' ')+hhmm(p.at);
 /** pieces go out as one save. What this phone knows of the same place goes with each, so that nobody's shelf is taken twice in silence */
 async function yearSend(list){
-  const id = uuid(), at = new Date().toISOString();
+  if(yearSaving) return false; yearSaving = true;   // one save at a time: two quick presses are one
+  const year = yearInfo.id, id = uuid(), at = new Date().toISOString();
   const pieces = list.map((x,i)=>({...x, seen: yearAt(x.code, x.loc).map(p=>p.id).concat(list.slice(0,i).map((y,k)=>y.code===x.code && y.loc===x.loc ? id+'.'+k : '').filter(Boolean))}));
-  await enqueue({action:'yearSave', year: yearInfo.id, scanTime: at, build: BUILD, pieces}, id);
-  pieces.forEach((x,i)=>yearMine.push({ id:id+'.'+i, at, year:yearInfo.id, by:user, code:x.code, bc:x.barcode, name:x.name, loc:x.loc, qty:x.qty, cond:x.cond, note:x.note, rep:x.rep, seen:x.seen }));
-  yearKeep(LS.yearMine, yearMine); yearFold(); yearPaint();
+  try{
+    try{ await enqueue({action:'yearSave', year, scanTime: at, build: BUILD, pieces}, id); }catch(e){ notSaved(); return false; }
+    yearNote(x=>x.year===year && pieces.some(p=>p.code===x.code && (p.qty===null)===(x.qty===null) && (x.loc ? p.loc===x.loc : p.qty===Number(x.qty))));
+    pieces.forEach((x,i)=>yearMine.push({ id:id+'.'+i, at, year, by:user, code:x.code, bc:x.barcode, name:x.name, loc:x.loc, qty:x.qty, cond:x.cond, note:x.note, rep:x.rep, seen:x.seen }));
+    yearKeep(LS.yearMine, yearMine); yearFold(); yearPaint();
+    return true;
+  } finally{ yearSaving = false; }   // after the painting: a number that was just saved is not one that was only typed
 }
 function yearPiece(it, loc, qty, rep, extra){ return { code:it.code, barcode:it.barcodes[0]||'', name:it.name, loc, qty, cond:'', note:'', rep: rep||[], ...(extra||{}) }; }
 /** one place of one product → the piece to save. When the same place holds units of the same condition already, the person says whether these are more of them or the same ones counted again */
@@ -2007,8 +2045,7 @@ async function saveYear(){
   const list = [...by], out = [], extra = { cond:$('yCond').value, note:$('yNote').value.trim() };
   const step = async i=>{
     if(i===list.length){
-      if(yearSaving) return; yearSaving = true;
-      try{ await yearSend(out); } finally{ yearSaving = false; }
+      if(!await yearSend(out)) return;
       const f = yearSum[it.code]; histPush(it, f ? f.total : 0);
       toast('נשמר ✓  סה"כ עד עכשיו: '+(f ? f.total : 0), '', 3000);
       if(currentItem===it && $('screen-item').classList.contains('active')) backToScan();

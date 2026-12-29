@@ -179,7 +179,7 @@
   <p class="help-dim">"⟳ רענון" קורא שוב את הגיליון. הדוח רק מראה ולא משנה כלום בכספית.</p>
 </div></dialog>
 <script>
-const BUILD = 'r6';
+const BUILD = 'r7';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live" — count.html uses the same
 const TOKEN = 'freak-count-T9tfjr2xKzlZ6ylhQM96Fg';
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the address bar
@@ -333,7 +333,8 @@ $('fixChips').onclick = e => { const c = e.target.closest('.chip'); if (!c) retu
 $('ghostChips').onclick = e => { const c = e.target.closest('.chip'); if (!c) return; view.ghost = c.dataset.g; view.ghostN = 40; [...$('ghostChips').children].forEach(x => x.classList.toggle('on', x === c)); render(); };
 
 const cached = API === LIVE_API ? cacheLoad() : null;
-if (cached) { report = cached.r; render(); $('stamp').textContent = `נתונים מ-${dayTime(cached.r.generatedAt)} (שמור במכשיר)`; }
+if (cached) try { report = cached.r; render(); $('stamp').textContent = `נתונים מ-${dayTime(cached.r.generatedAt)} (שמור במכשיר)`; }
+catch (e) { report = null; try { localStorage.removeItem(CACHE_KEY); } catch (e2) {} }   // r7: a copy of an older shape is let go, and the report is read from the sheet
 load();
 </script>
 <script src="./help.js"></script>

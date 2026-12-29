@@ -2,15 +2,16 @@
 // APP-87: the new look goes up while the year-end count is open, so the count's own pages stay byte for byte as they are live, and a phone
 // that is counting keeps its saved copies when the new version takes the place of the old one.
 // LIVE_REF names the live version in this clone (default refs/live/head).
+// COUNT_CHANGED names, with commas, the files that a release of the count itself changes on purpose; every other file is still held to the live one.
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), vm = require('vm'), { execFileSync } = require('child_process');
 const ROOT = path.join(__dirname, '..', '..'), REF = process.env.LIVE_REF || 'refs/live/head', git = (...a) => execFileSync('git', a, { cwd: ROOT, maxBuffer: 1 << 28 });
 const COUNT = /^(count.*|help\.(css|js)|app-pass\.js|barcode\.js|html5-qrcode\.min\.js|icon-(192|512)\.png|guide\/c\d.*)$/;
 
 test('every file of the count, and every file it loads, is the live one', () => {
   const tree = ref => git('ls-tree', '-r', ref).toString().split('\n').filter(Boolean).map(l => l.split('\t')).filter(x => COUNT.test(x[1])).map(x => x[1] + ' ' + x[0].split(' ')[2]);
-  const live = tree(REF), names = live.map(x => x.split(' ')[0]);
+  const meant = (process.env.COUNT_CHANGED || '').split(',').filter(Boolean), live = tree(REF), names = live.map(x => x.split(' ')[0]), rest = l => l.filter(x => !meant.includes(x.split(' ')[0]));
   for (const f of ['count.html', 'count-report.html', 'count-tasks-print.html', 'count-year.html', 'count-year.js', 'count-year-page.js', 'app-pass.js', 'barcode.js', 'help.css']) assert.ok(names.includes(f), f);
-  assert.deepEqual(tree('HEAD'), live);
+  assert.deepEqual(rest(tree('HEAD')), rest(live));
   assert.equal(git('status', '--porcelain', '--', ...names).toString(), '');
 });
 test('the count pages load nothing of the new look', () => {

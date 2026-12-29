@@ -32,7 +32,7 @@
  * only this worker's own old caches (freak-pos-v<n>): the schedule and every
  * other app on epic-pita.github.io share the same Cache Storage.
  */
-const CACHE = 'freak-pos-v30';
+const CACHE = 'freak-pos-v31';
 
 const SHELL = [
   './',
@@ -157,9 +157,13 @@ self.addEventListener('fetch', e => {
         fetched.catch(() => null),
         new Promise(r => setTimeout(() => r(null), 3500))
       ]);
-      if (winner) return winner;
+      // An error of the server itself (500, 503) is not the page: its own saved copy answers. Everything else that came back is a real answer.
+      if (winner && winner.status < 500) return winner;
 
-      const cached = await caches.match(e.request) || await caches.match('./index.html');
+      // An address with something after "?" is the same page: its copy is saved without it.
+      const own = await caches.match(e.request) || await caches.match(url.origin + url.pathname);
+      if (winner) return own || winner;
+      const cached = own || await caches.match('./index.html');
       // Nothing cached (first-ever visit on a slow link): the network, however
       // long it takes, is all there is.
       return cached || fetched;
