@@ -53,6 +53,7 @@
   .banner.gs button{min-height:44px; background:var(--green); color:#fff; border:0; padding:0 18px; font-weight:600}
   .banner.info{background:#10303a; color:#9fd8ea; border:1px solid #1f5a6a}
   .banner b{color:var(--ink)}
+  [data-ui=order] .recvgo{display:flex; align-items:center; justify-content:center; min-height:44px; margin:8px 0; padding:0 12px; border-radius:8px; background:var(--ui-main); color:#fff; font-weight:700; text-decoration:none}
 
   .tools{display:flex; gap:8px; margin:10px 0 6px}
   .tools input{flex:1; padding:9px 10px; font-size:15px}
@@ -311,7 +312,7 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 'jo1.7';   // jo1.7 (23/11/2026): a manager signed in to the app FREAK צוות opens this page with the app's pass (no key on the phone); see PASSMODE below
+const BUILD = 'jo1.8';   // jo1.8 (GOL-21, 21/12/2026): when the goods arrive, a button to the page that receives them (order.html?s=glassstaff), only when the backend has receipts switched on for this order and only for our side. jo1.7 (23/11/2026): a manager signed in to the app FREAK צוות opens this page with the app's pass (no key on the phone); see PASSMODE below
 // the two backends (JOINT deployments of the catalog's script); ?api=test is the TEST one (it writes only the TEST sheet),
 // ?api=local only on this PC (the mock server of the page test). Never a URL from the address bar. The page holds no key and no sheet id.
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbyNg6AVes7vWeIfTqCnkpoFIayLxdx4EoI7cVvIN2c_LgFEIfedMyhnFc00Z3-s-sPQUA/exec';
@@ -571,9 +572,9 @@ function enqueue(v, qty){
   const job = { uuid: uuid(), ts: Date.now(), person, variant_id: v, qty, att: 0, notBefore: 0 };
   queue.push(job); mine[v] = { qty, uuid: job.uuid }; st[v] = 'saving'; saveQ(); paintCard(v); sync();
 }
-const HARD = /^(BAD_PERSON|BAD_ITEM|NOT_AVAILABLE|BAD_QTY|CLOSED|NO_SHEET|missing uuid|unknown action|bad )/;
+const HARD = /^(SEE_ONLY|BAD_PERSON|BAD_ITEM|NOT_AVAILABLE|BAD_QTY|CLOSED|NO_SHEET|missing uuid|unknown action|bad )/;
 const MGR_MSG = { NO_SHEET:'הגיליון לא זמין', BAD_PERSON:'השם כבר לא ברשימה', NOT_AVAILABLE:'הפריט אזל אצל הספק — אפשר רק להסיר', CLOSED:'ההזמנה כבר נסגרה', BAD_ITEM:'הפריט כבר לא בקטלוג', BAD_QTY:'כמות לא תקינה' };
-const HARD_MSG = { BAD_PERSON:'השם שלך לא ברשימה — בחר שם מחדש', BAD_ITEM:'הפריט כבר לא בקטלוג — הכמות לא נשמרה', NOT_AVAILABLE:'הפריט אזל אצל הספק — הכמות לא נשמרה',
+const HARD_MSG = { SEE_ONLY:'הדף פתוח לך לצפייה בלבד', BAD_PERSON:'השם שלך לא ברשימה — בחר שם מחדש', BAD_ITEM:'הפריט כבר לא בקטלוג — הכמות לא נשמרה', NOT_AVAILABLE:'הפריט אזל אצל הספק — הכמות לא נשמרה',
   BAD_QTY:'כמות לא תקינה — לא נשמרה', CLOSED:'ההזמנה כבר נסגרה — הכמות לא נשמרה', NO_SHEET:'הגיליון עוד לא הוכן — הכמות לא נשמרה' };
 function scheduleSync(ms){ clearTimeout(syncTimer); syncTimer = setTimeout(sync, Math.max(50, ms)); }
 async function sync(){
@@ -656,7 +657,8 @@ async function load(full){
       if (js.catalog && js.catalog.rows){ setCatalog(js.catalog); saveLS(LS.cat, js.catalog); structural = true; }
       const pl = (js.people || []).map(p => ({ name: String(p.name||''), shop: String(p.shop||'') })).filter(p => p.name);
       if (JSON.stringify(pl) !== JSON.stringify(people)){ people = pl; structural = true; }
-      const s = js.state || {}; const ns = { open: s.open !== false, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') };
+      const cp = js.caps || {}; if (RECV !== (cp.receipts === true)){ RECV = cp.receipts === true; structural = true; }
+      const s = js.state || {}; const ns = { open: s.open !== false && cp.see_only !== true, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') };
       if (JSON.stringify(ns) !== JSON.stringify(state)){ state = ns; structural = true; }
       const L = js.lines || { from: 0, rows: [] };
       const from = Number(L.from) || 0, rows = L.rows || [];
@@ -702,9 +704,13 @@ function renderTabs(){
   const myN = myLines().length, allN = cat ? cat.rows.filter(r => totalOf(r.id) > 0).length + orphans().filter(r => totalOf(r.id) > 0).length : 0;
   $('tabs').innerHTML = VIEWS.map(([k, t]) => '<button class="tab'+(k===view?' on':'')+'" data-view="'+k+'">'+esc(t)+(k==='mine'&&myN?'<span class="n">'+myN+'</span>':k==='summary'&&allN?'<span class="n">'+allN+'</span>':'')+'</button>').join('');
 }
+/** jo1.8: the receipt of this order is made on order.html, where every other supplier's is */
+let RECV = false;
+const recvBtn = he => RECV && who === 'admin' ? '<a class="recvgo" href="order.html?s=glassstaff' + (MODE === 'live' ? '' : '&api=' + MODE) + '">' + esc(he) + '</a>' : '';
 function renderBanners(){
   const b = [];
-  if (!state.open) b.push('<div class="banner red"><b>ההזמנה נסגרה ב-' + esc(ddmm(state.closed_at)) + ' ' + esc(hhmm(state.closed_at)) + '</b>. אי אפשר לשנות כמויות; הסיכום עדיין עובד.</div>');
+  if (!state.open && !state.closed_at) b.push('<div class="banner"><b>הדף פתוח לך לצפייה.</b></div>');
+  else if (!state.open) b.push('<div class="banner red"><b>ההזמנה נסגרה ב-' + esc(ddmm(state.closed_at)) + ' ' + esc(hhmm(state.closed_at)) + '</b>. אי אפשר לשנות כמויות; הסיכום עדיין עובד.' + recvBtn('כשהסחורה מגיעה: לקבלת הסחורה') + '</div>');
   if (sheetMissing) b.push('<div class="banner amber">הגיליון של ההזמנה עוד לא הוכן. נסה שוב מאוחר יותר.</div>');
   else if (cat && !cat.rows.length) b.push('<div class="banner amber">הקטלוג עוד לא נטען. נסה שוב מאוחר יותר.</div>');
   if ((lastOk && Date.now() - lastOk > 3 * POLL_MS) || (!lastOk && netDown)) b.push('<div class="banner amber">אין חיבור כרגע — ' + (ready() ? 'מה שתרשום נשמר במכשיר ונשלח כשהחיבור חוזר.' : 'הכמויות יופיעו כשהחיבור יחזור.') + '</div>');
@@ -1035,6 +1041,7 @@ function renderSummary(){
   const S = summary(false), admin = who === 'admin', busy = queue.length > 0;
   let h = (state.open ? '<div class="bs">הדף לא שולח לספק: סוגרים את ההזמנה, מורידים כאן את הקובץ לגלאסטאף ושולחים אותו.</div>' : '') + '<div class="acts"><button data-act="copy">העתק כטקסט</button><button data-act="csv">הורד CSV</button></div>' +
     (admin ? '<div class="acts">' + (state.open ? '<button class="danger" data-act="close" id="closeBtn"'+(busy ? ' disabled' : '')+'>סגור הזמנה</button>' : '<button class="ok" data-act="open" id="openBtn">פתח מחדש</button>') + '</div>' : '');
+  if (admin && state.open) h += recvBtn('קבלות קודמות ומה שעוד מחכה');
   if (admin && !state.open && gsOrder().lines.length) h += gsBannerHtml();   // jo1.6 (B-CAT-16): the file for Glassstaff and what to do with it
   if (S.pending || busy) h += '<div class="banner amber">יש כמויות שעוד לא נשמרו: הן מופיעות כאן, אבל הטקסט וה-CSV כוללים רק מה שכבר נשמר' + (admin && busy && state.open ? '; אפשר לסגור כשהכול נשמר' : '') + '.</div>';
   if (!S.items.length){ $('view').innerHTML = h + '<div class="empty">' + (ready() ? 'עוד אין כמויות בהזמנה.' : firstLoadDone ? 'אין חיבור — הסיכום יופיע כשהחיבור יחזור.' : 'נטען…') + '</div>'; return; }

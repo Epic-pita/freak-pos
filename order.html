@@ -119,6 +119,9 @@
   .oth .otho .bfl{color:var(--dim); font-size:12px}
   .oth .otho .onote{color:var(--dim); font-size:12px}
   .row .brain,.drow .brain{margin-top:0; border:0; padding:0}
+  .bmark.way{border-color:#8a6a2a; color:#ffd479; background:#2c2413}
+  .bmark.way,.way + .bmark{white-space:nowrap} .drow .rq:has(.way){flex-wrap:wrap}
+  .way b{font-weight:600} .waybox{font-size:13px; color:#ffd479; margin-top:4px} .waybox .bs{display:block; color:var(--dim)}
   .bmark{display:inline-flex; align-items:center; gap:4px; border-radius:10px; padding:0 6px; font-size:11px; border:1px solid var(--teal); color:#c9e6f2; background:#13323d}
   .bbox{background:var(--surface); border:1px solid var(--teal); border-radius:14px; padding:10px 12px; margin:0 0 10px}
   .bbox .bh{font-weight:700; color:#c9e6f2}
@@ -290,6 +293,7 @@
   .srow.rcv.over input.got{border-color:#9ecbff}
   .tot-box b{font-family:var(--mono)}
   h2{font-size:16px; margin:16px 0 6px; color:var(--teal-hi)}
+  [data-ui=order] .v-recv :is(button, .chip, input.got, .banner .qgo){min-height:44px}   /* or1.27: the receiving is done standing, with one thumb */
   .srow{border-top:1px solid var(--line); padding:8px 0; font-size:14px}
   .srow .h{display:flex; gap:8px; align-items:baseline}
   .srow .h .t{flex:1; min-width:0; overflow-wrap:anywhere; font-weight:600}
@@ -428,8 +432,8 @@
 </main>
 
 <main id="pick" class="hide">
-  <div class="ui-head"><h1>לאיזה ספק להזמין?</h1><button type="button" id="pickHelp" class="help-q" aria-label="עזרה">?</button></div>
-  <p>בוחרים ספק. המכשיר זוכר את הספק האחרון ומציג אותו ראשון.</p>
+  <div class="ui-head"><h1 id="pickTitle">איזה ספק?</h1><button type="button" id="pickHelp" class="help-q" aria-label="עזרה">?</button></div>
+  <p><span id="pickFor">להזמנה ולקבלת סחורה. </span>המכשיר זוכר את הספק האחרון ומציג אותו ראשון.</p>
   <div id="pickList"></div>
 </main>
 
@@ -499,9 +503,10 @@
       <li>כשהמשלוח מגיע פותחים את הלשונית "קבלה". בכל שורה מקלידים במשבצת "הגיע" כמה באמת הגיע. המספר נשמר כשעוברים לשורה הבאה.</li>
       <li>מפריט שלא הגיע בכלל מקלידים 0. מה שהגיע ולא היה בהזמנה מוסיפים ב"+ פריט שלא ברשימה".</li>
       <li>בסוף לוחצים "קבלה הושלמה: לסיכום ולשמירה".</li>
-      <li>בסיכום עונים על כל שורה חסרה: "יגיע אחר כך" או "לא יגיע". אחר כך לוחצים "שמור ופתח הזמנה חדשה".</li>
+      <li>בסיכום עונים על כל שורה חסרה: "יגיע אחר כך" או "לא יגיע". שורה שלא ספרתם והגיעה כולה מסמנים "הגיע במלואו". אחר כך לוחצים "שמור ופתח הזמנה חדשה".</li>
       <li>אחרי השמירה מופיעה הרשימה להקלדה בכספית, ביחידות ולא בקרטונים. "העתק רשימה לכספית" מעתיק אותה. בכספית מקלידים אותה כקבלת סחורה ולא כתיקון מלאי.</li>
-      <li>שורות שעוד לא הגיעו מחכות בראש הלשונית. כשהן מגיעות מקלידים כמה הגיע ולוחצים "הגיע". שורה שכבר לא תגיע מסמנים "לא יגיע".</li>
+      <li>שורות שעוד לא הגיעו מחכות בראש הלשונית. כשהן מגיעות מקלידים כמה הגיע ולוחצים "הגיע". שורה שכבר לא תגיע מסמנים "לא יגיע". כשהגיעו כמה שורות יחד מתקנים את המספרים ולוחצים "שמור את מה שהגיע".</li>
+      <li>הסחורה עוד לא הגיעה וצריך להזמין שוב? לוחצים "עוד בדרך, לפתוח הזמנה חדשה". השורות של ההזמנה הקודמת מחכות בראש הלשונית.</li>
       <li>כדי לבטל קבלה ששמרתם בטעות פותחים אותה ב"קבלות קודמות" ולוחצים "בטל את הקבלה". אפשר רק בשעה הראשונה ורק לפני שהוקלד משהו בהזמנה החדשה.</li>
     </ol></section>
     <section id="hlp-net"><h3>בלי קליטה</h3><ol>
@@ -519,7 +524,7 @@
 <script>
 'use strict';
 /* ================= CONFIG ================= */
-const BUILD = 'or1.27';   // or1.27 (21/12/2026, after the fresh check): the arrived field names what is counted ("ארגזים = 24 יח׳") and a line of cartons over the order is asked about before it is saved; the zeros a finished receipt writes are not "I removed it" for the fill button. or1.26 (21/12/2026): the first button says a summary and a save come next, and the summary says that nothing is saved yet. or1.25 (SUP-56, 21/12/2026): "קבלה הושלמה" on the קבלה tab: the count is finished and kept, the next order opens, earlier receipts can be opened (only when the backend says caps.receipts; every other supplier's page draws as or1.24). or1.24 (04/12/2026): a list row's first shekel figure says "בשער היציג" (a check as a user on TEST: its words were only in a tooltip). or1.23 (SUP-37, 04/12/2026): a supplier that prices in dollars or euros may send settings.nw = the Bank of Israel's rate of the day and the shop's shipping factor; see NW below; or1.22:the picker lists Glassstaff's joint page for a pass holder; or1.21 (23/11/2026): a manager signed in to the app FREAK צוות opens every order page with the app's pass (no key on the phone); see PASSMODE below
+const BUILD = 'or1.29';   // or1.28 and or1.29 were joined on the look, the help and the customers' fold of or1.27 on 29/12/2026. or1.29 (22/12/2026, after the fresh check): Google's "Quota exceeded" is said in Hebrew; a line still on its way that the brain never booked comes off its proposal and is not called "already counted in"; the question about a shared line and the count of late lines read right; a key that names nobody is told why it cannot receive on an order of two shops. or1.28 (GOL-21, 21/12/2026): what is still on its way stands on the item's card and is not proposed again; an order closed more than two weeks ago asks whether it was typed in Caspit already; the receipt on every supplier's page that has it switched on: a line nobody counted can be marked as come whole, an order still on its way makes room for the next one, a shipment of late lines is saved in one press, an order made with another shop keeps our share apart, and Glassstaff's joint order is received here (?s=glassstaff). A manager signed in to the app is not asked for a name, and the order is read while the sign-in is checked. or1.27 (21/12/2026, after the fresh check): the arrived field names what is counted ("ארגזים = 24 יח׳") and a line of cartons over the order is asked about before it is saved; the zeros a finished receipt writes are not "I removed it" for the fill button. or1.26 (21/12/2026): the first button says a summary and a save come next, and the summary says that nothing is saved yet. or1.25 (SUP-56, 21/12/2026): "קבלה הושלמה" on the קבלה tab: the count is finished and kept, the next order opens, earlier receipts can be opened (only when the backend says caps.receipts; every other supplier's page draws as or1.24). or1.24 (04/12/2026): a list row's first shekel figure says "בשער היציג" (a check as a user on TEST: its words were only in a tooltip). or1.23 (SUP-37, 04/12/2026): a supplier that prices in dollars or euros may send settings.nw = the Bank of Israel's rate of the day and the shop's shipping factor; see NW below; or1.22:the picker lists Glassstaff's joint page for a pass holder; or1.21 (23/11/2026): a manager signed in to the app FREAK צוות opens every order page with the app's pass (no key on the phone); see PASSMODE below
 // or1.4 (B-BRN-8, part 2): every card of an item we carry gets ONE more grey line under its pace block — the brain's in-stock line
 // ("נמכר ~N בחודש כשיש במלאי (קצב להזמנה ~N) · אזל N פעמים · במלאי N מתוך N ימים · פעם אחרונה: …", the brain's wording of 03/11), copied verbatim from the rates table (jo_load
 // `rates`, the sheet's קצב tab, contract r1, keyed by item_id). Display only: no quantity, filter, sort, badge or text export changes, and
@@ -551,7 +556,9 @@ const API = MODE==='test' ? TEST_API : MODE==='local' ? LOCAL_API : LIVE_API;
 const ENV = MODE==='live' ? '' : 'test';
 const TZ = 'Asia/Jerusalem';
 // every key of this page is suffixed with the supplier (one phone may hold several orders); fs_key (the operator's admin key, same origin) is shared
-const LS = { key:'jo_key_'+SUP, person:'jo_person_'+SUP, device:'jo_device', view:'jo_view_'+SUP, queue:'jo_queue_'+SUP+'_'+MODE, cat:'jo_cat_'+SUP+'_'+MODE, meta:'jo_meta_'+SUP+'_'+MODE, filters:'jo_filters_'+SUP };
+// or1.27: Glassstaff's order itself lives on joint-order.html; this page only receives it, with that page's own key
+const JOINT = SUP === 'glassstaff';
+const LS = { key: JOINT ? 'jo_key' : 'jo_key_'+SUP, person:'jo_person_'+SUP, device:'jo_device', view:'jo_view_'+SUP, queue:'jo_queue_'+SUP+'_'+MODE, cat:'jo_cat_'+SUP+'_'+MODE, meta:'jo_meta_'+SUP+'_'+MODE, filters:'jo_filters_'+SUP };
 const POLL_MS = 20000, DEBOUNCE_MS = 700, PAGE = 40, DAY = 24*3600000, MAX_QTY = 5000, LIST_FROM = 1000, BIG_N = 12;
 const RETRY_MS = [1000, 2000, 5000, 15000], RETRY_LATER_MS = 30000;
 // the v2 contract (DESIGN.md §2): used when a catalog comes without `head`; rows are read by the names in `head`, never by position
@@ -568,6 +575,8 @@ const PACE_ORDER = { fast:0, medium:1, early:2, slow:3, unclear:4, unreceived:5,
 const PACE_IDS = ['fast','medium','slow','early','unclear','unreceived','none'];
 const SORTS = [['ordered','הוזמן קודם'], ['price_asc','מחיר עולה'], ['price_desc','מחיר יורד'], ['new','חדש קודם'], ['pace','קצב מכירה'], ['name','א-ב']];
 const VIEWS = [['catalog','קטלוג'], ['mine','ההזמנה שלי'], ['summary','סיכום'], ['recv','קבלה']];   // or1.7 (B-CAT-27): what actually arrived
+/** the tabs of this visit: the joint order is only received here; a person of another shop orders and does not receive (or1.27) */
+const tabsOf = () => VIEWS.filter(([k]) => JOINT ? k === 'recv' : !(k === 'recv' && CAPS.no_receive));
 // a neutral picture when the supplier has none or its image fails to load (a grey square with a die outline)
 const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" rx="12" fill="#1f2c48"/><path d="M48 18 22 33v30l26 15 26-15V33z" fill="none" stroke="#475a82" stroke-width="3"/><path d="M22 33l26 15 26-15M48 48v30" fill="none" stroke="#3d5a68" stroke-width="3"/></svg>');
 // the settings block when the backend sent none (a catalog without labels still draws, in plain generic words)
@@ -652,6 +661,7 @@ let UNITS = new Map();           // or1.15: item_id -> how many of OUR units one
                                  // 34-column catalogue head is shared by the backend and all six feeds, so a new
                                  // column would mean changing every one of them at once (feed.mts says so).
 const unitsOf = id => UNITS.get(String(id)) || 1;
+const capsOf = c => c && typeof c === 'object' ? { mark_strip: c.mark_strip === true, receipts: c.receipts === true, rc: Number(c.rc) || 1, no_receive: c.no_receive === true, see_only: c.see_only === true } : {};
 let CAPS = {};                   // or1.13: what the backend says it does, from jo_load `caps`. {} = not heard, so no
                                  // capability is assumed. `mark_strip` gates the free mark note (see the absorber).
 let MIN = null;                  // or1.5 (B-CAT-25): { has, value, currency, worth, src, as_of } from jo_load `min`, in memory only; null = not asked yet
@@ -754,7 +764,7 @@ function expireCustomerRequests(){
 async function readCustomerRequests(){
   const read = ++requestsRead, sid = appSid();
   expireCustomerRequests();
-  if (who !== 'admin' || !sid) return;
+  if (who !== 'admin' || !sid || JOINT) return;   // the joint order is only received here: there is no catalogue to go to
   let rows;
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(), REQUESTS_MS);
@@ -933,6 +943,7 @@ function supHref(e){
   const q = new URLSearchParams(), a = QS.get('api');
   if (!e.href) q.set('s', e.id);
   if (a === 'test' || a === 'local') q.set('api', a);
+  if (!SUP && !e.href && QS.get('v') === 'recv') q.set('v', 'recv');   // or1.28: whoever came to receive lands on the receiving
   const s = q.toString(); return (e.href || 'order.html') + (s ? '?' + s : '');
 }
 /** an entry's name on the switch: the file's Hebrew name; a supplier not in the file yet (on TEST) by its settings' name */
@@ -1022,6 +1033,7 @@ async function pickSupplier(){
   const mine = (await supList()).filter(canOpen);
   if (!mine.length){ $('nosup').classList.remove('hide'); return; }
   if (mine.length === 1){ location.replace(supHref(mine[0])); return; }
+  if (QS.get('v') === 'recv'){ $('pickTitle').textContent = 'מאיזה ספק הגיעה הסחורה?'; $('pickFor').textContent = ''; }
   const last = rawLS(LS_LAST), order = [...mine.filter(e => e.id === last), ...mine.filter(e => e.id !== last)];
   $('pickList').innerHTML = order.map(e => '<button class="sbtn" data-pick="'+esc(e.id)+'"><span dir="auto">'+esc(e.he)+'</span>'+(e.id === last ? '<span class="last">האחרון שפתחת</span>' : '')+'</button>').join('');
   $('pickList').querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { const e = order.find(x => x.id === b.dataset.pick); if (!e) return; try{ localStorage.setItem(LS_LAST, e.id); }catch(x){} location.href = supHref(e); });
@@ -1241,6 +1253,7 @@ function rowMeta(r){
  * a poll no longer wipes a half-typed field; a confirmed row takes the server's own ord, so a second phone's
  * count is seen; a refusal rolls the number back off the screen instead of leaving it looking saved. */
 let recv = new Map();            // item_id (or 'x:' + title for a line not in the order) → { qty, at, person, title, sku, ord, pending }
+let recvOld = false;             // or1.27: a receipt or its cancel moved the counts; until they are read again nothing is shown as counted or not
 let nRecv = 0;                   // how many receive rows this page already has
 let rq = [];                     // the receiving queue: its own, so a receipt never rides on the order queue
 const LS_RQ = LS.queue + ':recv';
@@ -1265,7 +1278,7 @@ function applyRQ(){ for (const j of rq){ const k = rKey(j.item_id, j.title); if 
 function setRecv(b){
   if (!b || !Array.isArray(b.rows)) return false;
   const from = Number(b.from) || 0;
-  if (from === 0){ recv = new Map(); nRecv = 0; }
+  if (from === 0){ recv = new Map(); nRecv = 0; recvOld = false; }
   else if (from !== nRecv) return 'again';
   else if (!b.rows.length) return false;          // nothing new: the view is left alone (a poll must not redraw a field being typed in)
   b.rows.forEach((raw, i) => {
@@ -1288,7 +1301,7 @@ function countIt(id, qty, title, sku){
   if (!k){ toast('צריך שם לפריט שלא ברשימה', 'err', 4000); return; }
   if (!id && !SAFE_T.test(title)){ toast('שם הפריט לא תקין — בלי < > או = בהתחלה', 'err', 5000); return; }
   rq = rq.filter(j => rKey(j.item_id, j.title) !== k || j.att > 0);
-  const job = { uuid: uuid(), ts: Date.now(), person: person || ME || 'אני', item_id: id || '', title: title || '', sku: normT(sku).slice(0, 60), qty, att: 0, notBefore: 0, order: CAPS.receipts && !state.open ? state.closed_at : '' };
+  const job = { uuid: uuid(), ts: Date.now(), person: counter(), item_id: id || '', title: title || '', sku: normT(sku).slice(0, 60), qty, att: 0, notBefore: 0, order: CAPS.receipts && !state.open ? state.closed_at : '' };
   rq.push(job);
   recv.set(k, { qty, ord: 1e9, at: new Date().toISOString(), person: job.person, title: job.title, sku: job.sku, note: '', pending: true });
   saveRQ(); renderRecv(); rsync();
@@ -1330,9 +1343,19 @@ async function rsync(){
 }
 /** the rows of the receiving view: everything ordered (orphans included — an item may leave the catalog between
  *  the order and the shipment), plus every counted line that is not in the order */
+const OURS_RE = /^(freak|פריק)( ?tlv)?$/i;   // or1.27: our shop, as the backend knows it (Receipts.js JR_OURS_RE)
+/** how much of an ordered item is ours, when another shop ordered on this sheet too (all of it on a sheet where nobody carries our shop's name) */
+function oursOf(id){
+  const shop = n => ((lines.get(kOf(n, id)) || {}).shop || shopOf(n)), ours = s => !s || OURS_RE.test(s);
+  if (!people.some(p => OURS_RE.test(p.shop)) && ![...lines.values()].some(l => OURS_RE.test(l.shop || ''))) return totalOf(id);
+  return qtysOf(id).reduce((s, x) => s + (ours(shop(x.name)) ? x.qty : 0), 0);
+}
+/** a line of two shops that is not whole: how much of it is ours must be said (the backend's NEED_SPLIT) */
+const needSplit = (ordered, ours, got) => ours > 0 && ours < ordered && got > 0 && got !== ordered;
+const oaOf = l => l.oa === undefined ? l.arrived : l.oa;   // our share of what came (a backend before rc 2 knows one shop)
 function recvRows(){
   const out = [], seen = new Set();
-  const add = r => { const t = totalOf(r.id); if (t > 0 && !seen.has(r.id)){ seen.add(r.id); out.push({ id: r.id, title: r.title, sku: r.sku, image: r.image, ordered: t, got: recv.get(r.id) }); } };
+  const add = r => { const t = totalOf(r.id); if (t > 0 && !seen.has(r.id)){ seen.add(r.id); out.push({ id: r.id, title: r.title, sku: r.sku, image: r.image, ordered: t, ours: oursOf(r.id), got: recv.get(r.id) }); } };
   if (cat) for (const r of cat.rows) add(r);
   for (const r of orphans()) add(r);
   for (const [k, e] of recv) if (k.slice(0, 2) === 'x:') out.push({ id: '', title: e.title, sku: e.sku, image: '', ordered: 0, got: e });
@@ -1370,15 +1393,17 @@ function renderRecv(){
     const cls = !g ? '' : !r.id ? ' ok' : g.qty < r.ordered ? ' short' : g.qty > r.ordered ? ' over' : ' ok';
     return '<div class="srow rcv' + cls + '">' +
       '<div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div>' +
-      '<div class="q">' + (r.id ? 'הוזמן ' + (CAPS.receipts ? qU(r.id, r.ordered) : num(r.ordered)) : 'לא בהזמנה') + '</div></div>' +
+      '<div class="q">' + (r.id ? 'הוזמן ' + (CAPS.receipts ? qU(r.id, r.ordered) + (r.ours < r.ordered ? ' · שלנו ' + num(r.ours) : '') : num(r.ordered)) : 'לא בהזמנה') + '</div></div>' +
       '<div class="s"><bdi dir="ltr">' + esc(r.sku || '') + '</bdi>' + (g && g.pending ? ' · נשמר…' : g && g.person ? ' · נספר ' + esc(g.person) : '') + '</div>' +
       '<div class="rin">' + (r.image ? '<img class="rimg" src="' + esc(safeUrl(r.image)) + '" alt="" loading="lazy">' : '<img class="rimg" src="' + PLACEHOLDER + '" alt="" data-ph="1">') +
       '<label>הגיע</label><input class="got" inputmode="numeric" data-rin="' + esc(r.id || ('x:' + normT(r.title))) + '" value="' + esc(String(v)) + '">' +
       (CAPS.receipts ? '<span class="un">' + esc(unitHe(r.id)) + ' <b data-eq="' + unitsOf(r.id) + '">' + esc(eqHe(unitsOf(r.id), v)) + '</b></span>' : '') + '</div></div>';
   }).join('');
-  if (CAPS.receipts) h = receiptsAround(h, ordered.length);
+  if (CAPS.receipts) h = receiptsAround(h, ordered.length, done);
+  if (JOINT) h = '<div class="acts"><button data-rc="joint">להזמנה המשותפת</button></div>' + h;
+  if (CAPS.see_only) h = h.replace(/<input /g, '<input disabled ').replace(/<button (?![^>]*data-rc="(show|till|typed|joint)")/g, '<button disabled ');
   drawing = true; $('view').innerHTML = h; drawing = false;
-  if (keep){ const inp = document.querySelector('input[data-rin="' + CSS.escape(keep.k) + '"]') || document.querySelector('input[data-rlate="' + CSS.escape(keep.k) + '"]'); if (inp){ inp.value = keep.val; inp.focus({ preventScroll:true }); try{ inp.setSelectionRange(keep.sel, keep.sel); }catch(e){} paintEq(inp); if (inp.dataset.rin && keep.val !== inp.defaultValue) inp.dataset.typed = '1'; } }
+  if (keep){ const inp = document.querySelector('input[data-rin="' + CSS.escape(keep.k) + '"]') || document.querySelector('input[data-rlate="' + CSS.escape(keep.k) + '"]'); if (inp){ if (inp.dataset.rin) inp.value = keep.val; inp.focus({ preventScroll:true }); try{ inp.setSelectionRange(keep.sel, keep.sel); }catch(e){} paintEq(inp); if (inp.dataset.rin && keep.val !== inp.defaultValue) inp.dataset.typed = '1'; } }
 }
 let drawing = false;   // or1.27: a redraw is not "I finished typing"; a number put back by it is saved when the finger leaves the field (data-typed)
 /* a number typed in the receiving view is saved when the field loses focus or Enter is pressed — never on every keystroke */
@@ -1408,74 +1433,124 @@ document.addEventListener('click', ev => {
  * and opens the next, empty order. A missing quantity must be answered: יגיע אחר כך / לא יגיע. Caspit is never written: the page gives the list
  * to type there, in our units. Everything here is drawn only when the backend says caps.receipts. */
 let RC = { stamp: '', cycle: 0, list: [], pending: [] };       // from jo_load: every receipt in one line, the lines still waited for
-let rcv = { step: '', dec: {}, uuid: '', busy: '', id: '', open: '', got: {}, late: {} };
-const RC_MSG = { NOT_BOOKED:'מערכת ההזמנות עוד לא רשמה את ההזמנה הזאת. זה קורה פעם בשעה אחרי הסגירה. הספירה שמורה, אפשר לנסות שוב מאוחר יותר.', NOT_CLOSED:'ההזמנה עוד פתוחה. קודם סוגרים אותה בלשונית "סיכום".',
+let rcv = { step: '', dec: {}, ours: {}, uuid: '', busy: '', id: '', open: '', got: {}, late: {}, was: {}, note: [], held: null, came: null };
+// or1.28: a save of late lines whose answer never came. It stays as it was sent, also when the page is opened again, and is settled first, with its own id: nothing is counted twice
+const LS_HELD = 'jo_late_' + SUP + '_' + MODE;
+rcv.held = (h => h && h.u && h.rid && Array.isArray(h.items) && h.items.length ? h : null)(loadLS(LS_HELD, null));
+const heldOf = k => rcv.held ? rcv.held.items.find(x => rcv.held.rid + '|' + x.item_id === k) : undefined;
+const RC_MSG = { NOT_BOOKED:'מערכת ההזמנות עוד לא רשמה את ההזמנה הזאת. זה קורה פעם בשעה אחרי הסגירה. ', NOT_CLOSED:'ההזמנה עוד פתוחה. קודם סוגרים אותה בלשונית "סיכום".',
   CHANGED:'מישהו ספר בינתיים מטלפון אחר. המספרים עודכנו, כדאי לבדוק ולאשר שוב.', NEED_DECISION:'יש שורות חסרות בלי תשובה', NOTHING_ARRIVED:'לא נספר שום דבר שהגיע', EMPTY:'אין שורות בהזמנה',
   BUSY_LOCK:'המערכת עסוקה כרגע, נסה שוב בעוד רגע', BUSY_CATALOG:'הקטלוג מתעדכן כרגע, נסה שוב בעוד דקה', TOO_LATE:'עברה שעה, אי אפשר כבר לבטל', ORDER_STARTED:'כבר הוקלדו כמויות או ספירות בהזמנה החדשה, אי אפשר לבטל', NOT_LAST:'אפשר לבטל רק את הקבלה האחרונה',
-  NOT_FINISHED:'ההזמנה סגורה, אי אפשר לבטל עכשיו', UNDONE:'הקבלה הזאת כבר בוטלה', NOT_PENDING:'השורה הזאת כבר טופלה', NO_RECEIPT:'הקבלה לא נמצאה' };
-const DEC_HE = { later:'יגיע אחר כך', never:'לא יגיע', over:'הגיע יותר', extra:'לא היה בהזמנה' };
+  NOT_FINISHED:'ההזמנה סגורה, אי אפשר לבטל עכשיו', UNDONE:'הקבלה הזאת כבר בוטלה', NOT_PENDING:'השורה הזאת כבר טופלה', NO_RECEIPT:'הקבלה לא נמצאה', NEED_SPLIT:'צריך לכתוב כמה מהשורה המשותפת שלנו', NOT_YOUR_LINE:'הקבלה נעשית אצל פריק', KEY_NO_PERSON:'במפתח הזה לא רשום שם, אז אי אפשר לקבל איתו סחורה בהזמנה של שתי חנויות. מנהל שמחובר לאפליקציה יכול לקבל אותה.', SEE_ONLY:'הדף פתוח לך לצפייה בלבד' };
+const DEC_HE = { full:'הגיע במלואו', assumed:'סומן שהגיע במלואו, בלי ספירה', later:'יגיע אחר כך', never:'לא יגיע', over:'הגיע יותר', extra:'לא היה בהזמנה' };
 const qU = (id, n) => unitsOf(id) > 1 ? num(n) + ' = ' + num(n * unitsOf(id)) + ' יח׳' : num(n);
-const rcErr = js => toast(js ? (RC_MSG[js.error] || 'לא הצלחתי. ' + heErr(js)) : 'אין חיבור. לא ברור אם נשמר, לחץ שוב: לא יישמר פעמיים.', 'err', 7000);
+// or1.29: Google lets the backend read the sheets 60 times a minute, for all the open pages together. Its own words for it are English; ours say what to do
+const QUOTA_HE = 'יותר מדי פעולות בדקה האחרונה. מחכים דקה ומנסים שוב', quotaHe = e => /quota exceeded|rate limit exceeded/i.test(String(e || '')) ? QUOTA_HE : '';
+const rcErr = js => toast(js ? (RC_MSG[js.error] || quotaHe(js.error) || 'לא הצלחתי. ' + heErr(js)) + (js.error === 'NOT_BOOKED' ? (recv.size ? 'הספירה שמורה' : 'עוד לא נשמר כלום') + ', אפשר לנסות שוב מאוחר יותר.' : '') : 'אין חיבור. לא ברור אם נשמר, לחץ שוב: לא יישמר פעמיים.', 'err', 7000);
 function setReceipts(b, counts){
   if (!Array.isArray(b.list)) return false;                     // the stamp alone: nothing new
   const cycle = Number(b.cycle) || 0, moved = cycle !== RC.cycle;
   RC = { stamp: String(b.stamp || ''), cycle, list: b.list, pending: Array.isArray(b.pending) ? b.pending : [] };
-  if (moved && !(counts && !Number(counts.from))){ recv = new Map(); nRecv = -1; }   // the counts this page holds are of another order: read them whole
+  lateSync();
+  if (moved && !(counts && !Number(counts.from))){ recv = new Map(); nRecv = -1; recvOld = true; }   // the counts this page holds are of another order: read them whole
   return true;
 }
 /** the counting view with what a receipt adds: what is still waited for above it, the button under it, the earlier receipts at the end */
-function receiptsAround(h, ordered){
-  const wait = RC.pending.map(p => { const k = p.id + '|' + p.item_id, left = p.ordered - p.arrived;
-    return '<div class="srow rcv short"><div class="h"><div class="t" dir="auto">' + esc(p.title) + '</div><div class="q">נשארו ' + num(left) + (p.factor > 1 ? ' = ' + num(left * p.factor) + ' יח׳' : '') + '</div></div>' +
-      '<div class="rin"><label>הגיע</label><input class="got" inputmode="numeric" data-rlate="' + esc(k) + '" value="' + esc(rcv.late[k] != null ? rcv.late[k] : String(left)) + '">'+ (p.factor > 1 ? '<span class="un">ארגזים <b data-eq="' + p.factor + '">' + esc(eqHe(p.factor, rcv.late[k] != null ? rcv.late[k] : left)) + '</b></span>' : '') +
-      '<button data-rc="came" data-rid="' + esc(k) + '"' + (rcv.busy ? ' disabled' : '') + '>הגיע</button><button data-rc="never" data-rid="' + esc(k) + '"' + (rcv.busy ? ' disabled' : '') + '>לא יגיע</button></div></div>'; }).join('');
-  let out = wait ? '<div class="minbox"><div class="mrow short"><span>עוד מחכים מהזמנות קודמות</span><b>' + RC.pending.length + '</b></div></div>' + wait : '';
+const leftOf = p => p.ordered - p.arrived, lateKey = p => p.id + '|' + p.item_id, typedLate = p => { const k = lateKey(p), h = heldOf(k); return String(h ? h.qty : rcv.late[k] != null ? rcv.late[k] : leftOf(p)).trim(); };
+/** or1.28: a quantity is typed against what was written at that moment. When the line moved since (another phone, or this one's own save whose answer was lost), the
+ *  number is not used again: the field is emptied and the page says what is written now */
+function lateSync(){
+  const out = [];
+  for (const k of Object.keys(rcv.late)){
+    const p = RC.pending.find(z => lateKey(z) === k), w = rcv.was[k] || {}; if (heldOf(k) || (p && w.a === p.arrived)) continue;
+    if (p){ rcv.late[k] = ''; rcv.was[k] = { a: p.arrived, t: p.title }; out.push(p.title + ': רשום שהגיעו ' + num(p.arrived) + ' מתוך ' + num(p.ordered)); }
+    else { delete rcv.late[k]; delete rcv.was[k]; out.push((w.t || 'שורה') + ': כבר לא מחכה'); }
+  }
+  if (out.length) rcv.note = out;
+}
+function lateTop(){
+  return (rcv.held ? '<div class="banner amber">לא ברור אם הרישום האחרון נשמר. לחיצה אחת בודקת ומשלימה אותו, ולא נשמר כלום פעמיים.<button class="qgo" data-rc="held"' + (rcv.busy ? ' disabled' : '') + '>' + (rcv.busy === 'late' ? 'בודק…' : 'בדוק ושמור') + '</button></div>' : '') +
+    (rcv.note.length ? '<div class="banner amber"><b>הרשימה השתנתה בינתיים. זה מה שרשום עכשיו:</b>' + rcv.note.map(x => '<div dir="auto">' + esc(x) + '</div>').join('') + 'מה שכתוב כאן כבר שמור. אם הגיע עוד, מקלידים רק את התוספת.</div>' : '');
+}
+function receiptsAround(h, ordered, counted){
+  const by = new Map(); for (const p of RC.pending) by.set(p.id, (by.get(p.id) || []).concat(p));
+  const row = p => { const k = lateKey(p), left = leftOf(p);
+    return '<div class="srow rcv short"><div class="h"><div class="t" dir="auto">' + esc(p.title) + '</div><div class="q">נשארו ' + num(left) + (p.factor > 1 ? ' = ' + num(left * p.factor) + ' יח׳' : '') + (p.oo > 0 && p.oo < p.ordered ? ' · שלנו ' + num(Math.max(0, p.oo - p.oa)) : '') + '</div></div>' +
+      '<div class="rin"><label>הגיע</label><input class="got" inputmode="numeric" data-rlate="' + esc(k) + '"' + (heldOf(k) ? ' disabled' : '') + ' value="' + esc(typedLate(p)) + '">' + (p.factor > 1 ? '<span class="un">ארגזים <b data-eq="' + p.factor + '">' + esc(eqHe(p.factor, typedLate(p))) + '</b></span>' : '') +
+      '<button data-rc="came" data-rid="' + esc(k) + '"' + (rcv.busy ? ' disabled' : '') + '>הגיע</button><button data-rc="never" data-rid="' + esc(k) + '"' + (rcv.busy ? ' disabled' : '') + '>לא יגיע</button></div></div>'; };
+  const wait = [...by].map(([id, ps]) => { const x = RC.list.find(z => z.id === id);
+    return (by.size > 1 || ps.length > 1 ? '<div class="minbox"><div class="mrow"><span>מהזמנה של ' + esc(ddmm(x ? x.closed_at : '')) + '</span><b>' + ps.length + '</b></div>' + (ps.length > 1 && CAPS.rc >= 2 ? '<div class="mnote">הגיע משלוח? מתקנים את המספרים למה שבאמת הגיע (0 = עוד לא), ושומרים הכול בלחיצה אחת.</div><div class="acts"><button class="ok" data-rc="cameall" data-rid="' + esc(id) + '"' + (rcv.busy ? ' disabled' : '') + '>' + (rcv.busy === 'late' ? 'שומר…' : 'שמור את מה שהגיע') + '</button></div>' : '') + '</div>' : '') + ps.map(row).join(''); }).join('');
+  let out = lateTop() + cameHtml() + (wait ? '<div class="minbox"><div class="mrow short"><span>עוד מחכים מהזמנות קודמות</span><b>' + RC.pending.length + '</b></div></div>' + wait : '');
   if (!state.open && RC.list.some(x => x.closed_at === state.closed_at)) return out + '<div class="banner amber">הקבלה נשמרה, אבל הפתיחה של ההזמנה החדשה לא הסתיימה. לחיצה אחת משלימה אותה, ולא נשמר כלום פעמיים.</div><div class="acts"><button class="ok" data-rc="resume"' + (rcv.busy ? ' disabled' : '') + '>' + (rcv.busy ? 'משלים…' : 'השלם את הקבלה') + '</button></div>' + receiptsList();
-  if (state.open) out += '<div class="minbox"><div class="mnote">' + (ordered ? 'ההזמנה עוד פתוחה. סוגרים אותה בלשונית "סיכום" כשהיא נשלחת לספק, וסופרים כאן כשהסחורה מגיעה.' : 'אין הזמנה שמחכה לקבלה. אחרי שמזמינים וסוגרים את ההזמנה, סופרים אותה כאן.') + '</div></div>' + (ordered || recv.size ? h : '');
-  else out += h + (ordered ? '<div class="acts"><button class="ok" data-rc="finish" id="recvDone"' + (rcv.busy ? ' disabled' : '') + '>' + (rcv.busy === 'finish' ? 'בודק…' : 'קבלה הושלמה: לסיכום ולשמירה') + '</button></div>' : '');
+  if (recvOld && !state.open) out += '<div class="minbox"><div class="mnote">טוען את הספירה…</div></div>';
+  else if (state.open) out += '<div class="minbox"><div class="mnote">' + (ordered ? 'ההזמנה עוד פתוחה. סוגרים אותה בלשונית "סיכום" כשהיא נשלחת לספק, וסופרים כאן כשהסחורה מגיעה.' : wait ? 'ההזמנה החדשה עוד ריקה. כשהסחורה שלמעלה מגיעה, רושמים אותה שם.' : 'אין הזמנה שמחכה לקבלה. אחרי שמזמינים וסוגרים את ההזמנה, סופרים אותה כאן.') + '</div></div>' + (ordered || recv.size ? h : '');
+  else out += h + (ordered ? '<div class="acts"><button class="ok" data-rc="finish" id="recvDone"' + (rcv.busy ? ' disabled' : '') + '>' + (rcv.busy === 'finish' ? 'בודק…' : 'קבלה הושלמה: לסיכום ולשמירה') + '</button></div>' : '') +
+    (ordered && !counted && ![...recv.keys()].length && CAPS.rc >= 2 ? '<div class="minbox"><div class="mnote">הסחורה עוד לא הגיעה וצריך להזמין שוב? השורות של ההזמנה הזאת יחכו כאן למעלה, ושם רושמים אותן כשהן מגיעות.</div><div class="acts"><button data-rc="onway"' + (rcv.busy ? ' disabled' : '') + '>' + (rcv.busy === 'onway' ? 'פותח…' : 'עוד בדרך, לפתוח הזמנה חדשה') + '</button></div></div>' : '');
   return out + receiptsList();
+}
+/** after a late arrival: what to type in Caspit now, our units only */
+function cameHtml(){
+  const c = rcv.came, g = c && rcv.got[c.id]; if (!g) return '';
+  const ls = c.ls.map(x => { const l = g.lines.find(z => z.item_id === x.item_id); return l ? { l, u: Math.max(0, oaOf(l) - x.was) * (l.factor || 1) } : null; }).filter(x => x && x.u > 0); if (!ls.length) return '';
+  const ask = typedHtml(c.id, c.typed, 'cametyped'); if (ask) return '<div class="banner info"><b>נשמר.</b></div>' + ask;
+  c.text = ['קבלת סחורה · ' + S.title_he + ' · ' + ddmm(new Date().toISOString()), ''].concat(ls.map(x => (x.l.code || 'אין קוד') + ' · ' + x.l.title + ' · ' + x.u + ' יח׳')).join('\n');
+  return '<div class="banner info"><b>נשמר. עכשיו מקלידים בכספית</b>, כקבלת סחורה ולא כתיקון מלאי:' + ls.map(x => '<div dir="auto">' + esc(x.l.code ? 'קוד ' + x.l.code : 'אין קוד, צריך לפתוח כרטיס') + ' · ' + esc(x.l.title) + ' · ' + num(x.u) + ' יח׳</div>').join('') + '<button class="qgo" data-rc="cametext">העתק רשימה לכספית</button></div>';
+}
+/* or1.28: an order that was closed weeks ago may have been typed in Caspit by hand long ago. Before the page says "type this now" it asks, and the answer stays
+ * on this phone. The receipt itself is the same either way. */
+const LS_TYPED = 'jo_typed_' + SUP + '_' + MODE, typed = loadLS(LS_TYPED, null) || {};
+const closedOf = id => { const x = RC.list.find(z => z.id === id); return x ? x.closed_at : id === rcv.id ? rcv.of || '' : ''; };
+const oldOrder = id => Date.now() - Date.parse(closedOf(id)) > 14 * DAY;
+/** '' = show the list for Caspit, else what stands in its place: the question, or the answer with a way back. said = 'yes' | 'no' | undefined; act = the button's own name */
+function typedHtml(id, said, act){
+  if (!oldOrder(id) || said === 'no') return '';
+  const b = (d, t) => '<button data-rc="' + act + '" data-rid="' + esc(id) + '" data-d="' + d + '">' + t + '</button>';
+  return said === 'yes' ? '<div class="minbox"><div class="mrow"><span><strong>אין מה להקליד בכספית</strong></span></div><div class="mnote">סומן שהסחורה הזאת כבר הוקלדה בכספית.</div><div class="acts">' + b('no', 'עוד לא הוקלדה, להראות את הרשימה') + '</div></div>'
+    : '<div class="minbox"><div class="mrow"><span><strong>הסחורה הזאת כבר הוקלדה בכספית?</strong></span></div><div class="mnote">ההזמנה נסגרה ב-' + esc(ddmm(closedOf(id))) + ', לפני יותר משבועיים. מה שכבר הוקלד לא מקלידים שוב.</div><div class="acts">' + b('yes', 'כן, כבר הוקלדה') + b('no', 'לא, להראות מה להקליד') + '</div></div>';
 }
 function receiptsList(){
   if (!RC.list.length) return '';
   return '<div class="minbox"><div class="mrow"><span><strong>קבלות קודמות</strong></span><b>' + RC.list.length + '</b></div></div>' + RC.list.slice().reverse().map((x, i) => {
-    const bits = [x.lines + ' שורות']; if (x.short) bits.push(x.short + ' חסרות'); if (x.over) bits.push(x.over + ' עודפות'); if (x.extra) bits.push(x.extra + ' לא בהזמנה'); if (!x.short && !x.over && !x.extra) bits.push('הכול הגיע');
+    const bits = [x.lines + ' שורות'], away = x.short === x.lines && !x.extra && RC.pending.filter(p => p.id === x.id && !p.arrived).length === x.lines; if (x.short) bits.push(x.short + ' חסרות'); if (x.over) bits.push(x.over + ' עודפות'); if (x.extra) bits.push(x.extra + ' לא בהזמנה'); if (!x.short && !x.over && !x.extra) bits.push('הכול הגיע');
     const on = rcv.open === x.id;
-    return '<div class="srow"><div class="h"><div class="t">התקבלה ' + esc(ddmm(x.at)) + ' ' + esc(hhmm(x.at)) + '</div><div class="q"><button data-rc="show" data-rid="' + esc(x.id) + '">' + (on ? 'סגור' : 'פתח') + '</button></div></div>' +
+    return '<div class="srow"><div class="h"><div class="t">' + (away ? 'עוד בדרך, נרשמה ' : 'התקבלה ') + esc(ddmm(x.at)) + ' ' + esc(hhmm(x.at)) + '</div><div class="q"><button data-rc="show" data-rid="' + esc(x.id) + '">' + (on ? 'סגור' : 'פתח') + '</button></div></div>' +
       '<div class="s">הוזמנה ' + esc(ddmm(x.closed_at)) + ' · ' + esc(bits.join(' · ')) + ' · קיבל ' + esc(x.person) + '</div>' + (on ? receiptLines(x.id) + undoBtn(x, i) : '') + '</div>'; }).join('');
 }
 const undoBtn = (x, i) => i === 0 && state.open && Date.now() - new Date(x.at).getTime() < 3600000 ? '<div class="acts"><button class="danger" data-rc="undo" data-rid="' + esc(x.id) + '"' + (rcv.busy ? ' disabled' : '') + '>בטל את הקבלה</button></div>' : '';
 function receiptLines(id){
   const g = rcv.got[id]; if (!g) return '<div class="s">טוען…</div>';
   return g.lines.map(l => '<div class="srow rcv' + (l.item_id && l.arrived < l.ordered ? ' short' : '') + '"><div class="h"><div class="t" dir="auto">' + esc(l.title) + '</div><div class="q">' + (l.item_id && l.decision !== 'extra' ? num(l.arrived) + ' מתוך ' + num(l.ordered) : num(l.arrived)) + '</div></div>' +
-    '<div class="s">' + esc([l.code ? 'קוד ' + l.code : 'אין קוד בכספית', l.factor > 1 ? num(l.arrived * l.factor) + ' יח׳' : '', DEC_HE[l.decision] || '', l.by ? 'נספר ' + l.by : 'לא נספר'].filter(Boolean).join(' · ')) + '</div></div>').join('') +
-    '<div class="acts"><button class="exp" data-rc="till" data-rid="' + esc(id) + '">העתק רשימה לכספית</button></div>';
+    '<div class="s">' + esc([l.code ? 'קוד ' + l.code : 'אין קוד בכספית', l.factor > 1 ? num(l.arrived * l.factor) + ' יח׳' : '', l.oo > 0 && l.oo < l.ordered ? 'שלנו ' + num(l.oa) + ' מתוך ' + num(l.oo) : l.oo === 0 && l.ordered > 0 ? 'של החנות השנייה' : '', DEC_HE[l.decision] || '', l.decision === 'assumed' ? l.by : l.by ? 'נספר ' + l.by : 'לא נספר'].filter(Boolean).join(' · ')) + '</div></div>').join('') +
+    (g.lines.some(l => oaOf(l) > 0) && typedHtml(id, typed[id], 'typed') || '<div class="acts"><button class="exp" data-rc="till" data-rid="' + esc(id) + '">העתק רשימה לכספית</button></div>');
 }
 /** what to type in Caspit: our code, the name, OUR units (never cartons) */
 function tillText(id){
   const g = rcv.got[id]; if (!g) return '';
-  const come = g.lines.filter(l => l.arrived > 0);
-  return ['קבלת סחורה · ' + S.title_he + ' · ' + ddmm(g.at), ''].concat(come.map(l => (l.code || 'אין קוד') + ' · ' + l.title + ' · ' + l.arrived * (l.factor || 1) + ' יח׳')).join('\n');
+  const come = g.lines.filter(l => oaOf(l) > 0);
+  return ['קבלת סחורה · ' + S.title_he + ' · ' + ddmm(g.at), ''].concat(come.map(l => (l.code || 'אין קוד') + ' · ' + l.title + ' · ' + oaOf(l) * (l.factor || 1) + ' יח׳')).join('\n');
 }
+const splitRows = ord => ord.filter(r => r.got && needSplit(r.ordered, r.ours, r.got.qty));
 const ofU = (r, n) => unitsOf(r.id) > 1 ? ' ארגזים (' + num(n * unitsOf(r.id)) + ' יח׳)' : '';
 function renderReceiptStep(){
   const rows = recvRows(), ord = rows.filter(r => r.id), extra = rows.filter(r => !r.id && r.got.qty > 0), q = r => r.got && r.got.qty !== undefined ? r.got.qty : null;
   if (rcv.step === 'saved'){
-    const x = RC.list.find(z => z.id === rcv.id), g = rcv.got[rcv.id], come = g ? g.lines.filter(l => l.arrived > 0) : [];
+    const x = RC.list.find(z => z.id === rcv.id), g = rcv.got[rcv.id], come = g ? g.lines.filter(l => oaOf(l) > 0) : [], shared = !!g && g.lines.some(l => l.oo < l.ordered && l.ordered > 0), ask = g && !come.length ? '' : typedHtml(rcv.id, typed[rcv.id], 'typed');
     $('view').innerHTML = '<div class="banner info"><b>הקבלה נשמרה.</b> ההזמנה החדשה פתוחה וריקה. הקבלה נמצאת תחת "קבלות קודמות".</div>' + (rcv.un ? '<div class="banner amber">' + rcv.un + ' שורות לא נרשמו במערכת ההזמנות. הקבלה שמורה, אבל כדאי לומר למנהל.</div>' : '') +
-      '<div class="minbox"><div class="mrow"><span><strong>עכשיו מקלידים בכספית</strong></span><b>' + come.length + '</b></div><div class="mnote">מקלידים כקבלת סחורה, לא כתיקון מלאי. הכמויות כאן ביחידות, לא בקרטונים.</div></div>' +
-      (g ? come.map(l => '<div class="srow"><div class="h"><div class="t" dir="auto">' + esc(l.title) + '</div><div class="q">' + num(l.arrived * (l.factor || 1)) + ' יח׳</div></div><div class="s">' + (l.code ? 'קוד ' + esc(l.code) : 'אין קוד בכספית: צריך לפתוח כרטיס') + '</div></div>').join('') : '<div class="srow">טוען…</div>') +
-      '<div class="acts"><button class="exp" data-rc="till" data-rid="' + esc(rcv.id) + '">העתק רשימה לכספית</button><button class="ok" data-rc="neworder">להזמנה החדשה</button></div>' + (x ? undoBtn(x, 0) : '');
+      (ask || '<div class="minbox"><div class="mrow"><span><strong>עכשיו מקלידים בכספית</strong></span><b>' + come.length + '</b></div><div class="mnote">מקלידים כקבלת סחורה, לא כתיקון מלאי. הכמויות כאן ביחידות, לא בקרטונים.' + (shared ? ' כאן רק החלק שלנו, בלי החנות השנייה.' : '') + '</div></div>' +
+      (g ? come.map(l => '<div class="srow"><div class="h"><div class="t" dir="auto">' + esc(l.title) + '</div><div class="q">' + num(oaOf(l) * (l.factor || 1)) + ' יח׳</div></div><div class="s">' + (l.code ? 'קוד ' + esc(l.code) : 'אין קוד בכספית: צריך לפתוח כרטיס') + '</div></div>').join('') : '<div class="srow">טוען…</div>')) +
+      '<div class="acts">' + (ask ? '' : '<button class="exp" data-rc="till" data-rid="' + esc(rcv.id) + '">העתק רשימה לכספית</button>') + '<button class="ok" data-rc="neworder">להזמנה החדשה</button></div>' + (x ? undoBtn(x, 0) : '');
     return;
   }
-  const miss = ord.filter(r => q(r) === null || q(r) < r.ordered), over = ord.filter(r => q(r) > r.ordered), full = ord.length - miss.length - over.length, left = miss.filter(r => !rcv.dec[r.id]).length;
+  const miss = ord.filter(r => q(r) === null || q(r) < r.ordered), over = ord.filter(r => q(r) > r.ordered), full = ord.length - miss.length - over.length, left = miss.filter(r => !rcv.dec[r.id]).length, none = miss.filter(r => q(r) === null), split = splitRows(ord), rest = miss.some(r => rcv.dec[r.id] === 'full') ? 'כל השאר' : 'הכול';
   const pick = (r, d) => '<button class="chip' + (rcv.dec[r.id] === d ? ' on' : '') + '" data-rc="dec" data-rid="' + esc(r.id) + '" data-d="' + d + '" aria-pressed="' + (rcv.dec[r.id] === d) + '">' + DEC_HE[d] + '</button>';
   let h = '<div class="banner amber"><b>הקבלה עוד לא נשמרה.</b> בודקים את הסיכום ולוחצים למטה "שמור ופתח הזמנה חדשה".</div><div class="minbox"><div class="mrow"><span><strong>סיכום הקבלה</strong></span></div><div class="mrow ok"><span>הגיעו כמו שהוזמן</span><b>' + full + '</b></div>' +
-    (miss.length ? '<div class="mrow short"><span>חסרות</span><b>' + miss.length + '</b></div>' : '') + (over.length ? '<div class="mrow short"><span>הגיע יותר ממה שהוזמן</span><b>' + over.length + '</b></div>' : '') + (extra.length ? '<div class="mrow short"><span>בקופסה ולא בהזמנה</span><b>' + extra.length + '</b></div>' : '') + '</div>';
+    (miss.length ? '<div class="mrow short"><span>' + (none.length ? 'חסרות או לא נספרו' : 'חסרות') + '</span><b>' + miss.length + '</b></div>' : '') + (over.length ? '<div class="mrow short"><span>הגיע יותר ממה שהוזמן</span><b>' + over.length + '</b></div>' : '') + (extra.length ? '<div class="mrow short"><span>בקופסה ולא בהזמנה</span><b>' + extra.length + '</b></div>' : '') + '</div>';
   if (miss.length){
-    h += '<div class="minbox"><div class="mrow"><span><strong>מה קורה עם מה שחסר?</strong></span></div>' + (miss.length > 1 ? '<div class="acts"><button data-rc="all" data-d="later">הכול יגיע אחר כך</button><button data-rc="all" data-d="never">הכול לא יגיע</button></div>' : '') + '</div>' +
-      miss.map(r => '<div class="srow rcv short"><div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div><div class="q">' + (q(r) === null ? 'לא נספר' : num(q(r)) + ' מתוך ' + num(r.ordered) + ofU(r, q(r))) + '</div></div><div class="chips">' + pick(r, 'later') + pick(r, 'never') + '</div></div>').join('');
+    h += '<div class="minbox"><div class="mrow"><span><strong>מה קורה עם מה שחסר?</strong></span></div>' + (none.length > 1 && CAPS.rc >= 2 ? '<div class="acts"><button data-rc="all" data-d="full">כל מה שלא נספר הגיע במלואו (' + none.length + ')</button></div>' : '') + (miss.length > 1 ? '<div class="acts"><button data-rc="all" data-d="later">' + rest + ' יגיע אחר כך</button><button data-rc="all" data-d="never">' + rest + ' לא יגיע</button></div>' : '') + '</div>' +
+      miss.map(r => '<div class="srow rcv short"><div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div><div class="q">' + (q(r) === null ? 'לא נספר' : num(q(r)) + ' מתוך ' + num(r.ordered) + ofU(r, q(r))) + '</div></div><div class="chips">' + (q(r) === null && CAPS.rc >= 2 ? pick(r, 'full') : '') + pick(r, 'later') + pick(r, 'never') + '</div></div>').join('');
   }
   for (const r of over.concat(extra)) h += '<div class="srow rcv over"><div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div><div class="q">' + (r.id ? num(q(r)) + ' מתוך ' + num(r.ordered) + ofU(r, q(r)) : num(q(r)) + ' · לא בהזמנה') + '</div></div></div>';
+  if (split.length) h += '<div class="minbox"><div class="mrow"><span><strong>כמה מזה שלנו?</strong></span></div><div class="mnote">את השורות האלה הזמינו שתי חנויות, והן לא הגיעו כמו שהוזמנו.</div></div>' + split.map(r => '<div class="srow rcv"><div class="h"><div class="t" dir="auto">' + esc(r.title) + '</div><div class="q">הגיע ' + num(q(r)) + ' · הזמנו ' + num(r.ours) + ' מתוך ' + num(r.ordered) + '</div></div><div class="rin"><label>שלנו</label><input class="got" inputmode="numeric" data-rours="' + esc(r.id) + '" value="' + esc(String(rcv.ours[r.id] != null ? rcv.ours[r.id] : Math.min(r.ours, q(r)))) + '"></div></div>').join('');
   h += '<div class="acts"><button class="ok" data-rc="save"' + (left || rcv.busy ? ' disabled' : '') + '>' + (rcv.busy ? 'שומר…' : left ? 'חסרה תשובה ל-' + left : 'שמור ופתח הזמנה חדשה') + '</button><button data-rc="back"' + (rcv.busy ? ' disabled' : '') + '>חזרה לספירה</button></div>';
   $('view').innerHTML = h;
 }
@@ -1485,20 +1560,51 @@ async function rcvLines(id){
   if (rcv.got[id]) return; let js = null; try{ js = await post({ action:'jo_receipt', receipt: id }, 45000); }catch(e){ js = null; }
   if (js && js.ok) rcv.got[id] = js.receipt; else rcErr(js); renderRecv();
 }
+/** a line of two shops that comes in part: how much of this shipment is ours. {} = nothing to ask, null = he closed the question */
+function askOurs(p, v){
+  if (!needSplit(p.ordered, p.oo, p.arrived + v)) return {};
+  const s = prompt('"' + p.title + '": כמה מתוך ' + v + ' שהגיעו עכשיו הם שלנו?', String(Math.min(v, Math.max(0, p.oo - p.oa)))); if (s === null) return null;
+  const x = Number(s.trim()); if (s.trim() === '' || !Number.isInteger(x) || x < 0 || x > v){ toast('מספר בין 0 ל-' + v, 'err', 3000); return null; } return { ours: x };
+}
+/** lines that were "later" (one, or a whole shipment). Each goes with what the page saw as arrived; the server refuses the whole press when that is not so any more */
+async function lateSave(rid, items, dec){
+  const at = x => RC.pending.find(z => z.id === rid && z.item_id === x.item_id);
+  rcv.held = { u: uuid(), rid, dec, items: items.map(x => ({ ...x, was: at(x).arrived })), names: items.map(x => at(x).title), ls: items.map(x => ({ item_id: x.item_id, was: oaOf(at(x)) })) };
+  await lateSend(true);
+}
+/** sends the held save, the first time or again: always the same id and the same content */
+async function lateSend(first){
+  const h = rcv.held; rcv.came = null; rcv.note = []; saveLS(LS_HELD, h);
+  const js = await rcvAct({ action:'jo_recv_late', uuid: h.u, receipt: h.rid, decision: h.dec, ...(h.items.length > 1 ? { items: h.items } : h.items[0]) }, {}, 'late'), ok = !!(js && js.ok);
+  if (!ok && !(js && /^(CHANGED|NOT_PENDING|NO_RECEIPT|NEED_SPLIT|BAD_(PERSON|DECISION|ITEM|QTY)$|missing uuid)/.test(String(js.error)))){ rcErr(js); renderRecv(); load(false); return; }   // not known: it stays held
+  rcv.held = null; try{ localStorage.removeItem(LS_HELD); }catch(e){}
+  h.items.forEach((x, i) => { const k = h.rid + '|' + x.item_id; if (ok || h.dec !== 'came'){ delete rcv.late[k]; delete rcv.was[k]; } else { rcv.late[k] = String(x.qty); rcv.was[k] = { a: x.was, t: h.names[i] }; } });
+  if (!ok){ toast(js.error === 'CHANGED' ? 'לא נשמר: מישהו כבר רשם כאן משהו בינתיים. בודקים מה רשום עכשיו ומנסים שוב.' : RC_MSG[js.error] || 'לא הצלחתי. ' + heErr(js), 'err', 7000); RC = { ...RC, stamp: '' }; await rcvFresh(); renderRecv(); return; }
+  RC = { ...RC, pending: RC.pending.map(p => { const x = p.id === h.rid && h.items.find(z => z.item_id === p.item_id); if (!x || p.arrived !== x.was) return p;   // what was just saved, before the next reading brings it
+    const a = x.was + x.qty; return h.dec !== 'came' || a >= p.ordered ? null : { ...p, arrived: a, oa: p.oa === undefined ? undefined : x.ours !== undefined ? p.oa + x.ours : p.oo >= p.ordered ? a : p.oa }; }).filter(Boolean) };
+  delete rcv.got[h.rid]; if (h.dec === 'came') rcv.came = { id: h.rid, ls: h.ls };
+  toast(!first ? 'הרישום הקודם נשמר, פעם אחת. עכשיו אפשר להמשיך.' : h.items.length === 1 && js.decision === 'later' ? 'נשמר, ועוד מחכים לשאר' : 'נשמר', '', first ? 3000 : 5000);
+  renderRecv(); load(false); if (rcv.came) rcvLines(h.rid);
+}
 async function rcvAct(b, extra, tag){   // one write at a time; the same uuid until it is answered, so a lost answer never saves twice
   rcv.busy = tag; renderRecv(); let js = null;
-  try{ js = await post({ ...b, ...extra, person: person || ME || 'אני', device: DEVICE }, 90000); }catch(e){ js = null; }
+  try{ js = await post({ ...b, ...extra, person: counter(), device: DEVICE }, 90000); }catch(e){ js = null; }
   rcv.busy = ''; return js;
 }
 function paintEq(i){ const e = i.parentNode.querySelector('[data-eq]'); if (e) e.textContent = eqHe(Number(e.dataset.eq), i.value); }
 document.addEventListener('input', ev => { const i = ev.target; if (i.dataset && (i.dataset.rin || i.dataset.rlate)) paintEq(i); });
-document.addEventListener('input', ev => { const i = ev.target; if (i.dataset && i.dataset.rlate) rcv.late[i.dataset.rlate] = i.value; });
+document.addEventListener('input', ev => { const i = ev.target; if (i.dataset && i.dataset.rlate){ const k = i.dataset.rlate, p = RC.pending.find(z => lateKey(z) === k); rcv.late[k] = i.value; if (p) rcv.was[k] = { a: p.arrived, t: p.title }; } if (i.dataset && i.dataset.rours) rcv.ours[i.dataset.rours] = i.value; });
 document.addEventListener('click', async ev => {
   const t = ev.target.closest && ev.target.closest('[data-rc]'); if (!t || t.disabled || !CAPS.receipts) return;
   const a = t.dataset.rc, id = t.dataset.rid || '';
   if (a === 'dec'){ rcv.dec[id] = t.dataset.d; renderRecv(); return; }
-  if (a === 'all'){ for (const r of recvRows()) if (r.id && !(r.got && r.got.qty >= r.ordered)) rcv.dec[r.id] = t.dataset.d; renderRecv(); return; }
+  if (a === 'all'){ for (const r of recvRows()) if (r.id && !(r.got && r.got.qty >= r.ordered) && (t.dataset.d === 'full' ? !r.got : rcv.dec[r.id] !== 'full')) rcv.dec[r.id] = t.dataset.d; renderRecv(); return; }
+  if (a === 'joint'){ location.href = 'joint-order.html' + (MODE === 'live' ? '' : '?api=' + MODE); return; }
+  if (a === 'typed'){ typed[id] = t.dataset.d; saveLS(LS_TYPED, typed); renderRecv(); return; }
+  if (a === 'cametyped'){ if (rcv.came) rcv.came.typed = t.dataset.d; renderRecv(); return; }
+  if (a === 'cametext'){ const ok = await clip(rcv.came && rcv.came.text || ''); toast(ok ? 'הועתק' : 'לא הצלחתי להעתיק', ok ? '' : 'err'); return; }
   if (a === 'back'){ rcv.step = ''; rcv.uuid = ''; renderRecv(); return; }
+  if (a === 'neworder' && JOINT){ location.href = 'joint-order.html' + (MODE === 'live' ? '' : '?api=' + MODE); return; }
   if (a === 'neworder'){ rcv.step = ''; view = 'catalog'; saveLS(LS.view, view); window.scrollTo(0, 0); render(); return; }
   if (a === 'till'){ const ok = await clip(tillText(id)); toast(ok ? 'הועתק' : 'לא הצלחתי להעתיק', ok ? '' : 'err'); return; }
   if (a === 'show'){ rcv.open = rcv.open === id ? '' : id; renderRecv(); if (rcv.open) rcvLines(id); return; }
@@ -1507,20 +1613,42 @@ document.addEventListener('click', async ev => {
     if (rq.length){ toast('יש ספירות שעוד נשלחות. נסה שוב כשהן נשמרו.', 'warn', 4000); rsync(); return; }
     rcv.busy = 'finish'; renderRecv(); await rcvFresh(); rcv.busy = '';
     if (Date.now() - lastOk > 60000){ toast('אין חיבור כרגע. הספירה שמורה, נסה שוב כשיש קליטה.', 'err', 5000); renderRecv(); return; }
-    if (!state.open){ rcv.of = state.closed_at; rcv.step = 'confirm'; rcv.dec = {}; rcv.uuid = ''; window.scrollTo(0, 0); } renderRecv(); return;
+    if (!state.open){ rcv.of = state.closed_at; rcv.step = 'confirm'; rcv.came = null;
+      if (rcv.keep !== rcv.of){ rcv.dec = {}; rcv.ours = {}; } else for (const r of recvRows()) if (r.got && rcv.dec[r.id] === 'full') delete rcv.dec[r.id];   // or1.28: a refused save keeps the answers of this very order
+      rcv.keep = ''; rcv.uuid = ''; window.scrollTo(0, 0); } renderRecv(); return;
   }
   if (a === 'save' || a === 'resume'){
     if (a === 'save') for (const r of recvRows()) if (r.id && r.got && !overOk(r.id, r.title, unitsOf(r.id), r.ordered, r.got.qty)){ rcv.step = ''; rcv.uuid = ''; renderRecv(); return; }
     rcv.uuid = rcv.uuid || uuid();
     const miss = {}; for (const r of recvRows()) if (r.id && !(r.got && r.got.qty >= r.ordered) && rcv.dec[r.id]) miss[r.id] = rcv.dec[r.id];
-    const js = await rcvAct({ action:'jo_recv_done', uuid: rcv.uuid, seen: nRecv, decisions: miss }, {}, 'save');
+    const ours = {}; for (const r of a === 'save' ? splitRows(recvRows().filter(x => x.id)) : []){ const v = Number(rcv.ours[r.id] != null ? rcv.ours[r.id] : Math.min(r.ours, r.got.qty));
+      if (!Number.isInteger(v) || v < 0 || v > r.got.qty){ toast('כמה מ"' + r.title + '" שלנו? מספר בין 0 ל-' + r.got.qty, 'err', 4000); return; } ours[r.id] = v; }
+    const js = await rcvAct({ action:'jo_recv_done', uuid: rcv.uuid, seen: nRecv, decisions: miss, ours }, {}, 'save');
     if (js && js.ok){ rcv.un = Number(js.unbooked) || 0; rcv.step = 'saved'; rcv.id = js.receipt; rcv.dec = {}; rcv.uuid = ''; toast('הקבלה נשמרה'); window.scrollTo(0, 0); renderRecv(); rcvLines(js.receipt); load(false); return; }
     if (js && js.error === 'NOT_CLOSED'){ await rcvFresh();   // another phone finished it, or somebody opened the order again: only the list of receipts knows which
       if (RC.list.some(x => x.closed_at === rcv.of)) toast('הקבלה הזאת כבר נשמרה מטלפון אחר, וההזמנה החדשה פתוחה', 'warn', 5000); else toast('הקבלה לא נשמרה: ההזמנה נפתחה מחדש בינתיים. הספירה שמורה.', 'err', 7000); }
     else rcErr(js);
     if (js && js.error === 'CHANGED') await rcvFresh();
-    if (js && !/^(CHANGED|NEED_DECISION|BUSY_)/.test(String(js.error))) rcv.step = '';
+    if (js && !/^(CHANGED|NEED_DECISION|BUSY_)/.test(String(js.error))){ rcv.step = ''; rcv.keep = rcv.of; }
     renderRecv(); load(false); return;
+  }
+  if (a === 'onway'){   // or1.27: the goods are weeks away and the next order is needed now
+    if (rq.length || !confirm('לפתוח הזמנה חדשה לפני שהסחורה הגיעה? כל השורות של ההזמנה הזאת יחכו בראש הלשונית "קבלה", ושם רושמים אותן כשהן מגיעות.')) return;
+    rcv.uuid = rcv.uuid || uuid();
+    const js = await rcvAct({ action:'jo_recv_done', uuid: rcv.uuid, seen: nRecv, onway: true }, {}, 'onway');
+    if (js && js.ok){ rcv.uuid = ''; toast('ההזמנה החדשה פתוחה. הקודמת מחכה בלשונית "קבלה".', '', 5000); } else { rcErr(js); if (js) rcv.uuid = ''; }
+    renderRecv(); load(false); return;
+  }
+  if (/^(came|cameall|never|held)$/.test(a) && (rcv.held || a === 'held')){ if (rcv.held) await lateSend(false); return; }   // or1.28: a save without an answer is settled before anything else
+  if (a === 'cameall'){
+    const ps = RC.pending.filter(p => p.id === id), items = [];
+    for (const p of ps){ const s = typedLate(p), v = Number(s); if (s === '' || v === 0) continue; if (!Number.isInteger(v) || v < 0 || v > MAX_QTY){ toast('כמות לא תקינה: ' + p.title, 'err', 4000); return; }
+      if (!overOk(lateKey(p), p.title, p.factor, leftOf(p), v)) return;
+      const o = askOurs(p, v); if (o === null) return; items.push({ item_id: p.item_id, qty: v, ...o }); }
+    if (!items.length){ toast('אין שורה עם כמות שהגיעה', 'warn', 3000); return; }
+    const rest = ps.length - items.length;   // or1.29: one line is "שורה אחת", in the question and in what stays
+    if (!confirm((items.length === 1 ? 'לשמור ששורה אחת הגיעה?' : 'לשמור ש-' + items.length + ' שורות הגיעו?') + (rest === 1 ? ' שורה אחת תמשיך לחכות.' : rest > 1 ? ' עוד ' + rest + ' שורות ימשיכו לחכות.' : ''))) return;
+    await lateSave(id, items, 'came'); return;
   }
   if (a === 'undo'){
     if (!confirm('לבטל את הקבלה? ההזמנה הקודמת תחזור עם הכמויות והספירה שלה. מה שמערכת ההזמנות כבר רשמה כהתקבל יישאר רשום.')) return;
@@ -1531,13 +1659,11 @@ document.addEventListener('click', async ev => {
   if (a === 'came' || a === 'never'){
     const [rid, item] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)], p = RC.pending.find(x => x.id === rid && x.item_id === item); if (!p) return;
     const n = Number(rcv.late[id] != null ? rcv.late[id] : p.ordered - p.arrived);
-    if (a === 'came' && !(Number.isInteger(n) && n >= 1 && n <= MAX_QTY)){ toast('כמות לא תקינה', 'err', 3000); return; }
+    if (a === 'came' && !(Number.isInteger(n) && n >= 1 && n <= MAX_QTY)){ toast(String(rcv.late[id]).trim() === '' ? 'צריך להקליד כמה הגיע' : 'כמות לא תקינה', 'err', 3000); return; }
     if (a === 'came' && !overOk(id, p.title, p.factor, p.ordered - p.arrived, n)) return;
     if (a === 'never' && !confirm('לסמן ש"' + p.title + '" כבר לא יגיע?')) return;
-    rcv.lateId = rcv.lateId && rcv.lateId.k === id + a + n ? rcv.lateId : { k: id + a + n, u: uuid() };
-    const js = await rcvAct({ action:'jo_recv_late', uuid: rcv.lateId.u, receipt: rid, item_id: item, decision: a, qty: n }, {}, 'late');
-    if (js && js.ok){ delete rcv.late[id]; delete rcv.got[rid]; rcv.lateId = null; toast(js.decision === 'later' ? 'נשמר, ועוד מחכים לשאר' : 'נשמר', '', 3000); } else rcErr(js);
-    renderRecv(); load(false); return;
+    const o = a === 'came' ? askOurs(p, n) : {}; if (o === null) return;
+    await lateSave(rid, [{ item_id: item, qty: n, ...o }], a); return;
   }
 });
 
@@ -1556,9 +1682,10 @@ function hayOf(r, o){
 }
 function setCatalog(c){
   // rows come as arrays in the order of `head` (the backend's contract header; the v2 names when none came) or as objects; settings travel with the catalog
-  const head = Array.isArray(c.head) && c.head.length ? c.head.map(String) : CAT_HEADER;
+  let head = Array.isArray(c.head) && c.head.length ? c.head.map(String) : CAT_HEADER;
+  if (JOINT) head = head.map(h => ({ variant_id:'item_id', type:'group', price_eur:'price_list', dealer_eur:'price_dealer' }[h] || h));   // or1.27: Glassstaff's older column names
   if (!head.includes('item_id')){ cat = { stamp: '', data_date: '', rows: [], byId: new Map(), bad: true }; sortSnap = null; return false; }   // not the contract: nothing to tap, nothing cached
-  setSettings(c.settings || null);
+  setSettings(c.settings || (JOINT ? { name_he:'Glassstaff', title_he:'קבלה מ-Glassstaff' } : null));
   const rows = [];
   for (const raw of (c.rows || [])){
     if (Array.isArray(raw) && raw[0] === 'item_id') continue;   // a header row, if one ever comes
@@ -1764,8 +1891,8 @@ function enqueue(v, qty){
   const job = { uuid: uuid(), ts: Date.now(), person, variant_id: v, qty, att: 0, notBefore: 0 };
   queue.push(job); mine[v] = { qty, uuid: job.uuid }; st[v] = 'saving'; saveQ(); paintCard(v); sync();
 }
-const HARD = /^(BAD_PERSON|BAD_ITEM|NOT_AVAILABLE|BAD_QTY|BAD_NOTE|BAD_TITLE|BAD_SKU|SAFE_TEXT|NOT_YOUR_LINE|CLOSED|RECEIVED|NO_SHEET|missing uuid|unknown action|bad )/;   // or1.7: BAD_TITLE/BAD_SKU/SAFE_TEXT too, or one bad name would block the receiving queue for a day
-const HARD_MSG = { RECEIVED:'ההזמנה הזאת כבר התקבלה', BAD_PERSON:'השם שלך לא ברשימה — בחר שם מחדש', BAD_ITEM:'הפריט כבר לא בקטלוג — הכמות לא נשמרה', NOT_AVAILABLE:'הפריט אזל אצל הספק — הכמות לא נשמרה',
+const HARD = /^(BAD_PERSON|BAD_ITEM|NOT_AVAILABLE|BAD_QTY|BAD_NOTE|BAD_TITLE|BAD_SKU|SAFE_TEXT|NOT_YOUR_LINE|SEE_ONLY|CLOSED|RECEIVED|NO_SHEET|missing uuid|unknown action|bad )/;   // or1.7: BAD_TITLE/BAD_SKU/SAFE_TEXT too, or one bad name would block the receiving queue for a day
+const HARD_MSG = { SEE_ONLY:'הדף פתוח לך לצפייה בלבד', RECEIVED:'ההזמנה הזאת כבר התקבלה', BAD_PERSON:'השם שלך לא ברשימה — בחר שם מחדש', BAD_ITEM:'הפריט כבר לא בקטלוג — הכמות לא נשמרה', NOT_AVAILABLE:'הפריט אזל אצל הספק — הכמות לא נשמרה',
   NOT_YOUR_LINE:'הקישור הזה שומר רק את הכמויות שלך — הכמות לא נשמרה', BAD_NOTE:'ההערה לא נשמרה — הכמות לא נשמרה',
   BAD_TITLE:'שם הפריט לא תקין — הספירה לא נשמרה', BAD_SKU:'המק״ט לא תקין — הספירה לא נשמרה', SAFE_TEXT:'יש תו שאי אפשר לשמור — הספירה לא נשמרה',
   BAD_QTY:'כמות לא תקינה — לא נשמרה', CLOSED:'ההזמנה כבר נסגרה — הכמות לא נשמרה', NO_SHEET:'הגיליון עוד לא הוכן — הכמות לא נשמרה', 'bad sup':'הקישור לא מתאים לספק הזה — הכמות לא נשמרה' };
@@ -1883,7 +2010,7 @@ async function load(full){
       // (joMarkStrip_). The free note is offered only when we have heard it, so neither side has to be rolled back in
       // a remembered order and a half-finished deploy cannot put a note on the wire. undefined = a backend that does
       // not know the field, so the answer is no (the or1.4 `rates` reading).
-      CAPS = (js.caps && typeof js.caps === 'object') ? { mark_strip: js.caps.mark_strip === true, receipts: js.caps.receipts === true } : {};
+      CAPS = capsOf(js.caps);
       // or1.4: undefined = a backend without rates (drop any cached); null = ours is current; a block = new rates (an empty one: none)
       if (js.rates === undefined){ if (RATES){ RATES = null; ratesChanged = true; } }
       else if (js.rates){ setRates(js.rates); ratesChanged = true; }   // in memory only (review 02/11): never saveLS
@@ -1892,9 +2019,9 @@ async function load(full){
       if (typeof js.me === 'string' && js.me !== ME){ ME = js.me; if (ME && person && person !== ME) structural = true; }   // or1.5: the person this key is bound to
       const pl = (js.people || []).map(p => ({ name: String(p.name||''), shop: String(p.shop||'') })).filter(p => p.name);
       if (JSON.stringify(pl) !== JSON.stringify(people)){ people = pl; structural = true; }
-      const s = js.state || {}; const ns = { open: s.open !== false, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') };
+      const s = js.state || {}; const ns = { open: s.open !== false && !CAPS.see_only, closed_at: String(s.closed_at||''), closed_by: String(s.closed_by||'') };
       if (JSON.stringify(ns) !== JSON.stringify(state)){ state = ns; structural = true; }
-      if (js.receipts && setReceipts(js.receipts, js.recv)){ if (view === 'recv') structural = true; }   // or1.25: before the counts, it says which of them are of earlier orders
+      if (js.receipts && setReceipts(js.receipts, js.recv)){ if (view === 'recv' || view === 'catalog') structural = true; }   // or1.25: before the counts, it says which of them are of earlier orders
       const r = nRecv === -1 ? 'again' : setRecv(js.recv);   // or1.7 (B-CAT-27): the counts, merged like the ledger; 'again' = this page is behind, read it whole
       if (r === 'again'){ if (nRecv === -1) loadAgain = true; nRecv = 0; } else if (r && view === 'recv') structural = true;
       const L = js.lines || { from: 0, rows: [] };
@@ -1911,7 +2038,7 @@ async function load(full){
     else if (js && js.error === 'NO_PASS'){ netDown = true; $('dot').classList.remove('on'); }   // the app did not answer: like no connection, the poll asks again
     else if (js && js.error === 'NO_SHEET'){ sheetMissing = true; structural = true; }
     else if (!js){ netDown = true; $('dot').classList.remove('on'); }
-    else toast('לא הצלחתי לקרוא את ההזמנה. ' + heErr(js), 'err', 4000);
+    else toast(quotaHe(js && js.error) || 'לא הצלחתי לקרוא את ההזמנה. ' + heErr(js), 'err', 4000);
   } catch(e){ netDown = true; $('dot').classList.remove('on'); }
   finally {
     loading = false; firstLoadDone = true; $('refreshBtn').disabled = false;
@@ -1990,11 +2117,12 @@ function paintNwTot(){
 }
 function renderTabs(){
   const myN = myLines().length, allN = cat ? cat.rows.filter(r => totalOf(r.id) > 0).length + orphans().filter(r => totalOf(r.id) > 0).length : 0;
-  $('tabs').innerHTML = VIEWS.map(([k, t]) => '<button class="tab'+(k===view?' on':'')+'" data-view="'+k+'">'+esc(t)+(k==='mine'&&myN?'<span class="n">'+myN+'</span>':k==='summary'&&allN?'<span class="n">'+allN+'</span>':'')+'</button>').join('');
+  $('tabs').innerHTML = tabsOf().map(([k, t]) => '<button class="tab'+(k===view?' on':'')+'" data-view="'+k+'">'+esc(t)+(k==='mine'&&myN?'<span class="n">'+myN+'</span>':k==='summary'&&allN?'<span class="n">'+allN+'</span>':'')+'</button>').join('');
 }
 function renderBanners(){
   const b = [];
-  if (!state.open) b.push('<div class="banner red"><b>ההזמנה נסגרה ב-' + esc(ddmm(state.closed_at)) + ' ' + esc(hhmm(state.closed_at)) + '</b>. ' + (CAPS.receipts ? 'אי אפשר לשנות כמויות. כשהסחורה מגיעה סופרים בלשונית "קבלה", ובסוף לוחצים "קבלה הושלמה" ונפתחת הזמנה חדשה.' : 'אי אפשר לשנות כמויות; הסיכום עדיין עובד.') + '</div>');
+  if (CAPS.see_only) b.push('<div class="banner info"><b>הדף פתוח לך לצפייה.</b> ' + (state.closed_at ? 'ההזמנה נסגרה ב-' + esc(ddmm(state.closed_at)) + ' ' + esc(hhmm(state.closed_at)) + '.' : 'ההזמנה עוד פתוחה.') + '</div>');
+  else if (!state.open) b.push('<div class="banner red"><b>ההזמנה נסגרה ב-' + esc(ddmm(state.closed_at)) + ' ' + esc(hhmm(state.closed_at)) + '</b>. ' + (CAPS.no_receive ? 'אי אפשר לשנות כמויות.' : CAPS.receipts && view === 'recv' ? 'סופרים מה הגיע, לוחצים "קבלה הושלמה" ונפתחת הזמנה חדשה.' : CAPS.receipts ? 'אי אפשר לשנות כמויות. כשהסחורה מגיעה סופרים בלשונית "קבלה", ובסוף לוחצים "קבלה הושלמה" ונפתחת הזמנה חדשה.<button class="qgo" data-view="recv">לקבלת הסחורה</button>' : 'אי אפשר לשנות כמויות; הסיכום עדיין עובד.') + '</div>');
   if (sheetMissing) b.push('<div class="banner amber">הגיליון של ההזמנה עוד לא הוכן. נסה שוב מאוחר יותר.</div>');
   else if (cat && cat.bad) b.push('<div class="banner red"><b>הקטלוג שהתקבל לא בפורמט המוכר.</b> אי אפשר לרשום כמויות עד שהוא יתוקן.</div>');
   else if (cat && !cat.rows.length) b.push('<div class="banner amber">הקטלוג עוד לא נטען. נסה שוב מאוחר יותר.</div>');
@@ -2127,7 +2255,7 @@ function render(){
   if (!$('app') || $('app').classList.contains('hide')) return;
   refreshMarks();
   renderTop(); renderTabs(); renderBanners();
-  $('view').className = view === 'catalog' ? 'v-cat' : 'v-other';
+  $('view').className = view === 'catalog' ? 'v-cat' : view === 'recv' ? 'v-other v-recv' : 'v-other';
   setTopH();
   // keep the focused input (a stepper's number, the search box, a price bound or a facet's search box) and what was typed in it across the re-render
   // or1.11: 'mnote' is in this list for a reason a reviewer had to find. The mark sheet is drawn inside the same
@@ -2154,7 +2282,7 @@ function inGroup(r){
   if (chip === 'ordered') return totalOf(r.id) > 0;
   if (chip === 'ours') return isOurs(r);
   if (chip === 'pre') return !!PRE && PRE.by.has(r.id);   // or1.20 (D1)
-  if (chip === 'brain') return BR.has(r.id);   // or1.8 (L17): only what the ordering brain proposes from this supplier
+  if (chip === 'brain') return !!brainOfRow(r);   // or1.8 (L17): only what the ordering brain proposes from this supplier
   return chip === 'all' || groupOf(r) === chip;
 }
 /** every filter but `skip` (the dimension whose own chips are being counted: a facet id, 'pace' or 'price'); the group and the search always count */
@@ -2245,7 +2373,7 @@ function renderCatalog(){
   const counts = {}; let newN = 0, ordN = 0, oursN = 0;
   if (cat) for (const r of cat.rows){ const g = groupOf(r); counts[g] = (counts[g]||0) + 1; if (r.is_new) newN++; if (totalOf(r.id) > 0) ordN++; if (isOurs(r)) oursN++; }
   // הכל, then the supplier's groups (the first filter promised), then the flags at the end
-  const brainN = cat ? cat.rows.reduce((s, r) => s + (BR.has(r.id) ? 1 : 0), 0) : 0;   // or1.8 (L17): how many of this catalog's rows the brain proposes
+  const brainN = cat ? cat.rows.reduce((s, r) => s + (brainOfRow(r) ? 1 : 0), 0) : 0;   // or1.8 (L17): how many of this catalog's rows the brain proposes
   const preN = cat && PRE ? preRows().length : 0;   // or1.20 (D1)
   const chips = [['all','הכל', cat ? cat.rows.length : 0, ''], ...(preN ? [['pre', 'הזמנה מוקדמת', preN, 'ההזמנה המוקדמת של ' + PRE.set]] : []), ...(brainN ? [['brain', S.brain ? S.brain.label_he : 'המוח מציע', brainN, 'מה שמוח ההזמנות מציע להזמין מהספק הזה']] : []), ...S.groups.filter(g => (counts[g.id] || chip === g.id) && !(preN && g.id === 'preorder')).map(g => [g.id, g.he, counts[g.id]||0, '']), ...(counts.other && !GH.other ? [['other','אחר', counts.other, '']] : []),   // "אחר" = rows whose group is not in settings.groups; when the settings list `other` themselves, that chip is the one
     ['new', S.flags.new_he, newN, S.flags.new_note_he], ['ordered','הוזמן', ordN, ''], ['ours', S.flags.ours_he, oursN, '']];
@@ -2329,7 +2457,7 @@ function rowHtml(r){
   h += '<img class="thumb'+(im ? '' : ' ph')+'" loading="lazy" decoding="async" src="'+esc(im || PLACEHOLDER)+'" alt="">';
   h += '<div class="rb" data-open="'+esc(r.id)+'"><div class="rt" dir="auto">'+esc(r.title)+'</div>' + (meta ? '<div class="rm2">'+meta+'</div>' : '') + '<div class="rs">' + priceHtml(r, 'd') + (r.price_dealer != null ? '<span>'+esc(S.price.dealer_short_he)+'</span>' : '') +
     (r.pace && r.pace !== 'none' ? '<span class="pace '+esc(r.pace)+'">'+esc(badgeText(r))+'</span>' : '') +   // a row shows a pace only for an item we carried ("חדש אצלנו" on most of a long list is noise; the card still says it)
-    brainMark(r) + preMark(r) +   // or1.8 (L17), or1.20 (D1)
+    wayMark(r) + brainMark(r) + preMark(r) +   // or1.8 (L17), or1.20 (D1)
     '<span class="qchip tot" data-tot'+(total>0?'':' style="display:none"')+'>סה״כ <b>'+num(total)+'</b></span>' + (r.available ? '' : '<span class="outlbl" style="margin-top:0">אזל</span>') + '</div></div>';
   h += stepperHtml(r) + '</div>';
   return h;
@@ -2344,7 +2472,7 @@ function drowHtml(r){
   h += '<img class="thumb'+(im ? '' : ' ph')+'" loading="eager" decoding="async" src="'+esc(im || PLACEHOLDER)+'" alt="">';
   h += '<div class="rb" data-open="'+esc(r.id)+'"><div class="rt" dir="auto" title="'+esc(r.title)+'">'+esc(r.title)+'</div>' + (meta ? '<div class="rm2">'+meta+'</div>' : '') + '</div>';
   h += '<div class="rp">' + priceHtml(r, 'd') + (r.price_dealer != null ? '<span>'+esc(S.price.dealer_short_he)+'</span>' : '') + '</div>';
-  h += '<div class="rq">' + (r.pace && r.pace !== 'none' ? '<span class="pace '+esc(r.pace)+'">'+esc(badgeText(r))+'</span>' : '') + brainMark(r) + preMark(r) + (r.available ? '' : '<span class="outlbl" style="margin-top:0">אזל</span>') + '</div>';
+  h += '<div class="rq">' + (r.pace && r.pace !== 'none' ? '<span class="pace '+esc(r.pace)+'">'+esc(badgeText(r))+'</span>' : '') + wayMark(r) + brainMark(r) + preMark(r) + (r.available ? '' : '<span class="outlbl" style="margin-top:0">אזל</span>') + '</div>';
   h += '<div class="chips">'+chipsHtml(r)+'</div>';
   h += (stepperHtml(r) || '<span></span>') + '</div>';
   return h;
@@ -2390,7 +2518,36 @@ function brainGate(){
   const c = loadLS(LS.cat, null);                                   // and out of the stored catalog, so a reload does not bring it back
   if (c && c.settings && typeof c.settings === 'object' && 'brain' in c.settings){ const s = { ...c.settings }; delete s.brain; saveLS(LS.cat, { ...c, settings: s }); }
 }
-const brainOfRow = r => (r && !r.orphan ? BR.get(r.id) : undefined) || null;
+/** or1.28: what is still on its way to us from earlier orders of this supplier (RC.pending, our share, in our units), by the page row and by our own code, so a
+ *  second row of the same item knows it too. all = the units; fresh = those of an order the brain did not know when it made its proposals: they come off them */
+let WAY = { rc: null, cat: null, by: new Map() };
+function wayOf(r){
+  if (!r || !RC.pending.length) return null;
+  if (WAY.rc !== RC || WAY.cat !== cat){
+    WAY = { rc: RC, cat, by: new Map() };
+    const put = (k, x) => WAY.by.set(k, (WAY.by.get(k) || []).concat(x));
+    for (const p of RC.pending){
+      const c = cat && cat.byId.get(p.item_id), code = p.code || (c && c.our_code) || '', z = RC.list.find(y => y.id === p.id), x = { u: (p.oo === undefined ? leftOf(p) : Math.max(0, p.oo - p.oa)) * (p.factor || 1), at: p.no ? Date.parse(z ? z.closed_at : '') : NaN };   // or1.29: no = the number the brain booked this line under; a line it never booked has none, and no proposal knows of it
+      if (x.u > 0){ put('i:' + p.item_id, x); if (code) put('c:' + code, x); }
+    }
+  }
+  const l = new Set((WAY.by.get('i:' + r.id) || []).concat(r.our_code ? WAY.by.get('c:' + r.our_code) || [] : [])); if (!l.size) return null;
+  const as = Date.parse(S.brain && S.brain.as_of || ''); let all = 0, fresh = 0;
+  for (const x of l){ all += x.u; if (!(as > x.at + BOOK_MS)) fresh += x.u; }
+  return { all, fresh };
+}
+function wayText(r, u){ const f = unitsOf(r.id), n = u / f; return 'עוד ' + (f > 1 ? (Number.isInteger(n) ? num(n) + ' = ' : '') + num(u) + ' יח׳' : num(u)) + ' בדרך'; }
+function wayMark(r){ const w = wayOf(r); return w ? '<span class="bmark way">' + esc(wayText(r, w.all)) + '</span>' : ''; }
+function wayHtml(r){
+  const w = wayOf(r); if (!w) return '';
+  const b = r.orphan ? null : BR.get(r.id), now = brainOfRow(r);
+  return '<div class="waybox"><b>' + esc(wayText(r, w.all)) + '</b>' + (!b ? '' : '<span class="bs">' + (!w.fresh ? 'ההצעה של המוח כבר לוקחת את זה בחשבון' : 'המוח הציע ' + num(b.q) + ' לפני שידע על זה, ' + (now ? 'אז מוצעים רק ' + num(now.q) : 'אז לא מוצע שוב')) + '</span>') + '</div>';
+}
+/** the brain's proposal for a row, without what is on its way and the brain did not know of; null = nothing (left) to propose */
+function brainOfRow(r){
+  const b = (r && !r.orphan ? BR.get(r.id) : undefined) || null, w = b && wayOf(r); if (!w || !w.fresh) return b;
+  const q = Math.ceil(b.q - w.fresh / unitsOf(r.id)); return q > 0 ? { ...b, q, ils: b.ils == null ? null : b.ils * q / b.q } : null;
+}
 /** when the brain's figures are from, and how they are kept current */
 function brainWhenHe(){
   const a = S.brain && S.brain.as_of ? S.brain.as_of : '';
@@ -2581,7 +2738,7 @@ async function copyPre(){
   toast(ok ? 'הועתק' + (pend ? ' · רק מה שכבר נשמר' : '') : 'לא הצלחתי להעתיק', ok ? (pend ? 'warn' : '') : 'err', pend ? 5000 : 2600);
 }
 /** every catalog row the brain proposes */
-const brainRows = () => (cat ? cat.rows.filter(r => BR.has(r.id)) : []);
+const brainRows = () => (cat ? cat.rows.filter(r => brainOfRow(r)) : []);
 /** the rows a fill would touch: the supplier has them and I have no quantity on them yet (rule 3: a quantity of mine is never overwritten) */
 // a row the person REMOVED has a ledger line of 0, so "no quantity" is not enough: the button must never put back what he took out
 // or1.9: and never an item he has marked "no need to order" - the fill must not put back what he has just said no to
@@ -2601,8 +2758,8 @@ const brainFillable = () => brainRows().filter(r => { const l = person ? lines.g
 function brainBoxHtml(){
   if (!S.brain || !cat) return '';
   const rows = brainRows(), miss = S.brain.missing, out = rows.filter(r => !r.available);
-  if (!rows.length && !S.brain.missing_n) return '';
-  const can = brainFillable(), sum = rows.reduce((s, r) => s + (BR.get(r.id).ils != null ? BR.get(r.id).ils : 0), 0);
+  if (!rows.length && !S.brain.missing_n && !(RC.pending.length && cat.rows.some(r => BR.has(r.id)))) return '';
+  const can = brainFillable(), sum = rows.reduce((s, r) => s + (brainOfRow(r).ils || 0), 0), away = RC.pending.length ? cat.rows.filter(r => BR.has(r.id) && !brainOfRow(r)).length : 0;
   const supName = S.name_he || 'הספק', from = (/^[A-Za-z0-9]/.test(supName) ? 'מ-' : 'מ') + supName;   // "מ-ICO", but "מהקובייה"
   let h = '<div class="bbox"><div class="bh">' + esc(S.brain.label_he) + ' <b>' + num(rows.length) + '</b> פריטים ' + esc(from) + (sum ? ' · <b>' + esc(shekel(sum)) + '</b>' : '') + '</div>';
   // the sum is the brain's OWN estimate (its cost figure, and for some rows our sale price), not the page's price list: say so,
@@ -2614,8 +2771,9 @@ function brainBoxHtml(){
   // or1.12: they are counted and not valued (the main chat, 18/11). Until today their sale price was added into the
   // sum above, which made a "what it costs" figure out of what we would SELL for.
   if (S.brain.by_price_n) h += '<div class="bs">' + num(S.brain.by_price_n) + ' מהם אין עדיין מחיר עלות — הם לא נכללים בסכום</div>';
+  if (away) h += '<div class="bs">' + (away === 1 ? 'פריט אחד שהמוח הציע כבר בדרך, ולא מוצע שוב' : num(away) + ' פריטים שהמוח הציע כבר בדרך, ולא מוצעים שוב') + '</div>';
   if (rows.length){
-    h += '<div class="acts">' + (state.open && person && ready() ? '<button data-act="brainfill"' + (can.length ? '' : ' disabled') + '>מלא את הכמויות (' + num(can.length) + ')</button>' : '') +
+    h += '<div class="acts">' + (state.open && person && ready() && (lastOk || !CAPS.receipts) ? '<button data-act="brainfill"' + (can.length ? '' : ' disabled') + '>מלא את הכמויות (' + num(can.length) + ')</button>' : '') +
       (chip === 'brain' ? '<button data-chip="all">הצג את כל הקטלוג</button>' : '<button data-chip="brain">הצג רק אותם</button>') + '</div>';
     if (state.open && person && ready()) h += '<div class="bs">הכמויות ייכנסו על השם <b>' + esc(person) + '</b>. הכפתור ממלא רק פריטים שאין בהם שורה שלך. אפשר לשנות כל מספר אחר כך. שום דבר לא נשלח לספק.</div>';
   }
@@ -2631,7 +2789,7 @@ function brainBoxHtml(){
     if (showBmiss){
       for (const m of miss) h += '<div class="mrow">· <bdi>' + esc(m.name) + '</bdi> — ' + num(m.q) + (m.why ? ' · ' + bidiNums(m.why) : '') + '</div>';
       if (S.brain.missing_n > miss.length) h += '<div class="mrow">· ועוד ' + num(S.brain.missing_n - miss.length) + '</div>';
-      for (const r of out) h += '<div class="mrow">· <bdi>' + esc(r.title) + '</bdi> — ' + num(BR.get(r.id).q) + ' · ' + esc(S.availability.out_he) + '</div>';
+      for (const r of out) h += '<div class="mrow">· <bdi>' + esc(r.title) + '</bdi> — ' + num(brainOfRow(r).q) + ' · ' + esc(S.availability.out_he) + '</div>';
     }
     h += '</div>';
   }
@@ -2641,7 +2799,7 @@ function brainBoxHtml(){
 function brainFill(){
   const can = brainFillable(); if (!can.length) return;
   let n = 0;
-  for (const r of can){ const b = BR.get(r.id); if (!b) continue; change(r.id, Math.min(MAX_QTY, b.q), true); n++; }
+  for (const r of can){ const b = brainOfRow(r); if (!b) continue; change(r.id, Math.min(MAX_QTY, b.q), true); n++; }
   toast('מולאו ' + num(n) + ' פריטים לפי המוח. אפשר לשנות כל מספר.', '', 4000);
   renderCatalog();
 }
@@ -2652,7 +2810,7 @@ function brainTakenHtml(all){
   const rows = brainRows().filter(r => qOf(r) > 0);
   if (!rows.length) return '';
   // or1.15: both sides in OUR units, so "M of N proposed" compares like with like on a page whose quantities are rows
-  const units = rows.reduce((s, r) => s + qOf(r) * unitsOf(r.id), 0), asked = rows.reduce((s, r) => s + BR.get(r.id).q * unitsOf(r.id), 0);
+  const units = rows.reduce((s, r) => s + qOf(r) * unitsOf(r.id), 0), asked = rows.reduce((s, r) => s + brainOfRow(r).q * unitsOf(r.id), 0);
   return '<span class="btaken"> · מתוך ' + esc(S.brain.label_he) + ': <b>' + num(rows.length) + '</b> שורות · <b>' + num(units) + '</b> יח׳ מתוך ' + num(asked) + ' שהוצעו</span>';
 }
 /** the "הוזמן" chip's count after a poll (the list itself is not redrawn) */
@@ -2735,6 +2893,7 @@ function cardHtml(r){
   if (r.case_qty) meta.push(esc(S.case_he) + ' ' + num(r.case_qty));
   if (meta.length) h += '<div class="meta">' + meta.map(m => '<span>'+m+'</span>').join('') + '</div>';
   h += paceHtml(r);
+  h += wayHtml(r);     // or1.28: what is still on its way to us
   h += brainHtml(r);   // or1.8 (L17): what the brain proposes on this item, right under its stock and pace
   h += preHtml(r);     // or1.20 (D1): the pre-order lines of this item (admin only)
   h += otherHtml(r);   // or1.19 (L17): the same product at the other suppliers (admin, switch on)
@@ -2849,7 +3008,7 @@ function summary(confirmedOnly){
   return { items, names, perPerson: [...perPerson.values()].sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name)), perShop: [...perShop.values()], grand, short, pending };
 }
 function renderSummary(){
-  const S0 = summary(false), admin = who === 'admin', busy = queue.length > 0, hasMin = S.minimum.kind !== 'none';
+  const S0 = summary(false), admin = who === 'admin' && !CAPS.see_only, busy = queue.length > 0, hasMin = S.minimum.kind !== 'none';
   let h = (state.open ? '<div class="bs">הדף לא שולח לספק: מעתיקים את הרשימה, שולחים לו ורק אז סוגרים.</div>' : '') + exportBtns() + (admin ? '<div class="acts">' + (state.open ? '<button class="danger" data-act="close" id="closeBtn"'+(busy ? ' disabled' : '')+'>סגור הזמנה</button>' : '<button class="ok" data-act="open" id="openBtn">פתח מחדש</button>') + '</div>' : '');
   if (S0.pending || busy) h += '<div class="banner amber">יש כמויות שלך שעוד לא נשמרו: הן מופיעות כאן, אבל הטקסט, ה-CSV והרשימות כוללים רק מה שכבר נשמר' + (admin && busy && state.open ? '; אפשר לסגור כשהכול נשמר' : '') + '.</div>';
   if (!S0.items.length){ $('view').innerHTML = h + '<div class="empty">' + (ready() ? 'עוד אין כמויות בהזמנה.' : firstLoadDone ? 'אין חיבור — הסיכום יופיע כשהחיבור יחזור.' : 'נטען…') + '</div>'; return; }
@@ -3037,19 +3196,26 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target
 // a supplier picture that fails: the neutral placeholder (error events do not bubble, so capture)
 document.addEventListener('error', ev => { const img = ev.target; if (img && img.tagName === 'IMG' && !img.dataset.ph){ img.dataset.ph = '1'; img.src = PLACEHOLDER; } }, true);
 $('refreshBtn').onclick = () => { sortSnap = null; requestsAt = Math.min(requestsAt, Date.now() - REQUESTS_EVERY - 1); load(true); };   // asked again now; a fresh list does not count as an old one
-$('meBtn').onclick = () => showNames();
+$('meBtn').onclick = () => showNames(true); if (JOINT) $('meBtn').classList.add('hide');   // the joint order is only received here: no name to change
 
 /* ================= START ================= */
 // or1.3: AK is cleared too, so the polls stop until a key is pasted (start() reads fs_key again)
-function showGate(msg){ requestsRead++; requestRows = []; showCustomerRequests(); KEY = ''; AK = ''; PASSMODE = false; closeSupMenu(); $('app').classList.add('hide'); $('names').classList.add('hide'); $('gate').classList.remove('hide'); $('gateTitle').textContent = S.title_he; $('gateMsg').textContent = msg || ''; $('gateApp').href = document.querySelector('.ui-home').href = MODE === 'test' ? 'https://epic-pita.github.io/freak-app/t1/' : 'https://epic-pita.github.io/freak-app/'; $('gateKey').open = /מפתח/.test(msg || ''); }
+let gated = false;   // or1.27: a refusal came while the page was starting (the order and the sign-in are asked side by side): nothing is drawn over it
+function showGate(msg){ gated = true; requestsRead++; requestRows = []; showCustomerRequests(); KEY = ''; AK = ''; PASSMODE = false; closeSupMenu(); $('app').classList.add('hide'); $('names').classList.add('hide'); $('gate').classList.remove('hide'); $('gateTitle').textContent = S.title_he; $('gateMsg').textContent = msg || ''; $('gateApp').href = document.querySelector('.ui-home').href = MODE === 'test' ? 'https://epic-pita.github.io/freak-app/t1/' : 'https://epic-pita.github.io/freak-app/'; $('gateKey').open = /מפתח/.test(msg || ''); }
 /** nothing came from the server yet: why, and a button (a page that says "loading" for ever tells nothing) */
 const NO_NET = 'אין תשובה מהשרת. בודקים את הרשת ומנסים שוב.<br><button type="button" data-again="1">לנסות שוב</button>';
 document.addEventListener('click', ev => { const b = ev.target.closest && ev.target.closest('[data-again]'); if (b){ b.disabled = true; b.textContent = 'בודקים…'; load(true).then(() => { if (cat && !$('app').classList.contains('hide')) render(); }); } });
-function showNames(){
+/** or1.27: a manager signed in to the app orders for our shop, so when our shop has one line of its own on the sheet there is nothing to ask */
+function appPerson(){ const o = PASSMODE ? people.filter(p => OURS_RE.test(p.shop)) : []; return o.length === 1 ? o[0].name : ''; }
+/** who counts: the first name the app keeps on this phone, else the name picked here */
+const appName = () => { const m = PASSMODE ? loadLS('freak_app_me', null) : null; return m && typeof m.name === 'string' ? m.name.trim().slice(0, 60) : ''; };
+const counter = () => appName() || person || ME || 'אני';
+function showNames(ask){
   settleAll();   // a value still debounced belongs to the name that typed it
   // or1.5 (B-CAT-25): a key the backend says belongs to one person picks that name by itself — every other name on such a
   // link would be refused (NOT_YOUR_LINE), so the list is never offered. ME is '' for every key that names no person.
   if (ME && people.some(p => p.name === ME)){ person = ME; try{ localStorage.setItem(LS.person, person); }catch(e){} seedMine(); showApp(); return; }
+  const auto = ask ? '' : appPerson(); if (auto){ person = auto; try{ localStorage.setItem(LS.person, person); }catch(e){} seedMine(); showApp(); return; }
   $('app').classList.add('hide'); $('gate').classList.add('hide'); $('names').classList.remove('hide');
   $('nameList').innerHTML = people.length ? people.map(p => '<button class="pbtn" data-name="'+esc(p.name)+'">אני '+esc(p.name)+(p.shop ? '<span class="shop">'+esc(p.shop)+'</span>' : '')+'</button>').join('') : '';
   $('namesMsg').innerHTML = people.length ? '' : (sheetMissing ? 'הגיליון של ההזמנה עוד לא הוכן. נסה שוב מאוחר יותר.' : lastOk ? 'עוד לא הוגדרו שמות. נסה שוב מאוחר יותר.' : firstLoadDone && !loading ? NO_NET : 'נטען…');
@@ -3061,7 +3227,7 @@ function showNames(){
 // never clear `mine` (reviewer, 17/11; it needs a reload while a mark is still unsent, so it is rare and harmless -
 // but it is the sort of thing that is blamed on the export a week later)
 function seedMine(){ mine = {}; st = {}; for (const j of queue){ if (j.person === person && !NOMARK_RE.test(String(j.variant_id || ''))){ mine[j.variant_id] = { qty: j.qty, uuid: j.uuid }; st[j.variant_id] = 'saving'; } } }
-function showApp(){ $('gate').classList.add('hide'); $('names').classList.add('hide'); $('app').classList.remove('hide'); sortSnap = null; render(); if (Date.now() - lastOk > 5000) load(false); }
+function showApp(){ $('gate').classList.add('hide'); $('names').classList.add('hide'); $('app').classList.remove('hide'); sortSnap = null; render(); if (Date.now() - lastOk > 5000 && !loading) load(false); }
 $('keyBtn').onclick = async ()=>{
   const k = $('keyIn').value.trim(); if (!/^[\w\-]{20,100}$/.test(k)){ $('gateMsg').textContent = 'המפתח לא נראה תקין.'; return; }
   $('gateMsg').textContent = 'בודק…'; KEY = k;
@@ -3079,11 +3245,11 @@ async function start(){
   if (!keyed()){ showGate(''); return; }   // (or1.21: keyed() is true for a pass holder)   // or1.3: the admin key alone opens the page (as admin); a buyer key of another supplier is never read here
   initSwitch();                            // the "ספק" switch, when this device opens 2+ suppliers (the list is read in the background)
   DEVICE = rawLS(LS.device); if (!/^[\w\-]{6,40}$/.test(DEVICE)){ DEVICE = 'p-' + uuid().replace(/-/g, '').slice(0, 12); try{ localStorage.setItem(LS.device, DEVICE); }catch(e){} }
-  person = rawLS(LS.person); view = loadLS(LS.view, 'catalog'); if (!VIEWS.some(v => v[0] === view)) view = 'catalog';
+  person = rawLS(LS.person); view = loadLS(LS.view, 'catalog'); if (!VIEWS.some(v => v[0] === view)) view = 'catalog'; if (JOINT || QS.get('v') === 'recv') view = 'recv';
   loadF(); validateF();
   queue = loadLS(LS.queue, []).filter(j => j && j.uuid && j.variant_id); seedMine(); badge();
   const m = loadLS(LS.meta, null);
-  if (m && m.caps && typeof m.caps === 'object') CAPS = { mark_strip: false, receipts: m.caps.receipts === true };   // or1.25: a page opened with no signal knows which order its counts are of (a free note still waits to hear it from the backend)
+  if (m && m.caps && typeof m.caps === 'object') CAPS = { ...capsOf(m.caps), mark_strip: false };   // or1.25: a page opened with no signal knows which order its counts are of (a free note still waits to hear it from the backend)
   if (m && m.people){
     people = m.people; state = m.state || state;
     if (Array.isArray(m.lines)){   // the ledger as this phone last saw it: drawn at once (steppers closed until the first jo_load answers), then replaced
@@ -3091,14 +3257,17 @@ async function start(){
       nLines = Math.max(0, Number(m.nLines) || 0); cachedLines = true;
     }
   }
+  gated = false; const first = load(true);   // or1.27: read while the key is being checked (two calls one after the other cost two seconds)
+  const opened = () => { if (!JOINT) try{ localStorage.setItem(LS_LAST, SUP); }catch(e){} };   // or1.3: the supplier this device opened last heads the picker
+  if (person && people.length && cat){ opened(); showApp(); }   // what this phone saw last is drawn at once; the fields open when the order answers
   const p = await ping();
   if (p && p.error === 'BAD_KEY'){ showGate('המפתח לא מתאים. פתח שוב את הקישור שקיבלת.'); return; }
-  if (passGate(p)) return;
+  if (gated || passGate(p)) return;
   if (p && p.error === 'bad sup'){ showGate('הקישור לא מתאים לספק הזה. פתח שוב את הקישור שקיבלת.'); return; }
-  try{ localStorage.setItem(LS_LAST, SUP); }catch(e){}   // or1.3: the supplier this device opened last heads the picker
+  opened();
   if (p && p.ok && p.sheet === false) sheetMissing = true;
-  if (person && people.length) showApp(); else { showNames(); }
-  await load(true);
+  if (!person || !people.length) showNames(); else if ($('app').classList.contains('hide')) showApp();
+  await first; if (gated) return;
   if (!person || !people.some(x => x.name === person)){ person = ''; showNames(); }
   else if ($('app').classList.contains('hide')) showApp();
   sync();
