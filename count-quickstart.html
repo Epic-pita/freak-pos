@@ -8,26 +8,33 @@
 <link rel="icon" href="./icon-192.png">
 <!-- One screen: how to count with the app. The long version is count-guide.html. Printable. -->
 <style>
-  :root{ --bg:#090d16; --surface:#151d30; --line:#23304c; --teal:#4f46e5; --amber-hi:#fcd34d; --ink:#f8fafc; --dim:#94a3b8 }
+  :root{ --bg:#090d16; --surface:#151d30; --line:#23304c; --teal:#a5b4fc; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8}
   *{box-sizing:border-box}
-  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:18px; line-height:1.5}
-  main{max-width:640px; margin:0 auto; padding:18px 16px 50px}
-  h1{color:#a5b4fc; font-size:24px; margin:0 0 4px}
-  .sub{color:var(--dim); font-size:14px; margin-bottom:14px}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:18px; line-height:1.5; overflow-wrap:anywhere}
+  /* the head of every guide page: one bar over the window, the title and the links on the line of the text */
+  html{scroll-padding-top:128px}
+  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid #23304c; padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
+  header h1{margin:0; font-size:20px; font-weight:700; line-height:1.4; color:#a5b4fc}
+  header p{margin:0; color:#94a3b8; font-size:15px; line-height:1.5}
+  header p a{display:inline-flex; align-items:center; min-height:40px; color:#38bdf8}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 50px}
+  .sub{color:var(--dim); font-size:15px; margin-bottom:14px}
   ol{padding-inline-start:26px; margin:0}
   li{margin:10px 0}
-  .ghost{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-top:16px}
+  .ghost{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-top:16px}
   .ghost h2{font-size:18px; color:var(--amber-hi); margin:0 0 6px}
   .ghost ul{padding-inline-start:22px; margin:0}
-  .foot{color:var(--dim); font-size:14px; margin-top:16px}
-  a{color:#a5b4fc}
-  @media print{ body{background:#fff; color:#000} .ghost{background:#f3f3f3; border-color:#ccc} h1,a{color:#1a4f66} .ghost h2{color:#7a4f00} }
+  .foot{color:var(--dim); font-size:15px; margin-top:16px}
+  a{color:#38bdf8}
+  @media print{ body{background:#fff; color:#000} header{position:static; background:#fff; border-color:#ccc; padding-inline:16px} header p{color:#333} .ghost{background:#f3f3f3; border-color:#ccc} h1,header h1,a,header p a{color:#1a4f66} .ghost h2{color:#7a4f00} .sub,.foot{color:#333} }
 </style>
 </head>
 <body>
-<main>
+<header>
   <h1>ספירת מלאי בדקה</h1>
-  <div class="sub">האפליקציה: <a href="./count.html">count.html</a> · המדריך המלא: <a href="./count-guide.html">count-guide.html</a></div>
+  <p><a href="./count.html">לספירה</a> · <a href="./count-guide.html">המדריך המלא</a></p>
+</header>
+<main>
   <ol>
     <li><b>שם</b>: נכנסתם דרך FREAK צוות? השם כבר למעלה ואין מה לבחור. לא נכנסתם? לוחצים על השם שלכם במסך הפתיחה.</li>
     <li><b>סורקים</b> את הברקוד. לא נקלט? מקלידים ברקוד או קוד ולוחצים "חפש", או 🔎 לפי שם.</li>
@@ -59,6 +66,12 @@
       <li>אין על המדף → מאפסים בקופה, מסמנים <b>בוצע</b>.</li>
       <li>יש על המדף → מתקנים את הכרטיס בקופה לכמות האמיתית ורושמים אותה.</li>
       <li>הקופה לא מוצאת → מסמנים <b>לא נמצא בקופה</b>.</li>
+    </ul>
+  </div>
+  <div class="ghost">
+    <h2>ספירת סוף שנה</h2>
+    <ul>
+      <li>יש למעלה פס סגול? פתוחה ספירת סוף שנה. כתוב בו "הטלפון הזה בספירה הרגילה"? המספר שכותבים הוא של כל החנות. לספירת סוף השנה לוחצים קודם "להצטרף לספירת סוף השנה" וכותבים כמה יש בכל מקום בנפרד. <a href="./count-year-quickstart.html">ספירת סוף שנה בדף אחד</a>.</li>
     </ul>
   </div>
   <div class="foot">טעות? סופרים שוב — האחרונה קובעת. משלוח ביום שהפריט כבר נסרק → מסדרים וסורקים שוב. הכמות "בכספית" היא מאמש.</div>

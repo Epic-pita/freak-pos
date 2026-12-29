@@ -11,41 +11,46 @@
   tools/test/make_count_guide_shots.py (numbered red markers). No web fonts, no CDN, nothing outside this folder.
 -->
 <style>
-  :root{ --bg:#090d16; --surface:#151d30; --surface2:#1e293b; --line:#23304c; --teal:#4f46e5; --green-hi:#43a047; --amber-hi:#fcd34d; --ink:#f8fafc; --dim:#94a3b8; --mono:'Roboto Mono',Consolas,monospace }
+  :root{ --bg:#090d16; --surface:#151d30; --surface2:#1f2c48; --line:#23304c; --teal:#a5b4fc; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8}
   *{box-sizing:border-box}
-  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,'Segoe UI',Roboto,'Heebo',Arial,sans-serif; font-size:17px; line-height:1.55}
-  header{position:sticky; top:0; background:var(--surface); border-bottom:1px solid var(--line); padding:12px 16px; z-index:5}
-  header h1{margin:0; font-size:20px; color:#a5b4fc}
-  header p{margin:4px 0 0; color:var(--dim); font-size:14px}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:18px; line-height:1.55; overflow-wrap:anywhere}
+  /* the head of every guide page: one bar over the window, the title and the links on the line of the text */
+  html{scroll-padding-top:128px}
+  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid #23304c; padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
+  header h1{margin:0; font-size:20px; font-weight:700; line-height:1.4; color:#a5b4fc}
+  header p{margin:0; color:#94a3b8; font-size:15px; line-height:1.5}
+  header p a{display:inline-flex; align-items:center; min-height:40px; color:#38bdf8}
   main{max-width:760px; margin:0 auto; padding:14px 16px 60px}
-  nav{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-size:15px}
-  nav a{color:#a5b4fc; text-decoration:none; display:inline-block; margin:3px 0 3px 14px}
-  section{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin-bottom:14px}
-  h2{font-size:19px; color:#a5b4fc; margin:0 0 10px; display:flex; align-items:center; gap:10px}
-  h2 .n{background:var(--teal); color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  nav{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:14px; font-size:16px}
+  nav a{color:var(--teal); text-decoration:none; display:inline-block; margin:3px 0 3px 14px; min-height:32px}
+  section{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:14px 16px; margin-bottom:14px}
+  h2{font-size:19px; color:var(--teal); margin:0 0 10px; display:flex; align-items:center; gap:10px}
+  h2 .n{background:#4f46e5; color:#fff; border-radius:50%; width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex:none}
+  h3{font-size:16px; color:var(--amber-hi); margin:12px 0 4px}
   figure{margin:10px 0 14px; text-align:center}
-  figure img{max-width:100%; width:330px; border:1px solid var(--line); border-radius:14px; background:#000}
+  figure img{max-width:100%; width:330px; height:auto; border:1px solid var(--line); border-radius:10px; background:#000}
   figure.wide img{width:100%}
-  figcaption{font-size:13px; color:var(--dim); margin-top:6px}
+  figcaption{font-size:14px; color:var(--dim); margin-top:6px}
   ol,ul{padding-inline-start:22px; margin:8px 0}
   li{margin:6px 0}
   b.mark{background:#dc2626; color:#fff; border-radius:50%; display:inline-block; width:22px; height:22px; text-align:center; line-height:22px; font-size:13px; margin-inline-end:4px}
-  .tip{background:#1e1b4b; color:#c7d2fe; border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
-  .warn{background:#78350f; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:15px; margin-top:8px}
+  .tip{background:#1e1b4b; color:#c7d2fe; border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  .warn{background:#231a0a; color:var(--amber-hi); border-radius:10px; padding:10px 12px; font-size:16px; margin-top:8px}
+  a{color:#38bdf8}
+  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} h3{color:#7a4f00} figure img{border-color:#ccc} .tip,.warn{background:#f3f3f3; color:#000} header p,figcaption{color:#333} }
   .rule{background:var(--surface2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:8px 0}
-  code{font-family:var(--mono); font-size:14px; color:var(--amber-hi)}
-  a{color:#a5b4fc}
-  @media print{ body{background:#fff; color:#000} section,nav,header{border-color:#ccc; background:#fff} h2,header h1,a{color:#1a4f66} figure img{border-color:#ccc} .tip,.warn,.rule{background:#f3f3f3; color:#000} }
+  code{font-family:'Roboto Mono',Consolas,monospace; font-size:14px; color:var(--amber-hi)}
+  @media print{ .rule{background:#f3f3f3; color:#000} }
 </style>
 </head>
 <body>
 <header>
   <h1>מדריך לצוות · ספירת מלאי</h1>
-  <p>האפליקציה: <a href="./count.html">epic-pita.github.io/freak-pos/count.html</a> · דף מהיר: <a href="./count-quickstart.html">count-quickstart.html</a> · דוח: <a href="./count-report.html">count-report.html</a></p>
+  <p><a href="./count.html">לספירה</a> · <a href="./count-quickstart.html">הדף המהיר</a> · <a href="./count-report.html">לדוח הספירה</a></p>
 </header>
 <main>
 <nav>
-  <a href="#s1">1 התקנה</a><a href="#s2">2 שם</a><a href="#s3">3 סריקה</a><a href="#s4">4 הפריט</a><a href="#s5">5 משימה מלצוות</a><a href="#s6">6 תמונה</a><a href="#s7">7 תיקונים ושמירה</a><a href="#s8">8 חיפוש</a><a href="#s9">9 פריט לא בכספית</a><a href="#s10">10 הסרגל</a><a href="#s11">11 הדוח</a><a href="#s13">13 משימות בטלפון</a><a href="#s14">14 כללים</a>
+  <a href="#s1">1 התקנה</a><a href="#s2">2 שם</a><a href="#s3">3 סריקה</a><a href="#s4">4 הפריט</a><a href="#s5">5 משימה מלצוות</a><a href="#s6">6 תמונה</a><a href="#s7">7 תיקונים ושמירה</a><a href="#s8">8 חיפוש</a><a href="#s9">9 פריט לא בכספית</a><a href="#s10">10 הסרגל</a><a href="#s11">11 הדוח</a><a href="#s13">13 משימות בטלפון</a><a href="#s14">14 כללים</a><a href="#s15">15 ספירת סוף שנה</a>
 </nav>
 
 <section id="s1">
@@ -208,6 +213,11 @@
   <div class="rule">משלוח שמגיע ביום שבו הפריט כבר נסרק: מסדרים על המדף <b>וסורקים את הפריט שוב</b>.</div>
   <div class="rule">פריט בלי ברקוד: מחפשים לפי קוד או שם (🔎) וסופרים — הוא לא נספר לבד.</div>
   <div class="rule">ספרתם ויצא שונה מהכרטיס? מתקנים גם את הכרטיס בקופה באותו יום.</div>
+</section>
+
+<section id="s15">
+  <h2><span class="n">15</span>ספירת סוף שנה</h2>
+  <p>כשמנהל פותח ספירת סוף שנה מופיע למעלה פס סגול בכל טלפון. כתוב בו "הטלפון הזה בספירה הרגילה"? המספר שכותבים הוא של כל החנות. לספירת סוף השנה לוחצים קודם "להצטרף לספירת סוף השנה" ושם כותבים כמה יש בכל מקום בנפרד. <a href="./count-year-quickstart.html">ספירת סוף שנה בדף אחד</a> · <a href="./count-year-guide.html">המדריך המלא של ספירת סוף השנה</a>.</p>
 </section>
 </main>
 </body>

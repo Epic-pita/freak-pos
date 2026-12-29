@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<meta name="robots" content="noindex">
+<title>FREAK · ספירת סוף שנה בדקה</title>
+<link rel="icon" href="./icon-192.png">
+<!-- One phone screen: how to count at the end of the year (count.html while a year-end count is open). The long version is count-year-guide.html. No script, no data. Printable. -->
+<style>
+  :root{ --bg:#090d16; --surface:#151d30; --line:#23304c; --teal:#a5b4fc; --amber-hi:#fbbf24; --ink:#f8fafc; --dim:#94a3b8}
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; font-size:18px; line-height:1.5; overflow-wrap:anywhere}
+  /* the head of every guide page: one bar over the window, the title and the links on the line of the text */
+  html{scroll-padding-top:128px}
+  header{position:sticky; top:0; background:#0f172a; border-bottom:1px solid #23304c; padding:12px max(16px, calc((100% - 728px) / 2)); z-index:5}
+  header h1{margin:0; font-size:20px; font-weight:700; line-height:1.4; color:#a5b4fc}
+  header p{margin:0; color:#94a3b8; font-size:15px; line-height:1.5}
+  header p a{display:inline-flex; align-items:center; min-height:40px; color:#38bdf8}
+  main{max-width:760px; margin:0 auto; padding:14px 16px 50px}
+  .sub{color:var(--dim); font-size:15px; margin-bottom:14px}
+  ol{padding-inline-start:26px; margin:0}
+  li{margin:10px 0}
+  .ghost{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-top:16px}
+  .ghost h2{font-size:18px; color:var(--amber-hi); margin:0 0 6px}
+  .ghost ul{padding-inline-start:22px; margin:0}
+  .foot{color:var(--dim); font-size:15px; margin-top:16px}
+  a{color:#38bdf8}
+  @media print{ body{background:#fff; color:#000} header{position:static; background:#fff; border-color:#ccc; padding-inline:16px} header p{color:#333} .ghost{background:#f3f3f3; border-color:#ccc} h1,header h1,a,header p a{color:#1a4f66} .ghost h2{color:#7a4f00} .sub,.foot{color:#333} }
+</style>
+</head>
+<body>
+<header>
+  <h1>ספירת סוף שנה בדקה</h1>
+  <p>לכל מי שסופר · <a href="./count.html">לספירה</a> · <a href="./count-year-guide.html">המדריך המלא</a></p>
+</header>
+<main>
+  <ol>
+    <li>פותחים את ספירת המלאי. כשמנהל פתח ספירת סוף שנה, הדף שואל מה סופרים. לוחצים "ספירת סוף שנה" עם השנה. כתוב למעלה "הטלפון הזה בספירה הרגילה"? לוחצים "להצטרף לספירת סוף השנה" לפני שסופרים.</li>
+    <li>סורקים מוצר, בוחרים מקום וכותבים כמה יש <b>במקום הזה בלבד</b>. לוחצים "שמור".</li>
+    <li>אותו מוצר נמצא גם במחסן? סופרים שם וכותבים שורה נוספת. המערכת מחברת: 5 בתצוגה ו-12 במחסן הם 17.</li>
+    <li>שואלים אם אלה יחידות אחרות או שספרתם שוב את אותו מקום? קוראים את המספרים ובוחרים. הבחירה קובעת אם להוסיף או להחליף.</li>
+    <li>טעיתם? סורקים שוב את המוצר ולוחצים "לתקן" ליד השורה.</li>
+    <li>בסוף פותחים "מה עוד לא נספר" ומחפשים מה שנשאר. לא מצאתם אף יחידה? לוחצים "אין בחנות".</li>
+  </ol>
+  <div class="ghost">
+    <h2>טוב לדעת</h2>
+    <ul>
+      <li>מה שסופרים כאן לא משנה את המלאי ולא את האתר.</li>
+      <li>בלי קליטה ממשיכים לספור. המספר הכתום למעלה הוא מה שמחכה לשליחה. גומרים לספור רק אחרי שהוא נעלם.</li>
+      <li>הפס הסגול מופיע בכל טלפון, גם בספירה הרגילה. רק כשכתוב בו כמה מוצרים נספרו אתם בספירת סוף השנה. "לספירה הרגילה" יוצא ממנה ושם כל מספר משנה את המלאי.</li>
+      <li>כתוב שהספירה נסגרה? לוחצים "סיימתי לספור". נשאר משהו? מבקשים ממנהל לפתוח אותה שוב.</li>
+    </ul>
+  </div>
+  <div class="foot">מנהלים: פתיחה, סגירה והרשימה להדפסה נמצאות ב<a href="./count-year.html">דף של ספירת סוף השנה</a>.</div>
+</main>
+</body>
+</html>
