@@ -26,6 +26,9 @@
   }
   /** the ghost cards (tab רפאים, through the report read): nobody is asked to look for one, so until it is counted it is in no number here. No answer or an empty tab: what is held stays, and the page says when nothing is held */
   function ghost(it) { return !!ghosts && ghosts.has(it.code) && !sum[it.code]; }
+  /** the general cards for singles ("קלף בודד" of any game, which the stock system does not follow): no stock, counted another way (Chris, 30/12/2026). The same rule stands in count.html */
+  var SINGLE = /קלף בודד/;
+  function single(it) { return SINGLE.test(it.name || '') && (!it.status || it.status === 'גנרי') && !sum[it.code]; }
   function haunt() {   // again every 15 minutes while the page stays open, as the phones do; after a failure in a minute
     if (haunting) return; haunting = true; haunted = Date.now() - 840000;
     ask({ action: 'report' }).then(function (r) {
@@ -36,7 +39,7 @@
   function box(n, text, bad) { var d = el('div', null, bad ? 'bad' : ''); d.appendChild(el('b', String(n))); d.appendChild(document.createTextNode(text)); return d; }
   function draw() {
     var exp = 0, till = 0, left = [], clash = [], units = 0, who = {}, first = '', last = '', codes = Object.keys(sum);
-    items.forEach(function (it) { if (ghost(it)) return; if (FreakYear.expected(it)) { exp++; if (!sum[it.code]) left.push(it); } else if (FreakYear.tillOnly(it) && !sum[it.code]) till++; });
+    items.forEach(function (it) { if (ghost(it) || single(it)) return; if (FreakYear.expected(it)) { exp++; if (!sum[it.code]) left.push(it); } else if (FreakYear.tillOnly(it) && !sum[it.code]) till++; });
     codes.forEach(function (c) { var f = sum[c]; units += f.total; if (f.clash.length) clash.push(f); f.pieces.forEach(function (p) { who[p.by || '?'] = (who[p.by || '?'] || 0) + 1; if (!first || p.at < first) first = p.at; if (p.at > last) last = p.at; }); });
     lines = FreakYear.document(sum, items);
     $('title').textContent = name(); document.title = 'FREAK: ' + name();

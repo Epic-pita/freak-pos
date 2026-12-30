@@ -479,7 +479,7 @@
 <script src="./count-year.js"></script>
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.8.7';
+const BUILD = 'v3.8.8';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -1876,6 +1876,9 @@ const yearKeep = (k, v) => { if(!OFF_LIVE) try{ localStorage.setItem(k, JSON.str
 /** v3.8.6: the ghost cards (tab רפאים, through the report read): a quantity in the till that nobody can find. Nobody is asked to look for one: it is in neither list and in no number
  *  until it is counted. Search, scan and save do not look here, so one that is found is counted like any product. Not read yet: the lists stay whole and say so. */
 let yearGhosts = null, yearGhostsAt = 0, yearGhostsBusy = false, yearGhostsOf = '', yearGhostsNew = false;   // At: the last try; Of: when the list was read; New: the last try brought one
+/** v3.8.8 (Chris, 30/12/2026): the general cards for singles ("קלף בודד" of any game, which the stock system does not follow) have no stock and are counted another way: off the same two lists and numbers. The same rule stands in count-year-page.js */
+const YEAR_SINGLE = /קלף בודד/;
+const yearSingle = it => YEAR_SINGLE.test(it.name||'') && (!it.status || it.status==='גנרי') && !yearSum[it.code], yearOff = it => yearGhost(it) || yearSingle(it);
 const yearGhost = it => !!yearGhosts && yearGhosts.has(it.code) && !yearSum[it.code];
 async function yearGhostsPull(){
   if(yearGhostsBusy || !yearOn() || Date.now()-yearGhostsAt < (yearGhostsNew ? 15 : 1)*60000) return;
@@ -2021,7 +2024,7 @@ function yearPaint(){
 /** the products that should be here, and how many of them were counted */
 function yearStats(){
   let all=0, done=0, clash=0, till=0;
-  for(const it of items.values()){ if(yearGhost(it)) continue; if(FreakYear.expected(it)){ all++; if(yearSum[it.code]) done++; } else if(FreakYear.tillOnly(it) && !yearSum[it.code]) till++; }
+  for(const it of items.values()){ if(yearOff(it)) continue; if(FreakYear.expected(it)){ all++; if(yearSum[it.code]) done++; } else if(FreakYear.tillOnly(it) && !yearSum[it.code]) till++; }
   for(const c in yearSum) if(yearSum[c].clash.length) clash++;
   return { all, done, clash, till, any: Object.keys(yearSum).length };
 }
@@ -2125,7 +2128,7 @@ function renderYearList(){
   const tabs = [['left','לא נספרו', st.all-st.done], ['clash','לבדוק', st.clash], ['done','נספרו', st.any], ['till','רק בקופה', st.till]];
   $('yearTabs').innerHTML = ''; tabs.forEach(t=>{ const c=document.createElement('button'); c.className='chip'+(t[0]===yearTab?' onc':''); c.textContent=t[1]+' '+t[2]; c.onclick=()=>{ yearTab=t[0]; yearShown=60; renderYearList(); }; $('yearTabs').appendChild(c); });
   const take = (it, f) => { const d = it.dept||'בלי מחלקה'; depts.set(d, (depts.get(d)||0)+1); rows.push([it, f, d]); };
-  if(yearTab==='left' || yearTab==='till'){ const want = yearTab==='left' ? FreakYear.expected : FreakYear.tillOnly; for(const it of items.values()) if(want(it) && !yearSum[it.code] && !yearGhost(it)) take(it, null); }
+  if(yearTab==='left' || yearTab==='till'){ const want = yearTab==='left' ? FreakYear.expected : FreakYear.tillOnly; for(const it of items.values()) if(want(it) && !yearSum[it.code] && !yearOff(it)) take(it, null); }
   else for(const c in yearSum){ const f = yearSum[c]; if(yearTab==='clash' && !f.clash.length) continue; take(items.get(c) || { code:c, name:f.name, dept:'לא קיים בכספית', barcodes:f.bc?[f.bc]:[], unknown:true }, f); }
   const sel = $('yearDept'), keep = sel.value;
   sel.innerHTML = '<option value="">כל המחלקות</option>'+[...depts].sort((a,b)=>a[0].localeCompare(b[0],'he')).map(d=>'<option value="'+esc(d[0])+'">'+esc(d[0])+' ('+d[1]+')</option>').join('');
@@ -2134,9 +2137,9 @@ function renderYearList(){
   const hit = rows.filter(r=>(!sel.value || r[2]===sel.value) && fits(r[0])).sort((a,b)=>(a[0].name||'').localeCompare(b[0].name||'','he'));
   box.innerHTML = ''; yearGhostsNote();
   /* someone may be holding a ghost: the search in the list does not answer as if it had no card */
-  const gh = q && (yearTab==='left' || yearTab==='till') ? [...items.values()].filter(it=>yearGhost(it) && fits(it)).length : 0;
-  $('yearGhostHit').textContent = (gh===1 ? 'מוצר אחד שמתאים לחיפוש הוא רפאים ולכן הוא לא ברשימה.' : gh+' מוצרים שמתאימים לחיפוש הם רפאים ולכן הם לא ברשימה.')+' יש אחד ביד? סורקים אותו, או מחפשים ב-🔎 שלמעלה, וסופרים כרגיל.';
-  $('yearGhostHit').classList.toggle('hide', !gh); box.classList.toggle('hide', !!gh && !hit.length);
+  const off = q && (yearTab==='left' || yearTab==='till') ? [...items.values()].filter(it=>yearOff(it) && fits(it)) : [], single = off.some(yearSingle), gh = off.filter(it=>!yearSingle(it)).length;
+  $('yearGhostHit').textContent = (single ? 'קלפים בודדים לא נספרים בספירה הזאת ולכן הם לא ברשימה. ' : '')+(!gh ? '' : (gh===1 ? 'מוצר אחד שמתאים לחיפוש הוא רפאים ולכן הוא לא ברשימה.' : gh+' מוצרים שמתאימים לחיפוש הם רפאים ולכן הם לא ברשימה.')+' יש אחד ביד? סורקים אותו, או מחפשים ב-🔎 שלמעלה, וסופרים כרגיל.');
+  $('yearGhostHit').classList.toggle('hide', !off.length); box.classList.toggle('hide', !!off.length && !hit.length);
   if(!hit.length){ box.textContent = yearTab==='left' && !q && !sel.value ? 'הכול נספר.' : yearTab==='clash' ? 'אין מה לבדוק.' : 'אין כאן מוצרים.'; return; }
   hit.slice(0, yearShown).forEach(([it, f])=>{
     const d = document.createElement('div'); d.className='yrow'; const t = document.createElement('div'); t.className='t';

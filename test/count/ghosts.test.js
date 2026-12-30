@@ -7,7 +7,9 @@ const { chromium } = require('../browser.js');
 const ROOT = path.join(__dirname, '..', '..'), TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
 // [code, barcode, name, dept, price, caspitQty, caspitAt, computed, status, ...]
 const P = (c, name, till, level, status) => [c, '72900000000' + c, name, 'משחקים', 10, till, '30/12/2026 06:20', level, status, '', '', '', ''];
-const ROWS = [P('11', 'רגיל אחד', 3, 3, 'תואם'), P('12', 'רגיל שני', 2, 2, 'תואם'), P('13', 'רק בקופה רגיל', 4, null, ''), P('21', 'רפאים במעקב', 6, 0, 'פער'), P('22', 'רפאים בקופה', 9, null, ''), P('23', 'רפאים בקופה שני', 1, null, '')];
+const ROWS = [P('11', 'רגיל אחד', 3, 3, 'תואם'), P('12', 'רגיל שני', 2, 2, 'תואם'), P('13', 'רק בקופה רגיל', 4, null, ''), P('21', 'רפאים במעקב', 6, 0, 'פער'), P('22', 'רפאים בקופה', 9, null, ''), P('23', 'רפאים בקופה שני', 1, null, ''),
+  P('31', "קלף בודד מג'יק - 25₪", 488, null, ''), P('32', 'קלף בודד יוגיהו', -5, null, ''), P('33', 'מגן לקלף בודד', 2, 2, 'תואם')];
+const SINGLES = ROWS.splice(6);   // only the test of the singles has them
 const YEAR = { id: '2026', open: true, at: '2026-12-25T08:00:00.000Z', closed: '' };
 let server, browser, base, S;
 const answer = q => {
@@ -92,4 +94,17 @@ test("the managers' page that stays open renews the ghosts by itself, one read a
   S.report = 'down'; await go(17); assert.equal(await left(), '3');   // refused: the last list stays
   S.report = ['21', '22', '23']; await go(3); assert.equal(await left(), '2');
   assert.deepEqual(p.errors, []);
+});
+test('the general cards for singles are off both lists and numbers, on the phone and on the managers\' page; one that is counted is counted', async () => {
+  ROWS.push(...SINGLES); try {
+    S.report = 'down';   // the rule does not wait for the ghosts
+    const p = await phone(); await open(p, true); let s = await see(p);
+    assert.equal(s.left.includes('מגן לקלף בודד'), true); assert.equal([...s.left, ...s.till].some(n => /^קלף בודד/.test(n)), false); assert.deepEqual([s.tabs[0], s.tabs[3], s.bar], ['לא נספרו 4', 'רק בקופה 3', '0 / 4']);
+    const hit = await p.evaluate(() => { openYearList('till'); document.getElementById('yearSearch').value = 'קלף'; renderYearList(); return document.getElementById('yearGhostHit').textContent; }); assert.equal(hit.trim(), 'קלפים בודדים לא נספרים בספירה הזאת ולכן הם לא ברשימה.');
+    assert.equal(await p.evaluate(() => byBarcode.get('7290000000031').code), '31');
+    const d = await p.context().newPage(); await d.goto(base + '/count-year.html'); await d.waitForFunction(() => document.querySelectorAll('#nums b').length); assert.deepEqual(await d.evaluate(() => [1, 4].map(i => document.querySelectorAll('#nums b')[i].textContent)), ['4', '3']);
+    await p.evaluate(() => { document.getElementById('yearSearch').value = ''; return yearSend([yearPiece(items.get('31'), 'תצוגה', 7)]); }); s = await see(p); assert.deepEqual(s.done, ["קלף בודד מג'יק - 25₪"]);
+    assert.deepEqual(p.errors, []);
+  } finally { ROWS.splice(6); }
+  const rule = f => /= (\/קלף בודד\/);/.exec(fs.readFileSync(path.join(ROOT, f), 'utf8'))[1]; assert.equal(rule('count.html'), rule('count-year-page.js'));
 });
