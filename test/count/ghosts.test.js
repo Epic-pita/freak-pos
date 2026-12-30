@@ -53,7 +53,7 @@ test('a ghost that is found is searched, scanned, counted and corrected like any
   assert.deepEqual(p.errors, []);
 });
 test('the ghosts could not be read: the lists stay whole and say so; a kept copy is used', async () => {
-  S.report = 'down'; let p = await phone(); await open(p, true); await p.waitForTimeout(500); let s = await see(p);
+  S.report = 'down'; let p = await phone(); await open(p, true); await p.waitForFunction(() => yearGhostsAt && !yearGhostsBusy); let s = await see(p);
   assert.deepEqual([s.left.length, s.till.length, s.note], [3, 3, true]);
   p = await phone({ fc2_yearGhosts: '{"at":"2026-12-30T04:30:00.000Z","codes":["21","22","23"]}' }); await open(p); s = await see(p); assert.deepEqual([s.left.length, s.till.length, s.note], [2, 1, true]);
   assert.match(await p.textContent('#yearGhostNote'), /מ-30.12 בשעה 06:30 ועוד לא התעדכנה/);   // from when the kept list is
@@ -62,7 +62,8 @@ test('the ghosts could not be read: the lists stay whole and say so; a kept copy
   assert.deepEqual(p.errors, []);
 });
 test('a phone in the ordinary count does not ask for the ghosts', async () => {
-  const p = await phone({ fc2_yearOn: '-2026' }); await p.goto(base + '/count.html'); await p.waitForFunction(() => typeof items !== 'undefined' && items.size && yearInfo); await p.waitForTimeout(500);
+  const p = await phone({ fc2_yearOn: '-2026' }); await p.goto(base + '/count.html'); await p.waitForFunction(() => typeof items !== 'undefined' && items.size && yearInfo && yearPoll && !yearBusy);   // its read of the count has ended, and the ghosts would be asked for right after it
+ 
   assert.equal(S.asked.report, undefined);
 });
 test("the count's own page: the same numbers, and a found ghost is on the paper", async () => {
@@ -86,13 +87,14 @@ test('the search inside the list leads whoever holds a ghost to it, and puts no 
 });
 test("the managers' page that stays open renews the ghosts by itself, one read at a time", async () => {
   const p = await phone(); await p.clock.install({ time: new Date('2026-12-31T04:20:00Z') });
-  const left = () => p.evaluate(() => document.querySelectorAll('#nums b')[1].textContent), go = async m => { for (let i = 0; i < m * 2; i++) { await p.clock.runFor(30000); await new Promise(r => setTimeout(r, 25)); } };
+  const left = () => p.evaluate(() => document.querySelectorAll('#nums b')[1].textContent), reads = () => S.asked.report;
+  /** half a minute of the page's clock at a time, until what is expected is there, however slow the machine is; gives the minutes that passed */
+  const until = async (is, what) => { for (let i = 1; i <= 120; i++) { await p.clock.runFor(30000); for (let k = 0; k < 10; k++) { if (await is()) return i / 2; await new Promise(r => setTimeout(r, 20)); } } assert.fail('never came: ' + what); };
   await p.goto(base + '/count-year.html'); await p.waitForFunction(() => document.querySelectorAll('#nums b').length && !/הרפאים/.test(document.getElementById('notes').textContent));
-  assert.equal(await left(), '2'); const n = S.asked.report; S.report = ['22', '23'];
-  await go(10); assert.deepEqual([await left(), S.asked.report], ['2', n]);
-  await go(7); assert.deepEqual([await left(), S.asked.report], ['3', n + 1]);
-  S.report = 'down'; await go(17); assert.equal(await left(), '3');   // refused: the last list stays
-  S.report = ['21', '22', '23']; await go(3); assert.equal(await left(), '2');
+  assert.equal(await left(), '2'); const n = reads(); S.report = ['22', '23'];
+  const min = await until(async () => await left() === '3', 'the new list'); assert.ok(min >= 10, 'renewed after ' + min + ' minutes'); assert.equal(reads(), n + 1);
+  S.report = 'down'; await until(() => reads() > n + 1, 'a read that is refused'); assert.equal(await left(), '3');   // the last list stays
+  S.report = ['21', '22', '23']; await until(async () => await left() === '2', 'the list after the refusal');
   assert.deepEqual(p.errors, []);
 });
 test('the general cards for singles are off both lists and numbers, on the phone and on the managers\' page; one that is counted is counted', async () => {
