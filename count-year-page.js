@@ -4,7 +4,7 @@
   'use strict';
   var G = 'https://script.google.com/macros/s/', test = new URLSearchParams(location.search).get('api') === 'test';
   var API = G + (test ? 'AKfycbwem7TUlt0TW2QJHqJ8c4G7ZMkDm9zaYe97mqsI3bzTeyOq0eonV3J2W6bD9_udZft2' : 'AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1') + '/exec', TOKEN = 'freak-count-T9tfjr2xKzlZ6ylhQM96Fg';
-  var pass = window.FreakPass ? FreakPass.make('freak-count', test) : null, $ = function (id) { return document.getElementById(id); }, year = null, items = new Map(), sum = {}, lines = [], busy = false, open = { left: 0, clash: 0 }, seen = null, renewWait = 0, looking = false, more = false, saving = 0, ghosts = null;   // more: a load was asked for while another one was running; saving: 1 = an opening or a closing is on its way, 2 = it is done and the page reads again
+  var pass = window.FreakPass ? FreakPass.make('freak-count', test) : null, $ = function (id) { return document.getElementById(id); }, year = null, items = new Map(), sum = {}, lines = [], busy = false, open = { left: 0, clash: 0 }, seen = null, renewWait = 0, looking = false, more = false, saving = 0, ghosts = null, haunting = false, haunted = 0;   // more: a load was asked for while another one was running; saving: 1 = an opening or a closing is on its way, 2 = it is done and the page reads again
   function el(tag, text, cls) { var n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
   function ask(q, body) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 75000);
@@ -16,7 +16,7 @@
 
   /** quiet = only what was counted since; the products are read once, and again by the button */
   function load(quiet) {
-    if (busy) { if (quiet !== true) more = true; return; } busy = true; if (quiet !== true) { $('state').textContent = 'טוען…'; haunt(); } else if (!ghosts) haunt();
+    if (busy) { if (quiet !== true) more = true; return; } busy = true; if (quiet !== true) { $('state').textContent = 'טוען…'; haunt(); } else if (!ghosts || Date.now() - haunted > 900000) haunt();
     Promise.all([quiet === true && items.size ? null : ask({ action: 'catalog' }), ask({ action: 'year' })]).then(function (a) {
       if ((a[0] && !a[0].ok) || !a[1].ok) throw new Error('no');
       if (a[0]) items = new Map();
@@ -26,11 +26,12 @@
   }
   /** the ghost cards (tab רפאים, through the report read): nobody is asked to look for one, so until it is counted it is in no number here. No answer or an empty tab: what is held stays, and the page says when nothing is held */
   function ghost(it) { return !!ghosts && ghosts.has(it.code) && !sum[it.code]; }
-  function haunt() {
+  function haunt() {   // again every 15 minutes while the page stays open, as the phones do; after a failure in a minute
+    if (haunting) return; haunting = true; haunted = Date.now() - 840000;
     ask({ action: 'report' }).then(function (r) {
       var codes = r.ok && r.ghosts && r.ghosts.present ? r.ghosts.rows.map(function (x) { return String(x.code); }) : [];
-      if (codes.length) { ghosts = new Set(codes); if (items.size) draw(); }
-    }).catch(function () {});
+      if (codes.length) { haunted = Date.now(); ghosts = new Set(codes); if (items.size) draw(); }
+    }).catch(function () {}).finally(function () { haunting = false; });
   }
   function box(n, text, bad) { var d = el('div', null, bad ? 'bad' : ''); d.appendChild(el('b', String(n))); d.appendChild(document.createTextNode(text)); return d; }
   function draw() {

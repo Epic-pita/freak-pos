@@ -362,7 +362,8 @@
     <select id="yearDept" onchange="yearShown=60;renderYearList()" style="margin-top:10px" aria-label="מחלקה"></select>
     <input id="yearSearch" placeholder="חיפוש: שם / ברקוד / קוד" oninput="yearShown=60;renderYearList()" style="margin-top:8px">
   </div>
-  <div id="yearGhostNote" class="hide" style="margin-top:10px;color:var(--dim)">רשימת הרפאים עוד לא נטענה, אז ייתכן שיש כאן גם מוצרי רפאים.</div>
+  <div id="yearGhostNote" class="hide" style="margin-top:10px;color:var(--dim)"></div>
+  <div id="yearGhostHit" class="hide" style="margin-top:10px;color:var(--dim)"></div>
   <div id="yearList" class="card"></div>
   <p style="text-align:center"><a href="./count-year.html" style="color:var(--teal); display:inline-block; padding:12px">הרשימה הסופית להדפסה ולחתימה</a></p>
 </div>
@@ -478,7 +479,7 @@
 <script src="./count-year.js"></script>
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.8.6';
+const BUILD = 'v3.8.7';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -1874,22 +1875,28 @@ const yearName = () => /^\d/.test(yearInfo.id) ? 'ספירת סוף שנה '+yea
 const yearKeep = (k, v) => { if(!OFF_LIVE) try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
 /** v3.8.6: the ghost cards (tab רפאים, through the report read): a quantity in the till that nobody can find. Nobody is asked to look for one: it is in neither list and in no number
  *  until it is counted. Search, scan and save do not look here, so one that is found is counted like any product. Not read yet: the lists stay whole and say so. */
-let yearGhosts = null, yearGhostsAt = 0, yearGhostsBusy = false;
+let yearGhosts = null, yearGhostsAt = 0, yearGhostsBusy = false, yearGhostsOf = '', yearGhostsNew = false;   // At: the last try; Of: when the list was read; New: the last try brought one
 const yearGhost = it => !!yearGhosts && yearGhosts.has(it.code) && !yearSum[it.code];
 async function yearGhostsPull(){
-  if(yearGhostsBusy || !yearOn() || Date.now()-yearGhostsAt < (yearGhosts ? 15 : 1)*60000) return;
-  yearGhostsBusy = true; yearGhostsAt = Date.now();
+  if(yearGhostsBusy || !yearOn() || Date.now()-yearGhostsAt < (yearGhostsNew ? 15 : 1)*60000) return;
+  yearGhostsBusy = true; yearGhostsAt = Date.now(); let got = false;
   try{
     const js = await apiRead({action:'report'}, 60000), codes = js && js.ok && js.ghosts && js.ghosts.present ? js.ghosts.rows.map(x=>String(x.code)) : [];
     if(!codes.length) return;   // no answer, or the tab is empty: what this phone holds stays
     const same = yearGhosts && yearGhosts.size===codes.length && codes.every(c=>yearGhosts.has(c));
-    yearGhosts = new Set(codes); yearKeep(LS.yearGhosts, codes); if(!same) yearPaint();
-  }catch(e){} finally{ yearGhostsBusy = false; }
+    got = true; yearGhosts = new Set(codes); yearGhostsOf = new Date().toISOString(); yearKeep(LS.yearGhosts, { at: yearGhostsOf, codes }); if(!same) yearPaint();
+  }catch(e){} finally{ yearGhostsBusy = false; yearGhostsNew = got; yearGhostsNote(); }
+}
+/** above the two lists: no list of ghosts yet, or from when the kept one is while it was not renewed */
+function yearGhostsNote(){
+  const old = !yearGhostsNew || Date.now()-Date.parse(yearGhostsOf) > 20*60000, n = $('yearGhostNote');
+  n.textContent = !yearGhosts ? 'רשימת הרפאים עוד לא נטענה, אז ייתכן שיש כאן גם מוצרי רפאים.' : 'רשימת הרפאים היא מ-'+ddmm(yearGhostsOf)+' בשעה '+hhmm(yearGhostsOf)+' ועוד לא התעדכנה.';
+  n.classList.toggle('hide', !old || (yearTab!=='left' && yearTab!=='till'));
 }
 function yearFold(){ yearSum = yearInfo ? FreakYear.fold(yearRows.concat(yearMine), yearInfo.id) : {}; }
 function yearBoot(){
   try{ if(!OFF_LIVE){ yearInfo = JSON.parse(localStorage.getItem(LS.year)); yearRows = JSON.parse(localStorage.getItem(LS.yearRows))||[]; yearMine = JSON.parse(localStorage.getItem(LS.yearMine))||[]; } }catch(e){}
-  try{ const g = OFF_LIVE ? null : JSON.parse(localStorage.getItem(LS.yearGhosts)); if(Array.isArray(g) && g.length) yearGhosts = new Set(g); }catch(e){}
+  try{ const g = OFF_LIVE ? null : JSON.parse(localStorage.getItem(LS.yearGhosts)); if(g && Array.isArray(g.codes) && g.codes.length && !isNaN(Date.parse(g.at))){ yearGhosts = new Set(g.codes); yearGhostsOf = g.at; } }catch(e){}
   yearKnown = !!yearInfo;
   yearFold(); yearPaint(); yearPull();
   setInterval(()=>{ if(!document.hidden && navigator.onLine && (yearOn() || yearStuck() || Date.now()-yearPoll>300000)) yearPull(); }, 20000);
@@ -2123,8 +2130,13 @@ function renderYearList(){
   const sel = $('yearDept'), keep = sel.value;
   sel.innerHTML = '<option value="">כל המחלקות</option>'+[...depts].sort((a,b)=>a[0].localeCompare(b[0],'he')).map(d=>'<option value="'+esc(d[0])+'">'+esc(d[0])+' ('+d[1]+')</option>').join('');
   sel.value = depts.has(keep) ? keep : '';
-  const hit = rows.filter(r=>(!sel.value || r[2]===sel.value) && (!q || (r[0].name||'').toLowerCase().includes(q) || r[0].code.toLowerCase()===q || r[0].barcodes.some(b=>b.startsWith(q)))).sort((a,b)=>(a[0].name||'').localeCompare(b[0].name||'','he'));
-  box.innerHTML = ''; $('yearGhostNote').classList.toggle('hide', !!yearGhosts || (yearTab!=='left' && yearTab!=='till'));
+  const fits = it => !q || (it.name||'').toLowerCase().includes(q) || it.code.toLowerCase()===q || it.barcodes.some(b=>b.startsWith(q));
+  const hit = rows.filter(r=>(!sel.value || r[2]===sel.value) && fits(r[0])).sort((a,b)=>(a[0].name||'').localeCompare(b[0].name||'','he'));
+  box.innerHTML = ''; yearGhostsNote();
+  /* someone may be holding a ghost: the search in the list does not answer as if it had no card */
+  const gh = q && (yearTab==='left' || yearTab==='till') ? [...items.values()].filter(it=>yearGhost(it) && fits(it)).length : 0;
+  $('yearGhostHit').textContent = (gh===1 ? 'מוצר אחד שמתאים לחיפוש הוא רפאים ולכן הוא לא ברשימה.' : gh+' מוצרים שמתאימים לחיפוש הם רפאים ולכן הם לא ברשימה.')+' יש אחד ביד? סורקים אותו, או מחפשים ב-🔎 שלמעלה, וסופרים כרגיל.';
+  $('yearGhostHit').classList.toggle('hide', !gh); box.classList.toggle('hide', !!gh && !hit.length);
   if(!hit.length){ box.textContent = yearTab==='left' && !q && !sel.value ? 'הכול נספר.' : yearTab==='clash' ? 'אין מה לבדוק.' : 'אין כאן מוצרים.'; return; }
   hit.slice(0, yearShown).forEach(([it, f])=>{
     const d = document.createElement('div'); d.className='yrow'; const t = document.createElement('div'); t.className='t';

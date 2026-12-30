@@ -53,9 +53,10 @@ test('a ghost that is found is searched, scanned, counted and corrected like any
 test('the ghosts could not be read: the lists stay whole and say so; a kept copy is used', async () => {
   S.report = 'down'; let p = await phone(); await open(p, true); await p.waitForTimeout(500); let s = await see(p);
   assert.deepEqual([s.left.length, s.till.length, s.note], [3, 3, true]);
-  p = await phone({ fc2_yearGhosts: '["21","22","23"]' }); await open(p); s = await see(p); assert.deepEqual([s.left.length, s.till.length, s.note], [2, 1, false]);
+  p = await phone({ fc2_yearGhosts: '{"at":"2026-12-30T04:30:00.000Z","codes":["21","22","23"]}' }); await open(p); s = await see(p); assert.deepEqual([s.left.length, s.till.length, s.note], [2, 1, true]);
+  assert.match(await p.textContent('#yearGhostNote'), /מ-30.12 בשעה 06:30 ועוד לא התעדכנה/);   // from when the kept list is
   S.report = []; await p.evaluate(async () => { yearGhostsAt = 0; await yearGhostsPull(); }); assert.equal(await p.evaluate(() => yearGhosts.size), 3);   // an empty tab, as in the middle of a rewrite, wipes nothing
-  S.report = ['21', '22']; await p.evaluate(async () => { yearGhostsAt = 0; await yearGhostsPull(); }); s = await see(p); assert.deepEqual(s.till, ['רפאים בקופה שני', 'רק בקופה רגיל']);   // the morning's new list
+  S.report = ['21', '22']; await p.evaluate(async () => { yearGhostsAt = 0; await yearGhostsPull(); }); s = await see(p); assert.deepEqual([s.till, s.note], [['רפאים בקופה שני', 'רק בקופה רגיל'], false]);   // the morning's new list
   assert.deepEqual(p.errors, []);
 });
 test('a phone in the ordinary count does not ask for the ghosts', async () => {
@@ -68,5 +69,27 @@ test("the count's own page: the same numbers, and a found ghost is on the paper"
   await p.goto(base + '/count-year.html'); await p.waitForFunction(() => document.querySelectorAll('#nums b').length && !/הרפאים/.test(document.getElementById('notes').textContent));
   assert.deepEqual(await nums(), ['0 / 2', '2', '0', '2', '1']); assert.match(await p.textContent('#doc'), /רפאים בקופה/); assert.match(await p.textContent('#doc h1'), /טיוטה/);
   S.report = 'down'; await p.reload(); await p.waitForFunction(() => /רשימת הרפאים עוד לא נטענה/.test(document.getElementById('notes').textContent)); assert.deepEqual((await nums()).slice(0, 2), ['0 / 3', '3']);
+  assert.deepEqual(p.errors, []);
+});
+test('the search inside the list leads whoever holds a ghost to it, and puts no ghost back', async () => {
+  const p = await phone(); await open(p);
+  const find = (q, tab) => p.evaluate(([q, tab]) => { openYearList(tab); const s = document.getElementById('yearSearch'); s.value = q; renderYearList(); const on = id => { const n = document.getElementById(id); return n.classList.contains('hide') ? '' : n.textContent; }; return [on('yearGhostHit'), on('yearList')]; }, [q, tab]);
+  for (const q of ['21', '7290000000021', 'במעקב']) { const [hit, list] = await find(q, 'left'); assert.match(hit, /^מוצר אחד .* רפאים/); assert.equal(list, ''); }
+  let [hit, list] = await find('רגיל', 'left'); assert.equal(hit, ''); assert.match(list, /רגיל אחד/);
+  [hit, list] = await find('בקופה', 'till'); assert.match(hit, /^2 מוצרים/); assert.match(list, /רק בקופה רגיל/); assert.doesNotMatch(list, /רפאים/);
+  [hit, list] = await find('אין כזה', 'left'); assert.deepEqual([hit, list], ['', 'אין כאן מוצרים.']);
+  [hit] = await find('', 'left'); assert.equal(hit, '');
+  await p.evaluate(() => yearSend([yearPiece(items.get('21'), 'תצוגה', 5)])); [hit] = await find('21', 'left'); assert.equal(hit, '');   // counted: not a ghost
+  assert.deepEqual(p.errors, []);
+});
+test("the managers' page that stays open renews the ghosts by itself, one read at a time", async () => {
+  const p = await phone(); await p.clock.install({ time: new Date('2026-12-31T04:20:00Z') });
+  const left = () => p.evaluate(() => document.querySelectorAll('#nums b')[1].textContent), go = async m => { for (let i = 0; i < m * 2; i++) { await p.clock.runFor(30000); await new Promise(r => setTimeout(r, 25)); } };
+  await p.goto(base + '/count-year.html'); await p.waitForFunction(() => document.querySelectorAll('#nums b').length && !/הרפאים/.test(document.getElementById('notes').textContent));
+  assert.equal(await left(), '2'); const n = S.asked.report; S.report = ['22', '23'];
+  await go(10); assert.deepEqual([await left(), S.asked.report], ['2', n]);
+  await go(7); assert.deepEqual([await left(), S.asked.report], ['3', n + 1]);
+  S.report = 'down'; await go(17); assert.equal(await left(), '3');   // refused: the last list stays
+  S.report = ['21', '22', '23']; await go(3); assert.equal(await left(), '2');
   assert.deepEqual(p.errors, []);
 });
