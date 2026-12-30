@@ -362,6 +362,7 @@
     <select id="yearDept" onchange="yearShown=60;renderYearList()" style="margin-top:10px" aria-label="מחלקה"></select>
     <input id="yearSearch" placeholder="חיפוש: שם / ברקוד / קוד" oninput="yearShown=60;renderYearList()" style="margin-top:8px">
   </div>
+  <div id="yearGhostNote" class="hide" style="margin-top:10px;color:var(--dim)">רשימת הרפאים עוד לא נטענה, אז ייתכן שיש כאן גם מוצרי רפאים.</div>
   <div id="yearList" class="card"></div>
   <p style="text-align:center"><a href="./count-year.html" style="color:var(--teal); display:inline-block; padding:12px">הרשימה הסופית להדפסה ולחתימה</a></p>
 </div>
@@ -477,7 +478,7 @@
 <script src="./count-year.js"></script>
 <script>
 /* ================= CONFIG ================= */
-const BUILD = 'v3.8.5';
+const BUILD = 'v3.8.6';
 const LIVE_API = 'https://script.google.com/macros/s/AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1/exec';   // deployment "V2 live"
 // ?api=test reroutes the page to the TEST deployment (the tests use it); only these two names exist — never a URL from the
 // address bar, so no link can send the page (and what it shows) to a backend of someone else's
@@ -493,7 +494,7 @@ const TZ = 'Asia/Jerusalem';
 const LS = { user:'fc2_user', userApp:'fc2_user_app', catalog:'fc2_catalog', catTime:'fc2_catTime', catAt:'fc2_catAt', latest:'fc2_latest',
              lookups:'fc2_lookups', failed:'fc2_failed', hist:'fc2_hist', cam:'fc2_cam', zoom:'fc2_zoom', tasks:'fc2_tasks',
              taskRows:'fc2_taskRows', taskMeta:'fc2_taskMeta', taskAns:'fc2_taskAns',
-             year:'fc2_year', yearRows:'fc2_yearRows', yearMine:'fc2_yearMine', yearOn:'fc2_yearOn', catNew:'fc2_catNew' };
+             year:'fc2_year', yearRows:'fc2_yearRows', yearMine:'fc2_yearMine', yearOn:'fc2_yearOn', catNew:'fc2_catNew', yearGhosts:'fc2_yearGhosts' };
 const DEFAULT_LOC = 'תצוגה';
 const CATALOG_MAX_AGE_MIN = 10;   // on open, a catalog older than this is fetched again
 const NEW_CARD_DAYS = 7;
@@ -1871,9 +1872,24 @@ let yearKnown = false, yearSaving = false;   // known: this phone has heard from
 const yearChose = () => !!(yearInfo && (localStorage.getItem(LS.yearOn)||'').replace(/^-/,'')===yearInfo.id);
 const yearName = () => /^\d/.test(yearInfo.id) ? 'ספירת סוף שנה '+yearInfo.id : 'ספירת ניסיון';
 const yearKeep = (k, v) => { if(!OFF_LIVE) try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+/** v3.8.6: the ghost cards (tab רפאים, through the report read): a quantity in the till that nobody can find. Nobody is asked to look for one: it is in neither list and in no number
+ *  until it is counted. Search, scan and save do not look here, so one that is found is counted like any product. Not read yet: the lists stay whole and say so. */
+let yearGhosts = null, yearGhostsAt = 0, yearGhostsBusy = false;
+const yearGhost = it => !!yearGhosts && yearGhosts.has(it.code) && !yearSum[it.code];
+async function yearGhostsPull(){
+  if(yearGhostsBusy || !yearOn() || Date.now()-yearGhostsAt < (yearGhosts ? 15 : 1)*60000) return;
+  yearGhostsBusy = true; yearGhostsAt = Date.now();
+  try{
+    const js = await apiRead({action:'report'}, 60000), codes = js && js.ok && js.ghosts && js.ghosts.present ? js.ghosts.rows.map(x=>String(x.code)) : [];
+    if(!codes.length) return;   // no answer, or the tab is empty: what this phone holds stays
+    const same = yearGhosts && yearGhosts.size===codes.length && codes.every(c=>yearGhosts.has(c));
+    yearGhosts = new Set(codes); yearKeep(LS.yearGhosts, codes); if(!same) yearPaint();
+  }catch(e){} finally{ yearGhostsBusy = false; }
+}
 function yearFold(){ yearSum = yearInfo ? FreakYear.fold(yearRows.concat(yearMine), yearInfo.id) : {}; }
 function yearBoot(){
   try{ if(!OFF_LIVE){ yearInfo = JSON.parse(localStorage.getItem(LS.year)); yearRows = JSON.parse(localStorage.getItem(LS.yearRows))||[]; yearMine = JSON.parse(localStorage.getItem(LS.yearMine))||[]; } }catch(e){}
+  try{ const g = OFF_LIVE ? null : JSON.parse(localStorage.getItem(LS.yearGhosts)); if(Array.isArray(g) && g.length) yearGhosts = new Set(g); }catch(e){}
   yearKnown = !!yearInfo;
   yearFold(); yearPaint(); yearPull();
   setInterval(()=>{ if(!document.hidden && navigator.onLine && (yearOn() || yearStuck() || Date.now()-yearPoll>300000)) yearPull(); }, 20000);
@@ -1898,6 +1914,7 @@ async function yearPull(){
       } else if(!yearChose()) yearPaint();
     }
   }catch(e){} finally{ yearBusy = false; }
+  yearGhostsPull();
 }
 /** the list of products was renewed from the till (STK-16): this phone loads it by itself, never while a product is open on the screen; what was counted is not touched */
 let catalogAsked = 0;
@@ -1997,7 +2014,7 @@ function yearPaint(){
 /** the products that should be here, and how many of them were counted */
 function yearStats(){
   let all=0, done=0, clash=0, till=0;
-  for(const it of items.values()){ if(FreakYear.expected(it)){ all++; if(yearSum[it.code]) done++; } else if(FreakYear.tillOnly(it) && !yearSum[it.code]) till++; }
+  for(const it of items.values()){ if(yearGhost(it)) continue; if(FreakYear.expected(it)){ all++; if(yearSum[it.code]) done++; } else if(FreakYear.tillOnly(it) && !yearSum[it.code]) till++; }
   for(const c in yearSum) if(yearSum[c].clash.length) clash++;
   return { all, done, clash, till, any: Object.keys(yearSum).length };
 }
@@ -2101,13 +2118,13 @@ function renderYearList(){
   const tabs = [['left','לא נספרו', st.all-st.done], ['clash','לבדוק', st.clash], ['done','נספרו', st.any], ['till','רק בקופה', st.till]];
   $('yearTabs').innerHTML = ''; tabs.forEach(t=>{ const c=document.createElement('button'); c.className='chip'+(t[0]===yearTab?' onc':''); c.textContent=t[1]+' '+t[2]; c.onclick=()=>{ yearTab=t[0]; yearShown=60; renderYearList(); }; $('yearTabs').appendChild(c); });
   const take = (it, f) => { const d = it.dept||'בלי מחלקה'; depts.set(d, (depts.get(d)||0)+1); rows.push([it, f, d]); };
-  if(yearTab==='left' || yearTab==='till'){ const want = yearTab==='left' ? FreakYear.expected : FreakYear.tillOnly; for(const it of items.values()) if(want(it) && !yearSum[it.code]) take(it, null); }
+  if(yearTab==='left' || yearTab==='till'){ const want = yearTab==='left' ? FreakYear.expected : FreakYear.tillOnly; for(const it of items.values()) if(want(it) && !yearSum[it.code] && !yearGhost(it)) take(it, null); }
   else for(const c in yearSum){ const f = yearSum[c]; if(yearTab==='clash' && !f.clash.length) continue; take(items.get(c) || { code:c, name:f.name, dept:'לא קיים בכספית', barcodes:f.bc?[f.bc]:[], unknown:true }, f); }
   const sel = $('yearDept'), keep = sel.value;
   sel.innerHTML = '<option value="">כל המחלקות</option>'+[...depts].sort((a,b)=>a[0].localeCompare(b[0],'he')).map(d=>'<option value="'+esc(d[0])+'">'+esc(d[0])+' ('+d[1]+')</option>').join('');
   sel.value = depts.has(keep) ? keep : '';
   const hit = rows.filter(r=>(!sel.value || r[2]===sel.value) && (!q || (r[0].name||'').toLowerCase().includes(q) || r[0].code.toLowerCase()===q || r[0].barcodes.some(b=>b.startsWith(q)))).sort((a,b)=>(a[0].name||'').localeCompare(b[0].name||'','he'));
-  box.innerHTML = '';
+  box.innerHTML = ''; $('yearGhostNote').classList.toggle('hide', !!yearGhosts || (yearTab!=='left' && yearTab!=='till'));
   if(!hit.length){ box.textContent = yearTab==='left' && !q && !sel.value ? 'הכול נספר.' : yearTab==='clash' ? 'אין מה לבדוק.' : 'אין כאן מוצרים.'; return; }
   hit.slice(0, yearShown).forEach(([it, f])=>{
     const d = document.createElement('div'); d.className='yrow'; const t = document.createElement('div'); t.className='t';

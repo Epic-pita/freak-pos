@@ -4,7 +4,7 @@
   'use strict';
   var G = 'https://script.google.com/macros/s/', test = new URLSearchParams(location.search).get('api') === 'test';
   var API = G + (test ? 'AKfycbwem7TUlt0TW2QJHqJ8c4G7ZMkDm9zaYe97mqsI3bzTeyOq0eonV3J2W6bD9_udZft2' : 'AKfycbzZcnV-OvyDUbwJXpraSAaQrqLbF5FYgtoONr6XCfLIWxg8ifenqzvDAVjALKwzBCr1') + '/exec', TOKEN = 'freak-count-T9tfjr2xKzlZ6ylhQM96Fg';
-  var pass = window.FreakPass ? FreakPass.make('freak-count', test) : null, $ = function (id) { return document.getElementById(id); }, year = null, items = new Map(), sum = {}, lines = [], busy = false, open = { left: 0, clash: 0 }, seen = null, renewWait = 0, looking = false, more = false, saving = 0;   // more: a load was asked for while another one was running; saving: 1 = an opening or a closing is on its way, 2 = it is done and the page reads again
+  var pass = window.FreakPass ? FreakPass.make('freak-count', test) : null, $ = function (id) { return document.getElementById(id); }, year = null, items = new Map(), sum = {}, lines = [], busy = false, open = { left: 0, clash: 0 }, seen = null, renewWait = 0, looking = false, more = false, saving = 0, ghosts = null;   // more: a load was asked for while another one was running; saving: 1 = an opening or a closing is on its way, 2 = it is done and the page reads again
   function el(tag, text, cls) { var n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; }
   function ask(q, body) {
     var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 75000);
@@ -16,7 +16,7 @@
 
   /** quiet = only what was counted since; the products are read once, and again by the button */
   function load(quiet) {
-    if (busy) { if (quiet !== true) more = true; return; } busy = true; if (quiet !== true) $('state').textContent = 'טוען…';
+    if (busy) { if (quiet !== true) more = true; return; } busy = true; if (quiet !== true) { $('state').textContent = 'טוען…'; haunt(); } else if (!ghosts) haunt();
     Promise.all([quiet === true && items.size ? null : ask({ action: 'catalog' }), ask({ action: 'year' })]).then(function (a) {
       if ((a[0] && !a[0].ok) || !a[1].ok) throw new Error('no');
       if (a[0]) items = new Map();
@@ -24,10 +24,18 @@
       year = a[1].year; sum = year ? FreakYear.fold(a[1].rows, year.id) : {}; draw();
     }).catch(function () { if (quiet !== true) $('state').textContent = 'הנתונים לא נטענו. לבדוק חיבור וללחוץ "לרענן".'; }).finally(function () { busy = false; if (more) { more = false; load(); } else if (saving === 2) { saving = 0; boss(); } });
   }
+  /** the ghost cards (tab רפאים, through the report read): nobody is asked to look for one, so until it is counted it is in no number here. No answer or an empty tab: what is held stays, and the page says when nothing is held */
+  function ghost(it) { return !!ghosts && ghosts.has(it.code) && !sum[it.code]; }
+  function haunt() {
+    ask({ action: 'report' }).then(function (r) {
+      var codes = r.ok && r.ghosts && r.ghosts.present ? r.ghosts.rows.map(function (x) { return String(x.code); }) : [];
+      if (codes.length) { ghosts = new Set(codes); if (items.size) draw(); }
+    }).catch(function () {});
+  }
   function box(n, text, bad) { var d = el('div', null, bad ? 'bad' : ''); d.appendChild(el('b', String(n))); d.appendChild(document.createTextNode(text)); return d; }
   function draw() {
     var exp = 0, till = 0, left = [], clash = [], units = 0, who = {}, first = '', last = '', codes = Object.keys(sum);
-    items.forEach(function (it) { if (FreakYear.expected(it)) { exp++; if (!sum[it.code]) left.push(it); } else if (FreakYear.tillOnly(it) && !sum[it.code]) till++; });
+    items.forEach(function (it) { if (ghost(it)) return; if (FreakYear.expected(it)) { exp++; if (!sum[it.code]) left.push(it); } else if (FreakYear.tillOnly(it) && !sum[it.code]) till++; });
     codes.forEach(function (c) { var f = sum[c]; units += f.total; if (f.clash.length) clash.push(f); f.pieces.forEach(function (p) { who[p.by || '?'] = (who[p.by || '?'] || 0) + 1; if (!first || p.at < first) first = p.at; if (p.at > last) last = p.at; }); });
     lines = FreakYear.document(sum, items);
     $('title').textContent = name(); document.title = 'FREAK: ' + name();
@@ -36,6 +44,7 @@
     if (year) {
       n.appendChild(box(exp - left.length + ' / ' + exp, 'מוצרים שאמורים להיות בחנות ונספרו')); n.appendChild(box(left.length, 'עוד לא נספרו', left.length)); n.appendChild(box(clash.length, 'לבדוק: נספרו פעמיים?', clash.length)); n.appendChild(box(units, 'יחידות')); n.appendChild(box(till, 'רשומים רק בקופה, אין חובה לחפש'));
       if (codes.length) $('notes').appendChild(el('p', 'מי ספר: ' + Object.keys(who).map(function (w) { return w + ' ' + who[w]; }).join(', '), 'dim'));
+      if (!ghosts) $('notes').appendChild(el('p', 'רשימת הרפאים עוד לא נטענה, אז ייתכן שנספרים כאן גם מוצרי רפאים.', 'dim'));
       if (left.length || clash.length) $('notes').appendChild(el('div', 'הרשימה עוד לא סופית' + (left.length ? '. ' + left.length + ' מוצרים לא נספרו' : '') + (clash.length ? '. ' + clash.length + ' מוצרים מחכים להחלטה' : '') + '. פותחים "לספור" ואז "מה עוד לא נספר".', 'warn'));
     }
     ['goCount', 'print', 'csv'].forEach(function (id) { $(id).classList.toggle('hide', id === 'goCount' ? !(year && year.open) : !lines.length); });
